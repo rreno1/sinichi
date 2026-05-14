@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finichi Ops | Login</title>
+    <link rel="stylesheet" href="./assets/css/base.css?v=5">
+    <link rel="stylesheet" href="./assets/css/auth.css?v=7">
+</head>
+<body>
+    <main class="card login-panel">
+        <div class="login-head">
+            <div>
+                <h2>Hotel Booking Login</h2>
+                <p class="muted">Staff login only.</p>
+            </div>
+        </div>
+        <form id="loginForm" class="auth-form">
+            <label class="field">
+                <span>Email</span>
+                <input name="email" type="email" autocomplete="email" required>
+            </label>
+            <label class="field">
+                <span>Password</span>
+                <input name="password" type="password" autocomplete="current-password" required>
+            </label>
+            <button type="submit">Login</button>
+        </form>
+        <div id="message" class="message"></div>
+    </main>
+
+    <script type="module" src="./assets/js/pages/login.js"></script>
+</body>
+</html>

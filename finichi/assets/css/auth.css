@@ -1,0 +1,53 @@
+body {
+    display: grid;
+    place-items: center;
+    overflow: auto;
+    padding: var(--space-4);
+}
+
+.login-panel {
+    width: min(420px, 100%);
+}
+
+.login-head {
+    margin-bottom: var(--space-4);
+}
+
+.login-head p {
+    margin-top: var(--space-2);
+}
+
+.auth-form,
+.auth-form .field {
+    display: grid;
+}
+
+.auth-form {
+    gap: var(--space-4);
+}
+
+.auth-form .field {
+    gap: var(--space-2);
+}
+
+.auth-form input {
+    min-height: 40px;
+}
+
+.auth-form button {
+    width: fit-content;
+    min-width: 72px;
+    min-height: 40px;
+}
+
+.login-panel .message {
+    margin-top: var(--space-4);
+    margin-bottom: 0;
+}
+
+@media (max-width: 600px) {
+    body {
+        align-items: start;
+        padding-top: 40px;
+    }
+}

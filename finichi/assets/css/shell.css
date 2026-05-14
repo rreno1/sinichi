@@ -1,0 +1,153 @@
+.shell {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    border-bottom: 1px solid var(--line);
+    background: #fff;
+    padding: 12px max(var(--space-4), calc((100% - 1120px) / 2));
+}
+
+.shell-main {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    min-width: 0;
+}
+
+.shell h2 {
+    min-width: max-content;
+    font-size: 16px;
+}
+
+.shell h2 br,
+.shell h2 .muted {
+    display: none;
+}
+
+.nav,
+.grid,
+.record-list,
+.record-form,
+.room-form,
+.booking-form,
+.auth-form,
+.field {
+    display: grid;
+}
+
+.nav {
+    display: flex;
+    gap: 18px;
+    overflow-x: auto;
+}
+
+.nav a {
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    padding: 8px 0;
+    font-weight: 600;
+}
+
+.nav a:hover,
+.nav a.active {
+    color: var(--text);
+}
+
+.nav a.active {
+    border-color: var(--text);
+}
+
+.nav a[hidden] {
+    display: none;
+}
+
+.section-head,
+.toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+}
+
+.section-head {
+    margin-bottom: var(--space-3);
+}
+
+.toolbar {
+    justify-content: flex-start;
+    margin-top: var(--space-2);
+}
+
+.section-head .toolbar {
+    margin-top: 0;
+}
+
+.grid,
+.record-list,
+.record-form,
+.room-form,
+.booking-form,
+.auth-form {
+    gap: var(--space-3);
+}
+
+.field {
+    gap: var(--space-2);
+}
+
+.two-up {
+    display: grid;
+    gap: var(--space-3);
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.record-form,
+.room-form,
+.booking-form,
+.auth-form {
+    align-content: start;
+}
+
+.record-form > button,
+.room-form > button,
+.booking-form > button,
+.auth-form > button {
+    width: fit-content;
+}
+
+.form-actions {
+    display: flex;
+    gap: var(--space-2);
+    justify-content: flex-start;
+}
+
+@media (max-width: 900px) {
+    .shell {
+        position: static;
+        align-items: stretch;
+        display: grid;
+    }
+
+    .nav {
+        display: flex;
+    }
+
+    .shell-main {
+        display: grid;
+        gap: var(--space-3);
+    }
+
+    .logout {
+        margin-top: var(--space-3);
+    }
+
+    .two-up {
+        grid-template-columns: 1fr;
+    }
+}

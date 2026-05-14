@@ -1,0 +1,34 @@
+.admin-room-grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: var(--space-5);
+    align-items: start;
+}
+
+.room-list {
+    display: grid;
+    gap: 0;
+    border-top: 1px solid var(--line);
+}
+
+.room-list .empty-state {
+    margin-top: var(--space-3);
+}
+
+.room-meta {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    margin-top: var(--space-3);
+}
+
+.room-list .card {
+    border-bottom: 1px solid var(--line);
+    padding: var(--space-4) 0;
+}
+
+@media (max-width: 1000px) {
+    .admin-room-grid {
+        grid-template-columns: 1fr;
+    }
+}

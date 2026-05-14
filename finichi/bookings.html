@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel Booking | Reservations</title>
+    <link rel="stylesheet" href="./assets/css/base.css?v=6">
+    <link rel="stylesheet" href="./assets/css/shell.css?v=5">
+    <link rel="stylesheet" href="./assets/css/admin.css?v=6">
+</head>
+<body>
+    <header class="shell" id="shell"></header>
+
+    <div class="main">
+        <div class="page-head">
+            <div>
+                <h2>Reservations</h2>
+                <p class="muted">Manage stays, status changes, and reservation notes.</p>
+            </div>
+        </div>
+
+        <div id="message" class="message"></div>
+
+        <section>
+            <div class="section-head">
+                <h3>All reservations</h3>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Guest</th>
+                        <th>Room</th>
+                        <th>Stay</th>
+                        <th>Status</th>
+                        <th>Payment</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="bookingList"></tbody>
+            </table>
+        </section>
+
+        <dialog id="bookingDialog" class="detail-dialog">
+            <div class="detail-dialog-head">
+                <div>
+                    <h3 id="bookingDialogTitle">Booking details</h3>
+                    <p id="bookingDialogSubtitle" class="muted"></p>
+                </div>
+                <button id="closeBookingDialog" type="button">Close</button>
+            </div>
+            <div id="bookingDialogBody" class="detail-grid"></div>
+        </dialog>
+
+        <dialog id="paymentDialog" class="detail-dialog payment-dialog">
+            <form id="paymentForm">
+                <input id="paymentId" type="hidden" name="payment_id">
+                <div class="detail-dialog-head">
+                    <div>
+                        <h3 id="paymentDialogTitle">Record payment</h3>
+                        <p id="paymentDialogSubtitle" class="muted"></p>
+                    </div>
+                    <button id="closePaymentDialog" type="button">Close</button>
+                </div>
+                <label class="field">
+                    <span>Payment method</span>
+                    <select id="paymentMethod" name="method" required>
+                        <option value="pay_at_hotel">Pay at hotel</option>
+                        <option value="cash">Cash</option>
+                        <option value="bank_transfer">Bank transfer</option>
+                    </select>
+                </label>
+                <div class="form-actions section-space">
+                    <button type="submit">Mark as paid</button>
+                </div>
+            </form>
+        </dialog>
+
+        <dialog id="bookingConfirmDialog" class="detail-dialog confirm-dialog">
+            <form method="dialog" id="bookingConfirmForm">
+                <div class="detail-dialog-head">
+                    <div>
+                        <h3 id="bookingConfirmTitle">Confirm action</h3>
+                        <p id="bookingConfirmMessage" class="muted">Are you sure you want to continue?</p>
+                    </div>
+                    <button type="button" id="cancelBookingConfirm">Close</button>
+                </div>
+                <div class="form-actions confirm-actions">
+                    <button type="button" class="secondary" id="cancelBookingAction">Cancel</button>
+                    <button type="submit" id="confirmBookingAction">Confirm</button>
+                </div>
+            </form>
+        </dialog>
+    </div>
+
+    <script type="module" src="./assets/js/pages/bookings.js?v=15"></script>
+</body>
+</html>

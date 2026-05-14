@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel Booking | Booking</title>
+    <link rel="stylesheet" href="./assets/css/base.css?v=4">
+    <link rel="stylesheet" href="./assets/css/shell.css?v=4">
+    <link rel="stylesheet" href="./assets/css/booking.css?v=4">
+</head>
+<body>
+    <header class="shell" id="shell"></header>
+
+    <div class="main">
+        <div class="page-head">
+            <div>
+                <h2>Booking</h2>
+                <p class="muted">Create a manual booking for a guest or walk-in.</p>
+            </div>
+        </div>
+
+        <div id="message" class="message"></div>
+
+        <div class="booking-grid">
+            <section>
+                <div class="section-head">
+                    <h3>New booking</h3>
+                </div>
+                <form id="bookingForm" class="booking-form">
+                    <div class="two-up">
+                        <label class="field"><span>Room</span><select name="room_id" id="bookingRoom" required></select></label>
+                        <label class="field"><span>Guests</span><input name="guests_count" type="number" min="1" value="1" required></label>
+                    </div>
+                    <div class="two-up">
+                        <label class="field"><span>Check-in</span><input name="check_in_date" type="date" required></label>
+                        <label class="field"><span>Check-out</span><input name="check_out_date" type="date" required></label>
+                    </div>
+                    <div class="two-up">
+                        <label class="field"><span>Guest name</span><input name="guest_name" type="text" required></label>
+                        <label class="field"><span>Guest phone</span><input name="guest_phone" type="text"></label>
+                    </div>
+                    <div class="two-up">
+                        <label class="field"><span>Guest email</span><input name="guest_email" type="email" required></label>
+                        <label class="field">
+                            <span>Payment method</span>
+                            <select name="payment_method" required>
+                                <option value="pay_at_hotel">Pay at hotel</option>
+                                <option value="cash">Cash</option>
+                                <option value="bank_transfer">Bank transfer</option>
+                            </select>
+                        </label>
+                    </div>
+                    <label class="field"><span>Special requests</span><textarea name="special_requests"></textarea></label>
+                    <div class="form-actions">
+                        <button type="submit">Save booking</button>
+                    </div>
+                </form>
+            </section>
+
+            <aside class="booking-preview">
+                <div class="section-head">
+                    <h3>Summary</h3>
+                </div>
+                <div id="bookingPreview" class="grid"></div>
+            </aside>
+        </div>
+    </div>
+
+    <script type="module" src="./assets/js/pages/booking.js?v=3"></script>
+</body>
+</html>
