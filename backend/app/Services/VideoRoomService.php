@@ -12,15 +12,22 @@ class VideoRoomService{
         if($e->status==='reserved')$e->forceFill(['status'=>'cancelled'])->save();
     }
     public function sweep():void{
-        // Dispatch transaction serializes room changes and encounter transitions in this small MVP.
         VideoRoom::where('state','!=','ended')->where(function($q){
             $q->where('expires_at','<=',now())
-                ->orWhereHas('encounter',fn($e)=>$e->whereNotIn('status',['reserved','consulting'])
-                    ->orWhereDoesntHave('doctor',fn($d)=>$d->where('account_status','active')->whereHas('doctorAvailability',fn($a)=>$a->whereNotNull('credential_reviewed_at'))))
-                    ->orWhereDoesntHave('user',fn($u)=>$u->where('account_status','active')->whereHas('identityVerification',fn($v)=>$v->where('status','approved'))))
-                ->orWhere(function($x){$x->whereNotNull('connected_at')->where(function($s){
-                    $s->where('patient_heartbeat','<=',now()->subSeconds(90))->orWhere('doctor_heartbeat','<=',now()->subSeconds(90));
-                });});
+              ->orWhereHas('encounter',function($e){
+                  $e->whereNotIn('status',['reserved','consulting'])
+                    ->orWhereDoesntHave('doctor',function($d){
+                        $d->where('account_status','active')->whereHas('doctorAvailability',fn($a)=>$a->whereNotNull('credential_reviewed_at'));
+                    })
+                    ->orWhereDoesntHave('user',function($u){
+                        $u->where('account_status','active')->whereHas('identityVerification',fn($v)=>$v->where('status','approved'));
+                    });
+              })
+              ->orWhere(function($x){
+                  $x->whereNotNull('connected_at')->where(function($s){
+                      $s->where('patient_heartbeat','<=',now()->subSeconds(90))->orWhere('doctor_heartbeat','<=',now()->subSeconds(90));
+                  });
+              });
         })->chunkById(50,function($rooms){foreach($rooms as $room)$this->end($room,'timeout_or_unavailable');});
     }
     public function ice(int $id):array{

@@ -22,6 +22,7 @@ jobs:
       - run: |
           if [ -f composer.lock ]; then composer install --no-interaction --prefer-dist; else composer update --with-all-dependencies --no-interaction --prefer-dist; fi
       - run: cp .env.example .env && php artisan key:generate
+      - run: find app database/migrations routes -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: php artisan route:list --path=api
       - run: php artisan test
       - run: composer audit
