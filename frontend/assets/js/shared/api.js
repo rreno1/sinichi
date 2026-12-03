@@ -3,17 +3,30 @@ export class ApiError extends Error {
 }
 export function csrfToken(cookie) {
     const value=cookie.split(';').map(part=>part.trim()).find(part=>part.startsWith('XSRF-TOKEN='));
-    return value ? decodeURIComponent(value.slice(11)) : '';
+    try{return value ? decodeURIComponent(value.slice(11)) : '';}catch{return '';}
+}
+let initializing=null,refreshRequired=false;
+async function ensureCsrf(){
+    if(!refreshRequired&&csrfToken(document.cookie))return;
+    if(!initializing){
+        initializing=(async()=>{
+            const response=await fetch('/sanctum/csrf-cookie',{credentials:'same-origin',cache:'no-store',redirect:'error'});
+            if(!response.ok)throw new ApiError('Unable to initialize secure session.',response.status);
+            if(!csrfToken(document.cookie))throw new ApiError('Secure session cookie unavailable.',419);
+            refreshRequired=false;
+        })().finally(()=>{initializing=null;});
+    }
+    await initializing;
 }
 export async function api(path,method='GET',body) {
-    if (!path.startsWith('/') || path.startsWith('//')) throw new Error('Invalid API path.');
-    if (method!=='GET') {
-        const csrf=await fetch('/sanctum/csrf-cookie',{credentials:'same-origin',cache:'no-store'});
-        if (!csrf.ok) throw new ApiError('Unable to initialize secure session.',csrf.status);
-    }
+    if(typeof path!=='string'||!path.startsWith('/')||path.startsWith('//')||path.includes('\\')||path.includes('#')||!new URL('/api'+path,'https://sinichi.invalid').pathname.startsWith('/api/'))throw new Error('Invalid API path.');
+    method=method.toUpperCase();
+    if(method!=='GET'&&method!=='HEAD')await ensureCsrf();
     const token=csrfToken(document.cookie);
     const multipart=body instanceof FormData;
-    const response=await fetch('/api'+path,{method,credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json',...(body&&!multipart?{'Content-Type':'application/json'}:{}),...(token?{'X-XSRF-TOKEN':token}:{})},body:multipart?body:body?JSON.stringify(body):undefined});
+    const response=await fetch('/api'+path,{method,credentials:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json',...(body&&!multipart?{'Content-Type':'application/json'}:{}),...(token?{'X-XSRF-TOKEN':token}:{})},body:multipart?body:body?JSON.stringify(body):undefined});
+    // Never replay a financial or clinical mutation automatically.
+    if(response.status===419){refreshRequired=true;throw new ApiError('Secure session expired. Retry the action.',419);}
     if(response.status===204)return null;
     const data=await response.json().catch(()=>null);
     if(!response.ok)throw new ApiError(data?.message||'Unable to complete request.',response.status);

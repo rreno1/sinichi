@@ -11,8 +11,8 @@ class EncounterController extends Controller {
         return response()->json(['available'=>$dispatch->eligibleShifts()->exists(),'target_minutes'=>5]);
     }
     public function quote(){return response()->json(['rate'=>\App\Models\SelfPayRate::latest('id')->first(['id','amount_centavos'])]);}
-    public function encounters(Request $r,DispatchService $dispatch){
-        return $r->user()->encounters()->where('service','telehealth')->latest()->paginate(20);
+    public function encounters(Request $r){
+        return $r->user()->encounters()->where('service','telehealth')->latest()->orderByDesc('id')->paginate(20,['id','service','status','billing_status','created_at','updated_at']);
     }
     public function requestCare(Request $r,DispatchService $dispatch){
         $data=$r->validate(['service'=>['required',Rule::in(['telehealth'])],'concern'=>'required|string|max:2000','current_location'=>'required|string|max:500',

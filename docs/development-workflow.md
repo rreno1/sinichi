@@ -9,3 +9,5 @@
 7. Factories and seeders: generate synthetic data only, then test each layer.
 
 For existing Sinichi, preserve installed Sanctum and routes. No government API automation in MVP. Never seed production or use real patient records during development.
+
+MySQL 8.4/InnoDB is the supported primary database; run integration tests against an isolated `sinichi_test` schema. See [MySQL setup](mysql.md). Never point the test runner at operational data.

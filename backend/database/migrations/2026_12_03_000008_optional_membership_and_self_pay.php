@@ -4,10 +4,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up():void{
+        if (Schema::getConnection()->getDriverName() === 'mysql') Schema::table('identity_verifications',fn(Blueprint $t)=>$t->dropForeign(['coverage_id']));
         Schema::table('identity_verifications',function(Blueprint $t){
             $t->unsignedBigInteger('coverage_id')->nullable()->change();
             $t->string('id_type',30)->default('philhealth');
         });
+        if (Schema::getConnection()->getDriverName() === 'mysql') Schema::table('identity_verifications',fn(Blueprint $t)=>$t->foreign('coverage_id')->references('id')->on('coverages')->restrictOnDelete());
         Schema::create('self_pay_rates',function(Blueprint $t){
             $t->id();$t->unsignedInteger('amount_centavos');
             $t->foreignId('created_by')->constrained('users')->restrictOnDelete();$t->timestamps();
@@ -29,6 +31,8 @@ return new class extends Migration {
         Schema::dropIfExists('membership_reviews');
         Schema::table('encounters',function(Blueprint $t){$t->dropConstrainedForeignId('self_pay_rate_id');$t->dropColumn(['self_pay_centavos','price_accepted_at']);});
         Schema::dropIfExists('self_pay_rates');
+        if (Schema::getConnection()->getDriverName() === 'mysql') Schema::table('identity_verifications',fn(Blueprint $t)=>$t->dropForeign(['coverage_id']));
         Schema::table('identity_verifications',function(Blueprint $t){$t->unsignedBigInteger('coverage_id')->nullable(false)->change();$t->dropColumn('id_type');});
+        if (Schema::getConnection()->getDriverName() === 'mysql') Schema::table('identity_verifications',fn(Blueprint $t)=>$t->foreign('coverage_id')->references('id')->on('coverages')->restrictOnDelete());
     }
 };

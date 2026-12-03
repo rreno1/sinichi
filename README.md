@@ -3,10 +3,10 @@
 Development prototype only. Do not use actual patient information, provide actual medical services, or deploy against the former hotel database. Start with a fresh database. The previous hotel implementation remains in Git history.
 
 ## Setup
-- PHP 8.4+ and Composer; Node 22.12+ (Node 24 recommended).
-- In backend/: run composer update --with-all-dependencies (initial lock regeneration), copy .env.example to .env, create database/database.sqlite, run php artisan key:generate and php artisan migrate, then php artisan serve.
+- PHP 8.4+ with PDO MySQL and GD, Composer, MySQL 8.4 (InnoDB), Node 22.12+ (Node 24 recommended).
+- In backend/: run composer update --with-all-dependencies (initial lock regeneration), copy .env.example to .env, provision the dedicated MySQL database and restricted database user (see docs/mysql.md), set DB_PASSWORD, run php artisan key:generate and php artisan migrate, then php artisan serve.
 - In frontend/: run npm install and npm run dev. Frontend uses HTML, Tailwind CSS and vanilla JavaScript. Vite only builds assets and proxies API and CSRF calls to Laravel.
-- Verify with php artisan test in backend and npm run build in frontend.
+- Verify with php artisan test in backend against the dedicated sinichi_test MySQL database and npm run build in frontend.
 - Commit both generated lockfiles after successful resolution and testing; do not deploy unlocked dependencies.
 
 ## Scope

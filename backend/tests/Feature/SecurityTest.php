@@ -38,3 +38,7 @@ it('rejects oversized bcrypt passwords rather than silently truncating them',fun
 it('rejects oversized requests before reaching controllers',function(){
     $this->actingAs(User::factory()->create())->postJson('/api/coverage',['padding'=>str_repeat('x',300000)])->assertStatus(413)->assertHeader('X-Content-Type-Options','nosniff');
 });
+
+it('rejects oversized non-JSON request bodies',function(){
+    $this->actingAs(User::factory()->create())->call('POST','/api/coverage',[],[],[],['CONTENT_TYPE'=>'text/plain','HTTP_ACCEPT'=>'application/json'],str_repeat('x',300000))->assertStatus(413);
+});

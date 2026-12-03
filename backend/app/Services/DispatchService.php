@@ -25,14 +25,19 @@ class DispatchService {
         app(VideoRoomService::class)->sweep();
         app(FinancialService::class)->sweep();
         app(VideoRoomService::class)->sweep();
-        foreach(Encounter::where('status','offered')->where('offer_expires_at','<=',now())->get() as $e){
+        foreach(Encounter::where('status','offered')->where('offer_expires_at','<=',now())->select('id','doctor_id')->lazyById(100) as $e){
             DoctorAvailability::where('doctor_id',$e->doctor_id)->update(['online'=>false]);
             $e->forceFill(['status'=>'queued','doctor_id'=>null,'doctor_shift_id'=>null,'offer_expires_at'=>null,'doctor_fee_centavos'=>null])->save();
         }
-        foreach(Encounter::where('status','queued')->where('service','telehealth')->where('connection_deadline','>',now())->oldest()->orderBy('id')->get() as $e){
+        while(true){
+            // Bounded FIFO batches: successful offers leave the queued result set.
+            $batch=Encounter::where('status','queued')->where('service','telehealth')->where('connection_deadline','>',now())->oldest()->orderBy('id')->limit(50)->get(['id','connection_deadline']);
+            if($batch->isEmpty())break;
+            foreach($batch as $e){
             $shift=$this->eligibleShifts()->orderBy('starts_at')->orderBy('id')->first();
-            if(!$shift)break;
+            if(!$shift)return;
             $e->forceFill(['status'=>'offered','doctor_id'=>$shift->doctor_id,'doctor_shift_id'=>$shift->id,'doctor_fee_centavos'=>$shift->fee_centavos,'offer_expires_at'=>now()->addSeconds(30)->min($e->connection_deadline)])->save();
+            }
         }
     }
     public function tick():void{$this->transaction(fn()=>$this->sweep());}

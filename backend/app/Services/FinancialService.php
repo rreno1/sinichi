@@ -53,7 +53,7 @@ class FinancialService{
     public function sweep():void{
         \App\Models\DemoCardAuthorization::where('status','authorized')->where(function($q){
             $q->where('expires_at','<=',now())->orWhereHas('invoice.encounter',fn($e)=>$e->whereIn('status',['cancelled','expired','interrupted']));
-        })->chunkById(100,function($rows){
+        })->with('invoice.encounter')->chunkById(100,function($rows){
             foreach($rows as $a){
                 $e=$a->invoice->encounter;
                 $a->update(['status'=>'released','released_at'=>now(),'release_reason'=>$a->expires_at->lte(now())?'authorization_expired':'service_not_completed']);
