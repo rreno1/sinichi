@@ -1,5 +1,6 @@
 import {api} from '../shared/api.js';
 import {money} from './billing-rules.js';
+import {renderPatientDocuments} from './clinical-documents.js';
 import {renderVideoRoom} from './video.js';
 import {renderHealthProfile} from './clinical.js';
 import {renderIdentity} from './identity.js';
@@ -85,7 +86,12 @@ export async function renderPatient(root,run,notice){
                             consent.addEventListener('click',()=>{if(!window.confirm('This is a synthetic telemedicine simulation. No actual medical service, recording or payment occurs. Continue?'))return;void run(async()=>{await api('/encounters/'+e.id+'/consent','POST',{accepted:true,notice_version:'telehealth-demo-v1'});summary.replaceChildren(element('p','Demo consent recorded.'));});});
                             summary.append(consent);
                         }
-                        if(result.summary)summary.append(element('p',result.summary.patient_summary,'whitespace-pre-wrap break-words text-sm'));
+                        if(result.summary){
+                            summary.append(element('p',result.summary.patient_summary,'whitespace-pre-wrap break-words text-sm'));
+                            const docs=element('section','','space-y-3 mt-3');
+                            summary.append(docs);
+                            try{await renderPatientDocuments(docs,e.id);}catch(err){docs.textContent='Document previews unavailable. Retry later.';}
+                        }
                         const close=element('button','Close','secondary');close.addEventListener('click',()=>{summary.hidden=true;summary.replaceChildren();});summary.append(close);summary.hidden=false;
                     }));
                     li.append(details);

@@ -48,3 +48,6 @@ Use an alternate government ID for identity-only onboarding; a patient can add P
 
 ## Private video prototype
 Health profile must be saved during onboarding before identity approval and dispatch. To test video, run the scheduler and use two separate browser sessions (patient and doctor) on a secure origin. Approve synthetic identity, go online during a doctor shift, request care, accept, and let the patient accept encounter consent. Both parties must explicitly join and grant media permission. Local direct ICE has no external STUN service; cross-network testing requires an operator-controlled coturn server configured with VIDEO_TURN_URL and VIDEO_TURN_SECRET (minimum 32 characters). Use TLS-secured infrastructure; do not commit secrets. The backend stores encrypted temporary SDP, not video/audio recordings. No real medical service, payment or payout. Browser media and TURN tests must be performed before launch.
+
+## Clinical document previews
+Doctors can create synthetic prescription/referral previews once the clinical record is attested, review completed encounters, append note corrections and void document previews without overwriting originals. Patients see their own previews and summary amendments. No printing, dispensing, genuine digital signatures or production use is supported. See docs/lean-mvp.md.
