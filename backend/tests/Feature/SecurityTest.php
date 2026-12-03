@@ -15,12 +15,18 @@ it('rejects revoked browser sessions and protects error responses',function(){
 });
 it('requires staff authenticator enrollment and rejects replayed codes',function(){
     $u=User::factory()->admin()->onboarded()->create();
-    $this->withHeader('Referer','http://localhost:5173/')->actingAs($u)
-        ->withSession(['security_user'=>$u->id,'security_epoch'=>$u->security_epoch,'security_started'=>now()->timestamp]);
+    $this->withHeader('Referer','http://localhost:5173/')->withCredentials();
+    $login=$this->postJson('/api/login',['email'=>$u->email,'password'=>'password'])->assertOk();
+    $cookie=config('session.cookie');
+    $this->withCookie($cookie,$login->getCookie($cookie)->getValue());
+    auth()->forgetGuards();
     $this->getJson('/api/admin/staff')->assertForbidden();
     $r=$this->postJson('/api/security/mfa/enroll',['password'=>'password'])->assertOk();
     $otp=TOTP::createFromSecret($r->json('secret'));$code=$otp->at(now()->timestamp);
-    $this->postJson('/api/security/mfa/challenge',['code'=>$code])->assertOk()->assertJsonPath('mfa_satisfied',true);
+    $verified=$this->postJson('/api/security/mfa/challenge',['code'=>$code])->assertOk()->assertJsonPath('mfa_satisfied',true);
+    $this->withCookie($cookie,$verified->getCookie($cookie)->getValue());
+    auth()->forgetGuards();
+    $this->getJson('/api/admin/staff')->assertOk();
     $this->postJson('/api/security/mfa/challenge',['code'=>$code])->assertUnprocessable();
     expect($u->fresh()->mfa_enabled_at)->not->toBeNull();
 });
@@ -30,5 +36,5 @@ it('rejects oversized bcrypt passwords rather than silently truncating them',fun
 });
 
 it('rejects oversized requests before reaching controllers',function(){
-    $this->actingAs(User::factory()->create())->withHeader('Content-Length','300000')->getJson('/api/me')->assertStatus(413)->assertHeader('X-Content-Type-Options','nosniff');
+    $this->actingAs(User::factory()->create())->postJson('/api/coverage',['padding'=>str_repeat('x',300000)])->assertStatus(413)->assertHeader('X-Content-Type-Options','nosniff');
 });
