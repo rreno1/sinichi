@@ -1,4 +1,5 @@
 import {api} from '../shared/api.js';
+import {renderPatientInvoice} from './finance.js';
 import {money} from './billing-rules.js';
 import {renderPatientDocuments} from './clinical-documents.js';
 import {renderVideoRoom} from './video.js';
@@ -28,6 +29,7 @@ export async function renderPatient(root,run,notice){
     root.querySelector('[data-edit-profile]').addEventListener('click',editProfile);
     const request=root.querySelector('[data-form=encounter]'),coverage=root.querySelector('[data-form=coverage]'),list=root.querySelector('[data-encounters]'),capacity=root.querySelector('[data-capacity]');
     request.elements.current_location.value=data.profile.address;
+    const billingPanel=element('section','','mt-4 space-y-2 rounded-lg border border-slate-200 p-4');billingPanel.hidden=true;list.after(billingPanel);
     const summary=root.querySelector('[data-clinical-summary]'),video=root.querySelector('[data-patient-video]');
     function clearVideo(){video.dataset.encounter='';video.hidden=true;video.replaceChildren();}
     const membership=data.coverages[0],{rate}=await api('/self-pay-quote');
@@ -56,10 +58,10 @@ export async function renderPatient(root,run,notice){
                 const label=({queued:'Waiting for doctor',offered:'Matching with a doctor',reserved:'Doctor reserved — join the private video consultation',expired:'Request expired — no charge',cancelled:'Cancelled — no charge'})[e.status]||e.status;
                 li.append(element('strong','Request #'+e.id),element('p',label,'mt-1'));
                 if(waiting){const button=element('button','Cancel request','secondary mt-2');button.addEventListener('click',()=>void run(async()=>{await api('/encounters/'+e.id+'/cancel','POST');await refresh();notice('Request cancelled.');}));li.append(button);}
-                if(e.billing_status==='draft'&&!['cancelled','expired'].includes(e.status)){
-                    const billing=element('button','View billing estimate','secondary mt-2');const estimate=element('p','','mt-2 text-slate-600');estimate.hidden=true;
-                    billing.addEventListener('click',()=>void run(async()=>{const result=await api('/encounters/'+e.id+'/billing');estimate.textContent=result.draft?.estimated_charge_centavos==null?'No confirmed estimate.':(result.draft.eligibility==='self_pay'?'Full self-pay estimate (no deduction): ':'Estimated co-payment: ')+money(result.draft.estimated_charge_centavos)+' · No payment due.';estimate.hidden=false;}));
-                    li.append(billing,estimate);
+                if(['draft','finalized'].includes(e.billing_status)&&!['cancelled','expired'].includes(e.status)){
+                    const billing=element('button',e.billing_status==='finalized'?'View demo invoice':'View billing estimate','secondary mt-2');
+                    billing.addEventListener('click',()=>void run(async()=>{billingPanel.hidden=false;await renderPatientInvoice(billingPanel,e.id,run,notice);}));
+                    li.append(billing);
                 }
                 if(['reserved','consulting'].includes(e.status)){
                     videoActive ||= video.dataset.encounter===String(e.id);

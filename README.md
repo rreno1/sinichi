@@ -51,3 +51,6 @@ Health profile must be saved during onboarding before identity approval and disp
 
 ## Clinical document previews
 Doctors can create synthetic prescription/referral previews once the clinical record is attested, review completed encounters, append note corrections and void document previews without overwriting originals. Patients see their own previews and summary amendments. No printing, dispensing, genuine digital signatures or production use is supported. See docs/lean-mvp.md.
+
+## Financial simulation
+Completed synthetic encounters create an immutable self-pay invoice where applicable and a pending doctor earning from the assigned shift. CSR may finalize a confirmed, reconciled covered invoice. Patient payment, full refund and payout actions simulate entries only; no gateway or real funds. Admin/doctor finance screens and scoped patient invoices are available locally. See docs/lean-mvp.md.

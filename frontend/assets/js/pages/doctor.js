@@ -1,4 +1,5 @@
 import {api} from '../shared/api.js';
+import {renderEarnings} from './finance.js';
 import {renderDoctorDocuments,renderCompletedHistory} from './clinical-documents.js';
 import {renderVideoRoom} from './video.js';
 import {renderClinicalEditor} from './clinical.js';
@@ -55,4 +56,5 @@ export async function renderDoctor(root,run){
     async function loop(){if(!status.isConnected)return;try{await refresh();}catch(e){if(status.isConnected){status.textContent='Connection lost. Availability will expire automatically.';toggle.disabled=true;offer.hidden=true;if([401,403,419].includes(e.status)){clearClinical();clearVideo();clearDocuments();}}}if(status.isConnected)setTimeout(loop,5000);}
     await refresh();setTimeout(loop,5000);
     await renderCompletedHistory(root.querySelector('[data-completed-history]'));
+    await renderEarnings(root,run);
 }

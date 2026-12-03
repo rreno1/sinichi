@@ -25,7 +25,7 @@ class FinanceController extends Controller{
         return $dispatch->transaction(function()use($r,$id,$billing){
             $earning=DoctorEarning::findOrFail($id);
             $e=$earning->encounter;
-            abort_unless($e->status==='completed'&&$e->doctor_id===$earning->doctor_id&&$e->doctor_fee_centavos===$earning->amount_centavos,409,'Earning must match completed service.');
+            abort_unless($e->status==='completed'&&(int)$e->doctor_id===(int)$earning->doctor_id&&$e->doctor_fee_centavos===$earning->amount_centavos,409,'Earning must match completed service.');
             $p=$earning->payout()->firstOrCreate([],['actor_id'=>$r->user()->id,'amount_centavos'=>$earning->amount_centavos,'reference'=>(string)Str::uuid(),'simulated_at'=>now()]);
             if($p->wasRecentlyCreated)$billing->audit($e,$r->user()->id,'demo_payout_recorded',null,['amount_centavos'=>$p->amount_centavos]);
             return response()->json(['earning'=>$earning->fresh()->summary(),'demo_only'=>true]);

@@ -1,5 +1,6 @@
 import {api} from '../shared/api.js';
 import {mount,element,formData} from '../shared/dom.js';
+import {attachCoveredFinalization} from './finance.js';
 import {money,centavos} from './billing-rules.js';
 export async function renderStaff(root,role,run){
     mount(root,'staff-template');
@@ -40,6 +41,7 @@ export async function renderStaff(root,role,run){
                 version=result.draft.version;show(result.draft);form.elements.confirmed.checked=false;form.elements.eligibility_reference.value='';await load();
             });
         });
+        if(data.status==='completed')attachCoveredFinalization(detail,id,()=>version,run,async()=>{close();await load();});
         detail.querySelector('[data-close-billing]').addEventListener('click',close);
     }
     root.querySelector('[data-refresh]').addEventListener('click',()=>void run(async()=>{close();await load();}));
