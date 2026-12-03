@@ -23,8 +23,12 @@ export function renderIdentity(root,run,notice,data,verification,editProfile,rel
     document.addEventListener('visibilitychange',onVisibility);window.addEventListener('pagehide',release,{once:true});
     const hasMembership=Boolean(data.coverages[0]);
     membership.hidden=hasMembership&&verification?.status!=='resubmit';
-    panel.hidden=!hasMembership||verification?.status==='pending'||verification?.status==='approved';
-    status.textContent=verification?.status==='pending'?'Submitted. Waiting for administrator review.':verification?.status==='resubmit'?'Please correct your details or retake images: '+String(verification.reason||'additional review').replaceAll('_',' '):'Complete PhilHealth registration and camera verification before requesting urgent care.';
+    panel.hidden=verification?.status==='pending'||verification?.status==='approved';
+    const type=panel.querySelector('[data-id-type]');
+    type.querySelector('[value=philhealth]').disabled=!hasMembership;
+    if(hasMembership)type.value='philhealth';
+    membership.hidden=verification?.status==='pending'||verification?.status==='approved'||(hasMembership&&verification?.status!=='resubmit');
+    status.textContent=verification?.status==='pending'?'Submitted. Waiting for administrator review.':verification?.status==='resubmit'?'Please correct your details or retake images: '+String(verification.reason||'additional review').replaceAll('_',' '):'Complete camera identity verification. PhilHealth membership is optional.';
     root.querySelector('[data-edit-profile]').addEventListener('click',()=>{release();editProfile();});
     root.querySelector('[data-refresh-identity]').addEventListener('click',()=>void run(async()=>{release();await reload();}));
     membership.addEventListener('submit',e=>{e.preventDefault();const values=formData(membership);void run(async()=>{await api(hasMembership?'/coverage/'+data.coverages[0].id:'/coverage',hasMembership?'PUT':'POST',{...values,payer:'philhealth'});release();await reload();});});
@@ -62,7 +66,7 @@ export function renderIdentity(root,run,notice,data,verification,editProfile,rel
     });
     panel.querySelector('[data-submit-evidence]').addEventListener('submit',e=>{
         e.preventDefault();if(!captures.card||!captures.selfie)return;
-        const body=new FormData();body.append('card',captures.card,'card.jpg');body.append('selfie',captures.selfie,'selfie.jpg');body.append('acknowledgment','1');
+        const body=new FormData();body.append('card',captures.card,'card.jpg');body.append('selfie',captures.selfie,'selfie.jpg');body.append('acknowledgment','1');body.append('id_type',type.value);
         void run(async()=>{await api('/identity','POST',body);release();await reload();notice('Submitted for administrator review.');});
     });
 }

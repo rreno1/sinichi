@@ -1,4 +1,5 @@
 import {api} from '../shared/api.js';
+import {renderSelfPayRate} from './self-pay-rate.js';
 import {renderBillingRules} from './billing-rules.js';
 import {renderIdentityReview} from './identity-review.js';
 import {mount,element,formData} from '../shared/dom.js';
@@ -49,6 +50,7 @@ export async function renderAdmin(root,run,notice){
     await renderSchedule(root,run,notice);
     renderIdentityReview(root,run,notice);
     await renderBillingRules(root,run,notice);
+    await renderSelfPayRate(root,run,notice);
 }
 
 async function renderSchedule(root,run,notice){

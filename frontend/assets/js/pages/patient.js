@@ -12,17 +12,23 @@ export async function renderPatient(root,run,notice){
     }
     if(!data.profile?.address){editProfile();return;}
     const identity=await api('/identity');
-    if(identity.verification?.status!=='approved'||data.coverages[0]?.verification_status!=='verified'){
+    if(identity.verification?.status!=='approved'){
         renderIdentity(root,run,notice,data,identity.verification,editProfile,()=>renderPatient(root,run,notice));return;
     }
     mount(root,'patient-template');
     root.querySelector('[data-edit-profile]').addEventListener('click',editProfile);
     const request=root.querySelector('[data-form=encounter]'),coverage=root.querySelector('[data-form=coverage]'),list=root.querySelector('[data-encounters]'),capacity=root.querySelector('[data-capacity]');
     request.elements.current_location.value=data.profile.address;
-    const membership=data.coverages[0];
-    if(membership){const opt=element('option','PhilHealth · '+membership.verification_status);opt.value=membership.id;request.elements.coverage_id.append(opt);request.elements.coverage_id.value=String(membership.id);}
+    const membership=data.coverages[0],{rate}=await api('/self-pay-quote');
+    const selfPay=root.querySelector('[data-self-pay]');
+    const accept=request.elements.accept_price;
+    let available=false,active=false;
+    root.querySelector('[data-price]').textContent=rate?'Self-pay estimate: '+money(rate.amount_centavos)+' · PhilHealth deduction: ₱0':'Self-pay fee not yet configured.';
+    function sync(){const self=request.elements.coverage_id.value==='';selfPay.hidden=!self;accept.disabled=!self;accept.required=self;request.querySelector('[data-request]').disabled=active||!available||(self&&(!rate||!accept.checked));}
+    request.elements.coverage_id.addEventListener('change',sync);accept.addEventListener('change',sync);
+    if(membership?.verification_status==='verified'){const opt=element('option','PhilHealth · '+membership.verification_status);opt.value=membership.id;request.elements.coverage_id.append(opt);request.elements.coverage_id.value=String(membership.id);}
     coverage.hidden=Boolean(membership);
-    root.querySelector('[data-membership]').textContent=membership?'Membership confirmed. Consultation-specific benefit eligibility is not yet confirmed.':'No membership recorded.';
+    root.querySelector('[data-membership]').textContent=membership?(membership.verification_status==='verified'?'Membership confirmed. Consultation-specific benefit eligibility is not yet confirmed.':'Membership pending manual review. Self-pay remains available.'):'No membership recorded. You can register later.';
     let polling=false;
     async function refresh(){
         if(polling||!list.isConnected)return;
@@ -31,7 +37,7 @@ export async function renderPatient(root,run,notice){
             const [availability,history]=await Promise.all([api('/capacity'),api('/encounters')]);
             if(!list.isConnected)return;
             list.replaceChildren();
-            let active=false;
+            active=false;
             for(const e of history.data){
                 const li=element('li','','rounded-lg border border-slate-200 p-3 text-sm');
                 const waiting=['queued','offered','reserved'].includes(e.status);
@@ -41,19 +47,19 @@ export async function renderPatient(root,run,notice){
                 if(waiting){const button=element('button','Cancel request','secondary mt-2');button.addEventListener('click',()=>void run(async()=>{await api('/encounters/'+e.id+'/cancel','POST');await refresh();notice('Request cancelled.');}));li.append(button);}
                 if(e.billing_status==='draft'&&!['cancelled','expired'].includes(e.status)){
                     const billing=element('button','View billing estimate','secondary mt-2');const estimate=element('p','','mt-2 text-slate-600');estimate.hidden=true;
-                    billing.addEventListener('click',()=>void run(async()=>{const result=await api('/encounters/'+e.id+'/billing');estimate.textContent=result.draft?.estimated_charge_centavos==null?'No confirmed estimate.':'Estimated co-payment: '+money(result.draft.estimated_charge_centavos)+' · No payment due.';estimate.hidden=false;}));
+                    billing.addEventListener('click',()=>void run(async()=>{const result=await api('/encounters/'+e.id+'/billing');estimate.textContent=result.draft?.estimated_charge_centavos==null?'No confirmed estimate.':(result.draft.eligibility==='self_pay'?'Full self-pay estimate (no deduction): ':'Estimated co-payment: ')+money(result.draft.estimated_charge_centavos)+' · No payment due.';estimate.hidden=false;}));
                     li.append(billing,estimate);
                 }
                 list.append(li);
             }
             if(!history.data.length)list.append(element('li','No requests yet.','text-slate-500 text-sm'));
             capacity.textContent=active?'A request is in progress.':availability.available?'Doctor available · target connection within 5 minutes.':'No immediate doctor capacity. Please try again later.';
-            request.querySelector('[data-request]').disabled=active||!availability.available;
+            available=availability.available;sync();
         }finally{polling=false;}
     }
     async function loop(){if(!list.isConnected)return;try{await refresh();}catch(e){if(list.isConnected){capacity.textContent='Availability unavailable. Refresh or sign in again.';request.querySelector('[data-request]').disabled=true;}}if(list.isConnected)setTimeout(loop,8000);}
     root.querySelector('[data-refresh-requests]').addEventListener('click',()=>void run(refresh));
-    request.addEventListener('submit',e=>{e.preventDefault();const values=formData(request);void run(async()=>{await api('/encounters','POST',{...values,service:'telehealth',coverage_id:values.coverage_id||null});await refresh();notice('Matching request created. No payment collected.');});});
+    request.addEventListener('submit',e=>{e.preventDefault();const values=formData(request);void run(async()=>{await api('/encounters','POST',{...values,service:'telehealth',coverage_id:values.coverage_id||null,self_pay_rate_id:values.coverage_id?null:rate?.id,accept_price:values.coverage_id?undefined:accept.checked});await refresh();notice('Matching request created. No payment collected.');});});
     coverage.addEventListener('submit',e=>{e.preventDefault();const values=formData(coverage);void run(async()=>{await api('/coverage','POST',{...values,payer:'philhealth'});await renderPatient(root,run,notice);});});
     await refresh();setTimeout(loop,8000);
 }

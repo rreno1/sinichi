@@ -39,6 +39,27 @@ export function renderIdentityReview(root,run,notice){
             const button=element('button','Review','secondary');button.addEventListener('click',()=>void run(()=>open(row.id)));li.append(button);list.append(li);
         }
         if(!result.data.length)list.append(element('li','No pending identity requests.','text-sm text-slate-500'));
+        const memberships=await api('/admin/identity/memberships?page='+target);
+        if(!deadline||!workspace.isConnected)return;
+        for(const member of memberships.data){
+            const li=element('li','','flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 text-sm');
+            li.append(element('span','PhilHealth review · '+member.user.name));
+            const button=element('button','Verify membership','secondary');
+            button.addEventListener('click',()=>void run(async()=>{
+                clearDetail();
+                const record=await api('/admin/identity/memberships/'+member.id);
+                if(!deadline||Date.now()>=deadline)return;
+                const reference=window.prompt('Confirm membership through authorized records for '+record.name+' (reference '+record.member_number+'). Enter verification reference, or cancel.');
+                if(!reference?.trim())return;
+                await api('/admin/identity/memberships/'+member.id,'POST',{reference:reference.trim(),confirmed:true});
+                await load();
+                notice('Membership confirmed.');
+            }));
+            li.append(button);list.append(li);
+        }
+        lastPage=Math.max(lastPage,memberships.last_page);
+        workspace.querySelector('[data-id-next]').disabled=page>=lastPage;
+        workspace.querySelector('[data-id-page]').textContent=page+' / '+lastPage;
     }
     async function open(id){
         clearDetail();const ticket=epoch;controller=new AbortController();
@@ -52,13 +73,16 @@ export function renderIdentityReview(root,run,notice){
         const blobs=await Promise.all([getImage('card'),getImage('selfie')]);
         if(ticket!==epoch||!deadline||Date.now()>=deadline)return;
         urls=blobs.map(blob=>URL.createObjectURL(blob));card.src=urls[0];selfie.src=urls[1];
-        detail.querySelector('[data-review-patient]').textContent=result.patient.name+' · Birth date: '+result.patient.birth_date+' · Member reference: '+result.patient.member_number;
+        detail.querySelector('[data-review-patient]').textContent=result.patient.name+' · Birth date: '+result.patient.birth_date+' · ID: '+result.verification.id_type+(result.patient.member_number?' · Member reference: '+result.patient.member_number:'');
         selected=result.verification;detail.hidden=false;sync();submit.disabled=false;
     }
     function sync(){
         const approved=decision.elements.decision.value==='approved';
         detail.querySelector('[data-approve-fields]').hidden=!approved;detail.querySelector('[data-reason]').hidden=approved;
-        for(const key of ['identity_confirmed','membership_confirmed','membership_reference']){decision.elements[key].disabled=!approved;decision.elements[key].required=approved;}
+        const philhealth=selected?.id_type==='philhealth';
+        decision.elements.identity_confirmed.disabled=!approved;decision.elements.identity_confirmed.required=approved;
+        for(const key of ['membership_confirmed','membership_reference']){decision.elements[key].disabled=!approved||!philhealth;decision.elements[key].required=approved&&philhealth;}
+        detail.querySelector('[data-membership-check]').hidden=!philhealth;detail.querySelector('[data-membership-reference]').hidden=!philhealth;
         decision.elements.reason.disabled=approved;
     }
     decision.elements.decision.addEventListener('change',sync);
