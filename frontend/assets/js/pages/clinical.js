@@ -1,14 +1,14 @@
 import {api} from '../shared/api.js';
 import {mount,element,formData} from '../shared/dom.js';
 const fields=['subjective','objective','assessment','plan','provider_location','companions','remote_limitations','patient_summary'];
-export async function renderHealthProfile(panel,run,notice){
-    const result=await api('/health-profile');
+export async function renderHealthProfile(panel,run,notice,onSaved=null,initial=null){
+    const result=initial||await api('/health-profile');
     if(!panel.isConnected)return;
     mount(panel,'health-profile-template');
     const form=panel.querySelector('form');
     let version=result.profile?.version||0;
     for(const key of ['allergies','conditions','medications','history'])form.elements[key].value=result.profile?.[key]||'';
-    form.addEventListener('submit',e=>{e.preventDefault();const data=formData(form);void run(async()=>{const r=await api('/health-profile','PUT',{...data,version});version=r.profile.version;notice('Health profile saved.');});});
+    form.addEventListener('submit',e=>{e.preventDefault();const data=formData(form);void run(async()=>{const r=await api('/health-profile','PUT',{...data,version});version=r.profile.version;if(onSaved)await onSaved();notice('Health profile saved.');});});
 }
 export async function renderClinicalEditor(panel,id){
     const path='/doctor/encounters/'+id+'/clinical';

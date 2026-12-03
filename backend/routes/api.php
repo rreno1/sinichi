@@ -38,18 +38,18 @@ Route::middleware(['auth:sanctum','throttle:60,1'])->group(function(){
                 Route::put('/coverage/{id}',[CoverageController::class,'update'])->whereNumber('id');
                 Route::get('/identity',[IdentityController::class,'show'])->middleware('identity.prototype');
                 Route::post('/identity',[IdentityController::class,'store'])->middleware(['identity.prototype','throttle:3,1,identity-submit']);
+                Route::get('/health-profile',[HealthProfileController::class,'show'])->middleware('identity.prototype');
+                Route::put('/health-profile',[HealthProfileController::class,'store'])->middleware('identity.prototype');
                 Route::middleware(['identity.prototype','identity.verified'])->group(function(){
-                    Route::get('/health-profile',[HealthProfileController::class,'show']);
-                    Route::put('/health-profile',[HealthProfileController::class,'store']);
                     Route::post('/encounters/{id}/consent',[PatientClinicalController::class,'consent'])->whereNumber('id');
                     Route::get('/encounters/{id}/clinical',[PatientClinicalController::class,'show'])->whereNumber('id');
                 });
                 Route::get('/self-pay-quote',[EncounterController::class,'quote'])->middleware(['identity.prototype','identity.verified']);
-                Route::get('/capacity',[EncounterController::class,'capacity'])->middleware('identity.verified');
+                Route::get('/capacity',[EncounterController::class,'capacity'])->middleware(['identity.verified',\App\Http\Middleware\EnsureHealthProfile::class]);
                 Route::get('/encounters',[EncounterController::class,'encounters']);
                 Route::get('/encounters/{id}/billing',[PatientBillingController::class,'show'])->whereNumber('id')->middleware('identity.prototype');
                 Route::post('/encounters/{id}/cancel',[EncounterController::class,'cancel'])->whereNumber('id');
-                Route::post('/encounters',[EncounterController::class,'requestCare'])->middleware('identity.verified');
+                Route::post('/encounters',[EncounterController::class,'requestCare'])->middleware(['identity.verified',\App\Http\Middleware\EnsureHealthProfile::class]);
             });
         });
         Route::prefix('csr')->middleware(['role:csr','onboarded'])->group(function(){

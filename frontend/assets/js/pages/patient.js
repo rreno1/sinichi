@@ -12,6 +12,12 @@ export async function renderPatient(root,run,notice){
         form.addEventListener('submit',e=>{e.preventDefault();const values=formData(form);void run(async()=>{await api('/profile','PUT',{...values,consent:values.consent==='on'});await renderPatient(root,run,notice);});});
     }
     if(!data.profile?.address){editProfile();return;}
+    const health=await api('/health-profile');
+    if(!health.profile){
+        mount(root,'health-onboarding-template');
+        await renderHealthProfile(root.querySelector('[data-health-onboarding]'),run,notice,()=>renderPatient(root,run,notice),health);
+        return;
+    }
     const identity=await api('/identity');
     if(identity.verification?.status!=='approved'){
         renderIdentity(root,run,notice,data,identity.verification,editProfile,()=>renderPatient(root,run,notice));return;

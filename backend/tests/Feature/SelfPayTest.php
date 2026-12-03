@@ -3,6 +3,7 @@ use App\Models\{User,SelfPayRate,IdentityVerification,Encounter};
 it('supports identity-only patients and immutable automatic full-price estimates',function(){
     $p=User::factory()->onboarded()->create();
     IdentityVerification::factory()->approved()->create(['user_id'=>$p->id,'coverage_id'=>null,'id_type'=>'national_id']);
+    \App\Models\PatientHealthProfile::factory()->create(['user_id'=>$p->id]);
     availableDoctor();
     $rate=SelfPayRate::factory()->create(['amount_centavos'=>33333]);
     $this->actingAs($p)->getJson('/api/self-pay-quote')->assertOk()->assertJsonPath('rate.amount_centavos',33333);

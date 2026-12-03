@@ -14,7 +14,7 @@ class HealthProfileController extends Controller{
         });
     }
     public function store(Request $r,ClinicalAudit $audit){
-        $data=$r->validate(['version'=>'required|integer|min:0','allergies'=>'nullable|string|max:3000','conditions'=>'nullable|string|max:3000','medications'=>'nullable|string|max:3000','history'=>'nullable|string|max:3000']);
+        $data=$r->validate(['version'=>'required|integer|min:0','allergies'=>'present|nullable|string|max:3000','conditions'=>'present|nullable|string|max:3000','medications'=>'present|nullable|string|max:3000','history'=>'present|nullable|string|max:3000']);
         return DB::transaction(function()use($r,$data,$audit){
             $u=User::whereKey($r->user()->id)->lockForUpdate()->firstOrFail();
             $profile=$u->healthProfile()->first();

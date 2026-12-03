@@ -25,6 +25,7 @@ class DemoSeeder extends Seeder {
                 $coverage->verification_status='verified';$coverage->save();
                 IdentityVerification::factory()->approved()->create(['user_id'=>$users['patient']->id,'coverage_id'=>$coverage->id,'reviewed_by'=>$users['admin']->id]);
             }
+            if(!$users['patient']->healthProfile()->exists())\App\Models\PatientHealthProfile::factory()->create(['user_id'=>$users['patient']->id]);
             if(!SelfPayRate::exists())SelfPayRate::factory()->create(['created_by'=>$users['admin']->id]);
             DoctorAvailability::firstOrCreate(['doctor_id'=>$users['doctor']->id],['credential_reviewed_at'=>now(),'reviewed_by'=>$users['admin']->id,'online'=>false]);
             if(!$users['doctor']->doctorShifts()->where('ends_at','>',now())->exists())DoctorShift::factory()->create(['doctor_id'=>$users['doctor']->id,'created_by'=>$users['admin']->id]);

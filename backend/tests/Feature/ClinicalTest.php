@@ -8,7 +8,7 @@ function clinicalCase():array{
 }
 it('restricts clinical data to the patient and assigned credential-reviewed doctor and encrypts drafts',function(){
     [$p,$doctor,$e]=clinicalCase();$path='/api/doctor/encounters/'.$e->id.'/clinical';
-    $this->actingAs($p)->putJson('/api/health-profile',['version'=>0,'allergies'=>'Synthetic allergy'])->assertOk();
+    $this->actingAs($p)->putJson('/api/health-profile',['version'=>1,'allergies'=>'Synthetic allergy','conditions'=>null,'medications'=>null,'history'=>null])->assertOk();
     $this->actingAs(User::factory()->admin()->onboarded()->create())->getJson($path)->assertForbidden();
     $this->actingAs(User::factory()->csr()->onboarded()->create())->getJson($path)->assertForbidden();
     $this->actingAs(availableDoctor())->getJson($path)->assertNotFound();

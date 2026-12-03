@@ -11,6 +11,7 @@ function verifiedPatient():User{
     $user=User::factory()->onboarded()->create();
     $coverage=Coverage::factory()->create(['user_id'=>$user->id,'verification_status'=>'verified']);
     \App\Models\IdentityVerification::factory()->approved()->create(['user_id'=>$user->id,'coverage_id'=>$coverage->id]);
+    \App\Models\PatientHealthProfile::factory()->create(['user_id'=>$user->id]);
     return $user;
 }
 function syntheticRequest(?User $user=null):array{return ['service'=>'telehealth','concern'=>'Synthetic concern','current_location'=>'Demo location','coverage_id'=>$user?->coverages()->first()?->id];}
