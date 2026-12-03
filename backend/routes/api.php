@@ -3,6 +3,8 @@ use App\Http\Controllers\Auth\{AuthController,StaffOnboardingController,Password
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Patient\{PatientController,CoverageController,EncounterController};
 use App\Http\Controllers\Admin\DoctorScheduleController;
+use App\Http\Controllers\Admin\IdentityReviewController;
+use App\Http\Controllers\Patient\IdentityController;
 use App\Http\Controllers\Doctor\AvailabilityController;
 use App\Http\Controllers\CSR\CsrController;
 
@@ -27,10 +29,12 @@ Route::middleware(['auth:sanctum','throttle:60,1'])->group(function(){
             Route::middleware('onboarded')->group(function(){
                 Route::post('/coverage',[CoverageController::class,'store']);
                 Route::put('/coverage/{id}',[CoverageController::class,'update'])->whereNumber('id');
-                Route::get('/capacity',[EncounterController::class,'capacity']);
+                Route::get('/identity',[IdentityController::class,'show'])->middleware('identity.prototype');
+                Route::post('/identity',[IdentityController::class,'store'])->middleware(['identity.prototype','throttle:3,1']);
+                Route::get('/capacity',[EncounterController::class,'capacity'])->middleware('identity.verified');
                 Route::get('/encounters',[EncounterController::class,'encounters']);
                 Route::post('/encounters/{id}/cancel',[EncounterController::class,'cancel'])->whereNumber('id');
-                Route::post('/encounters',[EncounterController::class,'requestCare']);
+                Route::post('/encounters',[EncounterController::class,'requestCare'])->middleware('identity.verified');
             });
         });
         Route::get('/csr/queue',[CsrController::class,'csrQueue'])->middleware(['role:csr','onboarded']);
@@ -40,6 +44,15 @@ Route::middleware(['auth:sanctum','throttle:60,1'])->group(function(){
             Route::post('/offers/{id}',[AvailabilityController::class,'respond'])->whereNumber('id');
         });
         Route::prefix('admin')->middleware(['role:admin','onboarded'])->group(function(){
+            Route::prefix('identity')->middleware('identity.prototype')->group(function(){
+                Route::post('/confirm',[IdentityReviewController::class,'confirm'])->middleware('throttle:5,1');
+                Route::middleware('identity.review')->group(function(){
+                    Route::get('/',[IdentityReviewController::class,'index']);
+                    Route::get('/{id}',[IdentityReviewController::class,'show'])->whereNumber('id');
+                    Route::get('/{id}/image/{kind}',[IdentityReviewController::class,'image'])->whereNumber('id')->whereIn('kind',['card','selfie']);
+                    Route::post('/{id}/decision',[IdentityReviewController::class,'decide'])->whereNumber('id')->middleware('throttle:10,1');
+                });
+            });
             Route::get('/doctor-shifts',[DoctorScheduleController::class,'index']);
             Route::post('/doctor-shifts',[DoctorScheduleController::class,'store']);
             Route::post('/doctors/{id}/verify',[DoctorScheduleController::class,'verify'])->whereNumber('id');

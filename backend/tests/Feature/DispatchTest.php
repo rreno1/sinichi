@@ -7,21 +7,28 @@ function availableDoctor():User{
     DoctorAvailability::create(['doctor_id'=>$doctor->id,'credential_reviewed_at'=>now(),'reviewed_by'=>$shift->created_by,'online'=>true,'heartbeat_at'=>now()]);
     return $doctor;
 }
-function syntheticRequest():array{return ['service'=>'telehealth','concern'=>'Synthetic concern','current_location'=>'Demo location'];}
+function verifiedPatient():User{
+    $user=User::factory()->onboarded()->create();
+    $coverage=Coverage::factory()->create(['user_id'=>$user->id,'verification_status'=>'verified']);
+    \App\Models\IdentityVerification::factory()->approved()->create(['user_id'=>$user->id,'coverage_id'=>$coverage->id]);
+    return $user;
+}
+function syntheticRequest(?User $user=null):array{return ['service'=>'telehealth','concern'=>'Synthetic concern','current_location'=>'Demo location','coverage_id'=>$user?->coverages()->first()?->id];}
 it('rejects requests without free capacity and unauthorized coverage',function(){
-    $patient=User::factory()->onboarded()->create();
+    $patient=verifiedPatient();
     $other=Coverage::factory()->create();
-    $this->actingAs($patient)->postJson('/api/encounters',syntheticRequest()+['coverage_id'=>$other->id])->assertUnprocessable();
-    $this->postJson('/api/encounters',syntheticRequest())->assertConflict();
+    $this->actingAs($patient)->postJson('/api/encounters',array_replace(syntheticRequest($patient),['coverage_id'=>$other->id]))->assertUnprocessable();
+    $this->postJson('/api/encounters',syntheticRequest($patient))->assertConflict();
     expect(Encounter::count())->toBe(0);
 });
 it('reserves only one patient per scheduled doctor and snapshots compensation',function(){
     $doctor=availableDoctor();
-    $patient=User::factory()->onboarded()->create();
-    $result=$this->actingAs($patient)->postJson('/api/encounters',syntheticRequest())->assertCreated()->assertJsonPath('status','offered')->assertJsonMissingPath('doctor_fee_centavos');
+    $patient=verifiedPatient();
+    $result=$this->actingAs($patient)->postJson('/api/encounters',syntheticRequest($patient))->assertCreated()->assertJsonPath('status','offered')->assertJsonMissingPath('doctor_fee_centavos');
     $id=$result->json('id');
-    $this->postJson('/api/encounters',syntheticRequest())->assertConflict();
-    $this->actingAs(User::factory()->onboarded()->create())->postJson('/api/encounters',syntheticRequest())->assertConflict();
+    $this->postJson('/api/encounters',syntheticRequest($patient))->assertConflict();
+    $otherPatient=verifiedPatient();
+    $this->actingAs($otherPatient)->postJson('/api/encounters',syntheticRequest($otherPatient))->assertConflict();
     $this->actingAs(User::factory()->doctor()->onboarded()->create())->postJson('/api/doctor/offers/'.$id,['accept'=>true])->assertConflict();
     $this->actingAs($doctor)->postJson('/api/doctor/offers/'.$id,['accept'=>true])->assertOk()->assertJsonPath('status','reserved');
     expect(Encounter::findOrFail($id)->doctor_fee_centavos)->toBe(12345);
@@ -32,8 +39,8 @@ it('reserves only one patient per scheduled doctor and snapshots compensation',f
 it('reassigns expired offers then expires an unconnected reservation after five minutes',function(){
     $first=availableDoctor();
     $second=availableDoctor();
-    $patient=User::factory()->onboarded()->create();
-    $id=$this->actingAs($patient)->postJson('/api/encounters',syntheticRequest())->assertCreated()->json('id');
+    $patient=verifiedPatient();
+    $id=$this->actingAs($patient)->postJson('/api/encounters',syntheticRequest($patient))->assertCreated()->json('id');
     $original=Encounter::findOrFail($id)->doctor_id;
     $this->travel(31)->seconds();
     app(DispatchService::class)->tick();

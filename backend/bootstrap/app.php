@@ -11,6 +11,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'role'=>\App\Http\Middleware\EnsureRole::class,
             'active'=>\App\Http\Middleware\EnsureAccountActive::class,
             'onboarded'=>\App\Http\Middleware\EnsureOnboarded::class,
+            'identity.prototype'=>\App\Http\Middleware\IdentityPrototypeOnly::class,
+            'identity.review'=>\App\Http\Middleware\EnsureIdentityReviewSession::class,
+            'identity.verified'=>\App\Http\Middleware\EnsureIdentityVerified::class,
         ]);
         $middleware->api(append:[\App\Http\Middleware\NoStore::class]);
     })

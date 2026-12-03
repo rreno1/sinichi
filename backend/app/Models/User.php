@@ -25,6 +25,10 @@ class User extends Authenticatable
         return ['id'=>$this->id,'name'=>$this->name,'email'=>$this->email,'role'=>$this->role,
             'account_status'=>$this->account_status,'onboarding_complete'=>$this->onboardingComplete()];
     }
+    public function identityVerification(){return $this->hasOne(IdentityVerification::class);}
+    public function verifiedPhilHealth():bool{
+        return $this->identityVerification()->where('status','approved')->whereHas('coverage',fn($q)=>$q->where('user_id',$this->id)->where('payer','philhealth')->where('verification_status','verified'))->exists();
+    }
     public function patientProfile() { return $this->hasOne(PatientProfile::class); }
     public function coverages() { return $this->hasMany(Coverage::class); }
     public function dependents() { return $this->hasMany(Dependent::class); }

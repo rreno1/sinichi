@@ -19,10 +19,13 @@ class EncounterController extends Controller {
     }
     public function requestCare(Request $r,DispatchService $dispatch){
         $data=$r->validate(['service'=>['required',Rule::in(['telehealth'])],'concern'=>'required|string|max:2000','current_location'=>'required|string|max:500',
-            'coverage_id'=>['nullable',Rule::exists('coverages','id')->where('user_id',$r->user()->id)->where('payer','philhealth')],
+            'coverage_id'=>['required',Rule::exists('coverages','id')->where('user_id',$r->user()->id)->where('payer','philhealth')],
             'dependent_id'=>'prohibited','assistance_program'=>'prohibited']);
         $result=$dispatch->transaction(function()use($r,$data,$dispatch){
             $dispatch->sweep();
+            $user=\App\Models\User::whereKey($r->user()->id)->lockForUpdate()->firstOrFail();
+            $verified=$user->identityVerification()->where('status','approved')->where('coverage_id',$data['coverage_id'])->whereHas('coverage',fn($q)=>$q->where('verification_status','verified')->where('payer','philhealth')->where('user_id',$user->id))->exists();
+            if(!$verified)return ['error'=>'Verified PhilHealth membership required.'];
             if($r->user()->encounters()->whereIn('status',Encounter::ACTIVE)->exists())return ['error'=>'An active request already exists.'];
             if(!$dispatch->eligibleShifts()->exists())return ['error'=>'No doctor available for immediate matching. Try again later.'];
             unset($data['dependent_id'],$data['assistance_program']);

@@ -1,6 +1,6 @@
 <?php
 namespace Database\Seeders;
-use App\Models\{User,PatientProfile,Coverage,StaffProfile,DoctorShift,DoctorAvailability};
+use App\Models\{User,PatientProfile,Coverage,StaffProfile,DoctorShift,DoctorAvailability,IdentityVerification};
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -19,6 +19,11 @@ class DemoSeeder extends Seeder {
                     if(!$user->patientProfile()->exists())PatientProfile::factory()->create(['user_id'=>$user->id]);
                     if(!$user->coverages()->where('payer','philhealth')->exists())Coverage::factory()->create(['user_id'=>$user->id,'member_number'=>'DEMO-PH-001']);
                 }else if(!$user->staffProfile()->exists())StaffProfile::factory()->create(['user_id'=>$user->id,'professional_registration'=>$role==='doctor'?'DEMO-LICENSE':null]);
+            }
+            $coverage=$users['patient']->coverages()->where('payer','philhealth')->firstOrFail();
+            if(!$users['patient']->identityVerification()->exists()){
+                $coverage->verification_status='verified';$coverage->save();
+                IdentityVerification::factory()->approved()->create(['user_id'=>$users['patient']->id,'coverage_id'=>$coverage->id,'reviewed_by'=>$users['admin']->id]);
             }
             DoctorAvailability::firstOrCreate(['doctor_id'=>$users['doctor']->id],['credential_reviewed_at'=>now(),'reviewed_by'=>$users['admin']->id,'online'=>false]);
             if(!$users['doctor']->doctorShifts()->where('ends_at','>',now())->exists())DoctorShift::factory()->create(['doctor_id'=>$users['doctor']->id,'created_by'=>$users['admin']->id]);
