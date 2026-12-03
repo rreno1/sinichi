@@ -50,17 +50,19 @@ class FinancialService{
         $invoice->authorization()->create(['reference'=>(string)\Illuminate\Support\Str::uuid(),'network'=>$network,'amount_centavos'=>$invoice->amount_centavos,'status'=>'authorized','authorized_at'=>now(),'expires_at'=>now()->addHours(3)]);
         $this->billing->audit($e,$actor,'demo_card_authorized',null,['amount_centavos'=>$invoice->amount_centavos,'network'=>$network]);
     }
-    public function sweep():void{
+    public function sweep():bool{
+        $interrupted=false;
         \App\Models\DemoCardAuthorization::where('status','authorized')->where(function($q){
             $q->where('expires_at','<=',now())->orWhereHas('invoice.encounter',fn($e)=>$e->whereIn('status',['cancelled','expired','interrupted']));
-        })->with('invoice.encounter')->chunkById(100,function($rows){
+        })->with('invoice.encounter')->chunkById(100,function($rows)use(&$interrupted){
             foreach($rows as $a){
                 $e=$a->invoice->encounter;
                 $a->update(['status'=>'released','released_at'=>now(),'release_reason'=>$a->expires_at->lte(now())?'authorization_expired':'service_not_completed']);
-                if(in_array($e->status,['reserved','consulting'],true))$e->forceFill(['status'=>'interrupted'])->save();
+                if(in_array($e->status,['reserved','consulting'],true)){$e->forceFill(['status'=>'interrupted'])->save();$interrupted=true;}
                 $this->billing->audit($e,$e->user_id,'demo_card_released_system',null,['amount_centavos'=>$a->amount_centavos,'reason'=>$a->release_reason]);
             }
         });
+        return $interrupted;
     }
     private function finalize(Encounter $e,int $actor,array $data):ConsultationInvoice{
         $invoice=$e->invoice()->firstOrCreate([],$data+['currency'=>'PHP','finalized_at'=>now(),'finalized_by'=>$actor]);

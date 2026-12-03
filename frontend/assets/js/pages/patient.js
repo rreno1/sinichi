@@ -115,7 +115,7 @@ export async function renderPatient(root,run,notice){
             available=hasCapacity;sync();
         }finally{polling=false;}
     }
-    async function loop(){if(!list.isConnected)return;try{await refresh();}catch(e){if(list.isConnected){capacity.dataset.state='unavailable';available=false;capacity.textContent='Availability unavailable. Refresh or sign in again.';request.querySelector('[data-request]').disabled=true;}}if(list.isConnected)setTimeout(loop,active?4000:12000);}
+    async function loop(){if(!list.isConnected)return;try{await refresh();}catch(e){if(list.isConnected){if([401,403,419].includes(e.status)){clearVideo();root.replaceChildren(element('p','Session access expired. Sign in again to continue.','preview-notice'));return;}capacity.dataset.state='unavailable';available=false;capacity.textContent='Availability unavailable. Refresh or sign in again.';request.querySelector('[data-request]').disabled=true;}}if(list.isConnected)setTimeout(loop,active?4000:12000);}
     root.querySelector('[data-refresh-requests]').addEventListener('click',()=>void run(refresh));
     request.addEventListener('submit',e=>{e.preventDefault();const values=formData(request);void run(async()=>{await api('/encounters','POST',{...values,service:'telehealth',coverage_id:values.coverage_id||null,self_pay_rate_id:values.coverage_id?null:rate?.id,accept_price:values.coverage_id?undefined:accept.checked});await refresh();notice('Matching request created. No payment collected.');});});
     coverage.addEventListener('submit',e=>{e.preventDefault();const values=formData(coverage);void run(async()=>{await api('/coverage','POST',{...values,payer:'philhealth'});await renderPatient(root,run,notice);});});

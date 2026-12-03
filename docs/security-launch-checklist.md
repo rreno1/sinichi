@@ -12,3 +12,8 @@
 - Commit reviewed dependency lockfiles, pin reviewed CI actions by immutable SHA, enable secret scanning, dependency alerts and protected branches; run dependency audits and adversarial tests. Verify MySQL transactions and concurrency under load.
 - Configure secure mail, delivery monitoring and recovery; array mailer in local does not send mail. Use separate credentials for each environment.
 - Clinical signatures, controlled-medication screening, partner claims and retention remain unresolved. No real medical records or prescription issuance.
+
+## Verification added
+- Independent PHP workers contend for one doctor on isolated MySQL; require one success and one conflict, exactly one offer. CI runs a synthetic 1,000-history-row status profile and reports latency, query count and process peak memory (not production SLOs).
+- Browser smoke: Vite preview guest sign-in mount at desktop and mobile sizes, without a running backend. Full authenticated browser flow, accessibility audit, screenshots, real WebRTC/TURN testing and load testing remain required.
+- Regression cases: missing dispatch lock, production API disabled, suspension during call and authorization expiry; frontend revocation cleanup and bounded network waits.

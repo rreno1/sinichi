@@ -42,3 +42,13 @@ it('rejects oversized requests before reaching controllers',function(){
 it('rejects oversized non-JSON request bodies',function(){
     $this->actingAs(User::factory()->create())->call('POST','/api/coverage',[],[],[],['CONTENT_TYPE'=>'text/plain','HTTP_ACCEPT'=>'application/json'],str_repeat('x',300000))->assertStatus(413);
 });
+
+it('fails closed if the dispatch lock row is absent',function(){
+    DB::table('dispatch_locks')->where('id',1)->delete();
+    expect(fn()=>app(\App\Services\DispatchService::class)->transaction(fn()=>true))->toThrow(\RuntimeException::class,'Dispatch lock unavailable.');
+});
+it('blocks prototype APIs in production',function(){
+    $this->app->instance('env','production');
+    try{$this->getJson('/api/me')->assertStatus(503)->assertHeader('Cache-Control','no-store, private');}
+    finally{$this->app->instance('env','testing');}
+});

@@ -29,7 +29,7 @@ class VideoRoomService{
                       $s->where('patient_heartbeat','<=',now()->subSeconds(90))->orWhere('doctor_heartbeat','<=',now()->subSeconds(90));
                   });
               });
-        })->chunkById(50,function($rooms){foreach($rooms as $room)$this->end($room,'timeout_or_unavailable');});
+        })->with('encounter')->chunkById(50,function($rooms){foreach($rooms as $room)$this->end($room,'timeout_or_unavailable');});
     }
     public function ice(int $id):array{
         $url=config('video.turn_url');$secret=config('video.turn_secret');

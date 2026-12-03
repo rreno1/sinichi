@@ -71,3 +71,23 @@ it('allows a confirmed zero charge without a card and never captures a zero amou
     app(DispatchService::class)->transaction(fn()=>app(FinancialService::class)->onCompletion($e,$d->id));
     expect(DemoPayment::count())->toBe(0)->and(DemoCardAuthorization::count())->toBe(0)->and(DoctorEarning::count())->toBe(1);
 });
+
+it('releases a card and closes a connected room on doctor suspension',function(){
+    [$p,$d,$e]=reservedFinanceCase();
+    $this->actingAs($p)->postJson('/api/encounters/'.$e->id.'/demo-authorize',demoAuthorizeData())->assertOk();
+    $e->forceFill(['status'=>'consulting'])->save();
+    $e->videoRoom()->create(['state'=>'connected','connected_at'=>now(),'expires_at'=>now()->addHour(),'patient_heartbeat'=>now(),'doctor_heartbeat'=>now(),'offer'=>'v=0 demo','answer'=>'v=0 demo']);
+    $this->actingAs(User::factory()->admin()->onboarded()->create())->patchJson('/api/admin/staff/'.$d->id.'/status',['status'=>'suspended'])->assertOk();
+    $room=$e->videoRoom()->firstOrFail();
+    expect($e->fresh()->status)->toBe('interrupted')->and($room->state)->toBe('ended')->and($room->offer)->toBeNull()->and($room->answer)->toBeNull();
+    expect(DemoCardAuthorization::first()->status)->toBe('released')->and(DemoPayment::count())->toBe(0)->and(DoctorEarning::count())->toBe(0);
+});
+it('closes a room when its card authorization expires during consultation',function(){
+    [$p,$d,$e]=reservedFinanceCase();
+    $this->actingAs($p)->postJson('/api/encounters/'.$e->id.'/demo-authorize',demoAuthorizeData())->assertOk();
+    $e->forceFill(['status'=>'consulting'])->save();
+    $e->videoRoom()->create(['state'=>'connected','connected_at'=>now(),'expires_at'=>now()->addHour(),'patient_heartbeat'=>now(),'doctor_heartbeat'=>now()]);
+    DemoCardAuthorization::firstOrFail()->update(['expires_at'=>now()->subSecond()]);
+    app(DispatchService::class)->tick();
+    expect($e->fresh()->status)->toBe('interrupted')->and($e->videoRoom()->firstOrFail()->state)->toBe('ended')->and(DemoCardAuthorization::first()->status)->toBe('released')->and(DemoPayment::count())->toBe(0);
+});

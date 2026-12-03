@@ -13,7 +13,7 @@ export function renderVideoRoom(panel,id,role){
     }
     function dispose(){stopped=true;clearMedia();observer.disconnect();window.removeEventListener('pagehide',dispose);}
     const observer=new MutationObserver(()=>{if(!valid())dispose();});
-    observer.observe(panel.parentNode,{childList:true,subtree:true});window.addEventListener('pagehide',dispose,{once:true});
+    observer.observe(document.getElementById('content')||panel.parentNode,{childList:true,subtree:true});window.addEventListener('pagehide',dispose,{once:true});
     function stop(message,ended=false){if(ended)endedSeen=true;clearMedia();join.disabled=ended;join.hidden=ended;status.textContent=message;complete.hidden=!(ended&&role==='doctor');}
     function createPeer(){
         closePeer();const p=new RTCPeerConnection(ice);peer=p;
@@ -82,7 +82,7 @@ export function renderVideoRoom(panel,id,role){
             if(!valid()){acquired.getTracks().forEach(t=>t.stop());return;}
             stream=acquired;local.srcObject=stream;
             const data=await api(path+'/join','POST',{token});
-            if(!valid())return;
+            if(!valid()){clearMedia();return;}
             if(data.state==='ended'){stop('Call already ended.',true);return;}
             ice=data.ice;generation=data.generation;joined=true;failures=0;ending=false;restartRequested=false;
             join.hidden=true;mediaControls(true);mic.textContent='Mute mic';camera.textContent='Turn camera off';

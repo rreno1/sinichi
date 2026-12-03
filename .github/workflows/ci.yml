@@ -47,6 +47,13 @@ jobs:
       - run: find app database/migrations routes -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: php artisan route:list --path=api
       - run: php artisan test
+      - name: Independent MySQL dispatch race and synthetic profile
+        env:
+          APP_ENV: testing
+          BCRYPT_ROUNDS: 4
+        run: |
+          php artisan migrate:fresh --force
+          timeout 90s php tests/concurrency/dispatch.php
       - run: composer audit
       - uses: actions/upload-artifact@v4
         with:
@@ -66,6 +73,20 @@ jobs:
           if [ -f package-lock.json ]; then npm ci --include=optional; else npm install --include=optional; fi
       - run: npm test
       - run: npm run build
+      - name: Browser smoke check (guest desktop and mobile)
+        run: |
+          npm run preview -- --host localhost > /tmp/sinichi-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://localhost:4173/ >/dev/null && break; sleep 1; done
+          for size in 1440,900 390,844; do
+            google-chrome --headless --no-sandbox --disable-dev-shm-usage --window-size="$size" --virtual-time-budget=5000 --dump-dom http://localhost:4173/ > /tmp/sinichi-browser.html
+            grep -q 'data-form="auth"' /tmp/sinichi-browser.html
+            grep -q 'data-session="guest"' /tmp/sinichi-browser.html
+            # Verify the mounted form, not the inert template.
+            grep -q 'id="content".*' /tmp/sinichi-browser.html
+            node -e 'const s=require("node:fs").readFileSync("/tmp/sinichi-browser.html","utf8").split("<template")[0]; if(!s.includes("data-form=\\"auth\\""))process.exit(1)'
+          done
       - run: npm audit --audit-level=high
       - uses: actions/upload-artifact@v4
         with:

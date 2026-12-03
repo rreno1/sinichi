@@ -10,7 +10,7 @@ async function ensureCsrf(){
     if(!refreshRequired&&csrfToken(document.cookie))return;
     if(!initializing){
         initializing=(async()=>{
-            const response=await fetch('/sanctum/csrf-cookie',{credentials:'same-origin',cache:'no-store',redirect:'error'});
+            const response=await fetch('/sanctum/csrf-cookie',{credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
             if(!response.ok)throw new ApiError('Unable to initialize secure session.',response.status);
             if(!csrfToken(document.cookie))throw new ApiError('Secure session cookie unavailable.',419);
             refreshRequired=false;
@@ -24,7 +24,7 @@ export async function api(path,method='GET',body) {
     if(method!=='GET'&&method!=='HEAD')await ensureCsrf();
     const token=csrfToken(document.cookie);
     const multipart=body instanceof FormData;
-    const response=await fetch('/api'+path,{method,credentials:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json',...(body&&!multipart?{'Content-Type':'application/json'}:{}),...(token?{'X-XSRF-TOKEN':token}:{})},body:multipart?body:body?JSON.stringify(body):undefined});
+    const response=await fetch('/api'+path,{method,credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000),headers:{Accept:'application/json',...(body&&!multipart?{'Content-Type':'application/json'}:{}),...(token?{'X-XSRF-TOKEN':token}:{})},body:multipart?body:body?JSON.stringify(body):undefined});
     // Never replay a financial or clinical mutation automatically.
     if(response.status===419){refreshRequired=true;throw new ApiError('Secure session expired. Retry the action.',419);}
     if(response.status===204)return null;

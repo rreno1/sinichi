@@ -37,7 +37,7 @@ class ClinicalController extends Controller{
             $note=$e->clinicalNote()->updateOrCreate([],array_replace($d,['version'=>(int)$d['version']+1,'doctor_id'=>$r->user()->id]));
             $audit->record($r->user()->id,$e->user_id,$id,'clinical_draft_saved',$note->version);
             return response()->json(['note'=>$note]);
-        },3);
+        });
     }
     public function attest(Request $r,int $id,DispatchService $dispatch,ClinicalAudit $audit){
         $d=$r->validate(['version'=>'required|integer|min:1','password'=>'required|string|max:255|current_password:web','confirmed'=>'accepted']);
