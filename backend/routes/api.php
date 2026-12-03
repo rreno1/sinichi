@@ -30,7 +30,7 @@ Route::middleware(['auth:sanctum','throttle:60,1'])->group(function(){
                 Route::post('/coverage',[CoverageController::class,'store']);
                 Route::put('/coverage/{id}',[CoverageController::class,'update'])->whereNumber('id');
                 Route::get('/identity',[IdentityController::class,'show'])->middleware('identity.prototype');
-                Route::post('/identity',[IdentityController::class,'store'])->middleware(['identity.prototype','throttle:3,1']);
+                Route::post('/identity',[IdentityController::class,'store'])->middleware(['identity.prototype','throttle:3,1,identity-submit']);
                 Route::get('/capacity',[EncounterController::class,'capacity'])->middleware('identity.verified');
                 Route::get('/encounters',[EncounterController::class,'encounters']);
                 Route::post('/encounters/{id}/cancel',[EncounterController::class,'cancel'])->whereNumber('id');
@@ -45,13 +45,13 @@ Route::middleware(['auth:sanctum','throttle:60,1'])->group(function(){
         });
         Route::prefix('admin')->middleware(['role:admin','onboarded'])->group(function(){
             Route::prefix('identity')->middleware('identity.prototype')->group(function(){
-                Route::post('/confirm',[IdentityReviewController::class,'confirm'])->middleware('throttle:5,1');
+                Route::post('/confirm',[IdentityReviewController::class,'confirm'])->middleware('throttle:5,1,identity-confirm');
                 Route::post('/lock',[IdentityReviewController::class,'lock']);
                 Route::middleware('identity.review')->group(function(){
                     Route::get('/',[IdentityReviewController::class,'index']);
                     Route::get('/{id}',[IdentityReviewController::class,'show'])->whereNumber('id');
                     Route::get('/{id}/image/{kind}',[IdentityReviewController::class,'image'])->whereNumber('id')->whereIn('kind',['card','selfie']);
-                    Route::post('/{id}/decision',[IdentityReviewController::class,'decide'])->whereNumber('id')->middleware('throttle:10,1');
+                    Route::post('/{id}/decision',[IdentityReviewController::class,'decide'])->whereNumber('id')->middleware('throttle:10,1,identity-decision');
                 });
             });
             Route::get('/doctor-shifts',[DoctorScheduleController::class,'index']);

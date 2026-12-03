@@ -26,3 +26,5 @@ Artisan::command('sinichi:create-admin',function(){
 })->purpose('Provision the initial administrator through a trusted console');
 
 \Illuminate\Support\Facades\Schedule::call(fn()=>app(\App\Services\DispatchService::class)->tick())->name('sinichi-dispatch')->everyTenSeconds()->withoutOverlapping();
+
+\Illuminate\Support\Facades\Schedule::call(fn()=>app(\App\Services\IdentityRetentionService::class)->purgeExpired())->name('sinichi-identity-retention')->hourly()->withoutOverlapping();

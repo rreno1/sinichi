@@ -53,7 +53,7 @@ class IdentityReviewController extends Controller {
             abort_unless($owner,404);
             User::whereKey($owner)->lockForUpdate()->firstOrFail();
             $v=IdentityVerification::whereKey($id)->lockForUpdate()->firstOrFail();
-            abort_unless($v->status==='pending'&&$v->version===$data['version'],409,'This submission has changed.');
+            abort_unless($v->status==='pending'&&$v->version===(int)$data['version'],409,'This submission has changed.');
             $approved=$data['decision']==='approved';
             $v->update(['status'=>$data['decision'],'reviewed_by'=>$r->user()->id,'reviewed_at'=>now(),'reason'=>$approved?null:$data['reason'],'membership_reference'=>$approved?$data['membership_reference']:null]);
             $coverage=$v->coverage;

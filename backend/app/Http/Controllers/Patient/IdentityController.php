@@ -13,6 +13,7 @@ class IdentityController extends Controller {
     public function store(Request $r,IdentityImageService $images){
         $r->validate(['card'=>'required|file|mimes:jpeg,jpg,png|max:2048','selfie'=>'required|file|mimes:jpeg,jpg,png|max:2048','acknowledgment'=>'accepted']);
         abort_unless($r->user()->coverages()->where('payer','philhealth')->exists(),422,'Register PhilHealth first.');
+        abort_if($r->user()->identityVerification()->whereIn('status',['pending','approved'])->exists(),409,'Verification is already pending or approved.');
         $card=$images->normalize($r->file('card'),'card');
         $selfie=$images->normalize($r->file('selfie'),'selfie');
         abort_if(hash_equals(hash('sha256',$card),hash('sha256',$selfie)),422,'Capture two separate images.');

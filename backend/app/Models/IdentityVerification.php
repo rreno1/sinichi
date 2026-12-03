@@ -11,7 +11,7 @@ class IdentityVerification extends Model {
     public function user(){return $this->belongsTo(User::class);}
     public function coverage(){return $this->belongsTo(Coverage::class);}
     public function evidence(){return $this->hasOne(IdentityEvidence::class);}
-    public function audit(int $actor,string $action):void{
+    public function audit(?int $actor,string $action):void{
         \Illuminate\Support\Facades\DB::table('identity_audit_logs')->insert(['identity_verification_id'=>$this->id,'actor_id'=>$actor,'action'=>$action,'version'=>$this->version,'created_at'=>now()]);
     }
     public function summary():array{return $this->only(['id','status','version','reason','reviewed_at','created_at','updated_at']);}
