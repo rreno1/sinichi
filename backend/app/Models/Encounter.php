@@ -7,6 +7,7 @@ class Encounter extends Model {
     protected $fillable = ['user_id', 'coverage_id', 'dependent_id', 'service', 'concern', 'current_location'];
     protected $hidden=['doctor_fee_centavos','doctor_shift_id','csr_id'];
     public const ACTIVE=['queued','offered','reserved','consulting'];
+    public function billingDraft(){return $this->hasOne(BillingDraft::class);}
     public function doctor(){return $this->belongsTo(User::class,'doctor_id');}
     public function user() { return $this->belongsTo(User::class); }
     public function dependent() { return $this->belongsTo(Dependent::class); }
