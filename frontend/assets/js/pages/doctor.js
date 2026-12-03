@@ -25,9 +25,9 @@ export async function renderDoctor(root,run){
             toggle.disabled=!data.credential_reviewed;
             offer.hidden=!data.encounter;
             const active=data.encounter&&['reserved','consulting'].includes(data.encounter.status);
-            if(active&&video.dataset.encounter!==String(data.encounter.id)){
+            if(active&&data.encounter.payment_ready&&video.dataset.encounter!==String(data.encounter.id)){
                 clearVideo();video.dataset.encounter=String(data.encounter.id);videoView=renderVideoRoom(video,data.encounter.id,'doctor');
-            }else if(!active&&video.dataset.encounter)clearVideo();
+            }else if((!active||!data.encounter.payment_ready)&&video.dataset.encounter)clearVideo();
             if(active&&data.encounter.video_state==='ended')videoView?.ended();
             if(active&&clinical.dataset.encounter!==String(data.encounter.id)){
                 clearClinical();clinical.dataset.encounter=String(data.encounter.id);
@@ -46,7 +46,7 @@ export async function renderDoctor(root,run){
             }else if(documents.dataset.encounter)clearDocuments();
             if(data.encounter){
                 offer.querySelector('[data-offer-title]').textContent='Request #'+data.encounter.id+' · '+data.encounter.status;
-                offer.querySelector('[data-offer-time]').textContent=data.encounter.status==='offered'?'Respond before '+new Date(data.encounter.offer_expires_at).toLocaleTimeString():'Reserved — join the private video room after patient consent.';
+                offer.querySelector('[data-offer-time]').textContent=data.encounter.status==='offered'?'Respond before '+new Date(data.encounter.offer_expires_at).toLocaleTimeString():data.encounter.payment_ready?'Payment ready — join after patient consent.':'Reserved — waiting for patient payment authorization.';
                 offer.querySelector('[data-offer-actions]').hidden=data.encounter.status!=='offered';
             }
         }finally{polling=false;}

@@ -4,6 +4,8 @@ use Illuminate\Support\Facades\DB;
 it('requires consent, assigned participants and scoped browser leases',function(){
     $p=verifiedPatient();$doctor=availableDoctor();
     $e=Encounter::factory()->create(['user_id'=>$p->id,'doctor_id'=>$doctor->id,'status'=>'reserved','connection_deadline'=>now()->addMinutes(5)]);
+    $rate=\App\Models\SelfPayRate::factory()->create(['amount_centavos'=>20000]);
+    $e->forceFill(['self_pay_rate_id'=>$rate->id,'self_pay_centavos'=>20000,'price_accepted_at'=>now()])->save();
     $path='/api/video/'.$e->id;
     $pt=str_repeat('a',64);$dt=str_repeat('b',64);
     $this->withHeader('Referer','http://localhost:5173/')->withCredentials();
@@ -11,6 +13,8 @@ it('requires consent, assigned participants and scoped browser leases',function(
     $cookie=config('session.cookie');
     $this->actingAs($p)->withCookie($cookie,$patientSession)->postJson($path.'/join',['token'=>$pt])->assertConflict();
     $this->postJson('/api/encounters/'.$e->id.'/consent',['accepted'=>true,'notice_version'=>'telehealth-demo-v1'])->assertOk();
+    $this->postJson($path.'/join',['token'=>$pt])->assertConflict();
+    $this->postJson('/api/encounters/'.$e->id.'/demo-authorize',['expected_centavos'=>20000,'network'=>'visa','accepted'=>true,'password'=>'password'])->assertOk();
     $this->actingAs(User::factory()->admin()->onboarded()->create())->postJson($path.'/join',['token'=>$dt])->assertForbidden();
     $this->actingAs(availableDoctor())->postJson($path.'/join',['token'=>$dt])->assertNotFound();
     $this->actingAs($p)->withCookie($cookie,$patientSession)->postJson($path.'/join',['token'=>$pt])->assertOk()->assertJsonPath('peer_ready',false);

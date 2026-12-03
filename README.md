@@ -54,3 +54,6 @@ Doctors can create synthetic prescription/referral previews once the clinical re
 
 ## Financial simulation
 Completed synthetic encounters create an immutable self-pay invoice where applicable and a pending doctor earning from the assigned shift. CSR may finalize a confirmed, reconciled covered invoice. Patient payment, full refund and payout actions simulate entries only; no gateway or real funds. Admin/doctor finance screens and scoped patient invoices are available locally. See docs/lean-mvp.md.
+
+## Card-only authorization and capture (replaces post-consultation demo checkout)
+Visa and Mastercard only. After a doctor accepts, open billing and simulate authorization of the confirmed server price. Covered charges must be reconciled before the call. The video API requires active authorization or a confirmed zero charge. Successful documented completion captures the simulation once; expiry/cancellation releases the authorization. No real card data, gateway or funds. See docs/lean-mvp.md.

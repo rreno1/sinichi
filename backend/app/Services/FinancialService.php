@@ -7,7 +7,7 @@ class FinancialService{
     // Called under the dispatch transaction by completion or by an authorized CSR.
     public function onCompletion(Encounter $e,int $actor):void{
         $this->assertDemo();
-        abort_unless($e->status==='completed'&&$e->clinicalNote()->where('status','attested')->exists()&&$e->videoRoom()->where('state','ended')->whereNotNull('connected_at')->exists(),409,'Documented completion required.');
+        abort_unless($e->status==='completed'&&$e->clinicalNote()->where('status','attested')->exists()&&$e->videoRoom()->where('state','ended')->where('end_reason','participant_ended')->whereNotNull('connected_at')->exists(),409,'Documented completion required.');
         $invoice=$e->invoice()->firstOrFail();
         $auth=$invoice->authorization()->first();
         if($invoice->amount_centavos>0){
@@ -25,6 +25,7 @@ class FinancialService{
         }
     }
     public function ready(Encounter $e):bool{
+        if(!in_array($e->status,['reserved','consulting'],true))return false;
         $invoice=$e->invoice()->first();
         if(!$invoice)return false;
         if($invoice->amount_centavos===0)return true;

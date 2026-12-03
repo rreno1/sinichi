@@ -12,13 +12,20 @@ function confirmationForm(label,reason=false){
 export async function renderPatientInvoice(panel,id,run,notice){
     const result=await api('/encounters/'+id+'/billing');
     if(!panel.isConnected)return;
-    const i=result.invoice;
+    const i=result.invoice,amount=i?.amount_centavos??(result.draft?.eligibility==='self_pay'?result.draft.estimated_charge_centavos:null);
     panel.replaceChildren(element('h3','Billing · consultation #'+id,'font-semibold'));
-    if(!i){panel.append(element('p',result.draft?.estimated_charge_centavos==null?'Awaiting confirmed billing.':'Estimated charge: '+money(result.draft.estimated_charge_centavos)+' · Not finalized.','text-sm'));return;}
-    panel.append(element('p','Finalized demo amount: '+money(i.amount_centavos),'font-medium'),element('p','Status: '+i.status.replaceAll('_',' ')+' · No real payment collected.','text-sm'));
-    if(i.status!=='unpaid')return;
-    const form=confirmationForm('Simulate payment');panel.append(form);
-    form.addEventListener('submit',e=>{e.preventDefault();const d=formData(form);form.elements.password.value='';void run(async()=>{await api('/encounters/'+id+'/demo-payment','POST',{invoice_id:i.id,password:d.password,accepted:d.confirmed==='on'});await renderPatientInvoice(panel,id,run,notice);notice('Demo payment recorded. No funds moved.');});});
+    if(amount==null){panel.append(element('p','Awaiting confirmed billing. Refresh after CSR review.','text-sm'));return;}
+    panel.append(element('p','Consultation amount: '+money(amount),'font-medium'),element('p','Status: '+(i?.status||'awaiting authorization').replaceAll('_',' ')+' · Simulation only. No real funds move.','text-sm'));
+    if(result.video_ready){panel.append(element('p','Payment requirement satisfied. Open the private video room.','text-sm'));return;}
+    if(result.encounter_status!=='reserved'||(i&&i.status!=='unpaid'))return;
+    const form=confirmationForm(amount===0?'Confirm zero charge':'Simulate card authorization');panel.append(form);
+    if(amount>0){
+        const label=element('label','Card network'),select=document.createElement('select');select.name='network';select.required=true;
+        for(const [key,title] of [['visa','Visa debit / credit'],['mastercard','Mastercard debit / credit']]){const o=element('option',title);o.value=key;select.append(o);}
+        label.append(select);form.prepend(label);
+        form.prepend(element('p','Authorize the displayed amount now. Capture occurs only after successful documented consultation. Failed reservations release the authorization. Do not enter real card details.','text-sm'));
+    }
+    form.addEventListener('submit',e=>{e.preventDefault();const d=formData(form);form.elements.password.value='';void run(async()=>{await api('/encounters/'+id+'/demo-authorize','POST',{invoice_id:i?.id??null,expected_centavos:amount,network:d.network??null,password:d.password,accepted:d.confirmed==='on'});await renderPatientInvoice(panel,id,run,notice);notice('Demo payment requirement satisfied. Join video now.');});});
 }
 export async function renderFinance(root,run,notice){
     const panel=document.createElement('section');root.append(panel);mount(panel,'finance-template');
@@ -68,7 +75,7 @@ export async function renderEarnings(root,run){
     await load();
 }
 export function attachCoveredFinalization(detail,id,version,run,onDone){
-    const form=confirmationForm('Finalize reconciled demo invoice');
+    const form=confirmationForm('Confirm covered charge before consultation');
     form.prepend(element('p','Confirm eligibility, the current rule, and authoritative annual co-payment reconciliation with the partner clinic.','text-sm'));
     detail.append(form);
     form.addEventListener('submit',e=>{e.preventDefault();const d=formData(form);form.elements.password.value='';void run(async()=>{await api('/csr/billing/'+id+'/finalize','POST',{version:version(),password:d.password,reconciled:d.confirmed==='on'});await onDone();});});

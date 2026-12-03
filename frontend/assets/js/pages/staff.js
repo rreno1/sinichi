@@ -41,7 +41,7 @@ export async function renderStaff(root,role,run){
                 version=result.draft.version;show(result.draft);form.elements.confirmed.checked=false;form.elements.eligibility_reference.value='';await load();
             });
         });
-        if(data.status==='completed')attachCoveredFinalization(detail,id,()=>version,run,async()=>{close();await load();});
+        if(data.status==='reserved')attachCoveredFinalization(detail,id,()=>version,run,async()=>{close();await load();});
         detail.querySelector('[data-close-billing]').addEventListener('click',close);
     }
     root.querySelector('[data-refresh]').addEventListener('click',()=>void run(async()=>{close();await load();}));

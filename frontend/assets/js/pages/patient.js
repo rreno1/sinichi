@@ -55,11 +55,11 @@ export async function renderPatient(root,run,notice){
                 const li=element('li','','rounded-lg border border-slate-200 p-3 text-sm');
                 const waiting=['queued','offered','reserved'].includes(e.status);
                 active ||= waiting||e.status==='consulting';
-                const label=({queued:'Waiting for doctor',offered:'Matching with a doctor',reserved:'Doctor reserved — join the private video consultation',expired:'Request expired — no charge',cancelled:'Cancelled — no charge'})[e.status]||e.status;
+                const label=({queued:'Waiting for doctor',offered:'Matching with a doctor',reserved:'Doctor reserved — confirm payment and join video',expired:'Request expired — no charge',cancelled:'Cancelled — authorization released',interrupted:'Interrupted — no capture'})[e.status]||e.status;
                 li.append(element('strong','Request #'+e.id),element('p',label,'mt-1'));
                 if(waiting){const button=element('button','Cancel request','secondary mt-2');button.addEventListener('click',()=>void run(async()=>{await api('/encounters/'+e.id+'/cancel','POST');await refresh();notice('Request cancelled.');}));li.append(button);}
-                if(['draft','finalized'].includes(e.billing_status)&&!['cancelled','expired'].includes(e.status)){
-                    const billing=element('button',e.billing_status==='finalized'?'View demo invoice':'View billing estimate','secondary mt-2');
+                if(e.status==='reserved'||['draft','finalized'].includes(e.billing_status)){
+                    const billing=element('button',e.status==='reserved'?'Review and authorize payment':'View billing','secondary mt-2');
                     billing.addEventListener('click',()=>void run(async()=>{billingPanel.hidden=false;await renderPatientInvoice(billingPanel,e.id,run,notice);}));
                     li.append(billing);
                 }
@@ -68,6 +68,8 @@ export async function renderPatient(root,run,notice){
                     const enter=element('button','Open private video room','secondary mt-2');
                     enter.addEventListener('click',()=>void run(async()=>{
                         if(video.dataset.encounter===String(e.id))return;
+                        const payment=await api('/encounters/'+e.id+'/billing');
+                        if(!payment.video_ready){billingPanel.hidden=false;await renderPatientInvoice(billingPanel,e.id,run,notice);notice('Confirm the consultation charge before joining.');return;}
                         const data=await api('/encounters/'+e.id+'/clinical');
                         if(!data.consented_at){
                             if(!window.confirm('This is a synthetic video consultation. No actual medical service, recording or payment occurs. Accept demo consultation consent?'))return;
