@@ -32,7 +32,7 @@ class AuthController extends Controller {
         $user->role='patient';
         $user->account_status='active';
         $user->save();
-        return $this->signedIn($request,$user,201);
+        return $this->signedIn($request,$user->fresh(),201);
     }
     public function login(Request $request) {
         $this->requireGuest($request);

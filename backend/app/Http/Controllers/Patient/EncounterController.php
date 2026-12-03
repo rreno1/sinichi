@@ -8,14 +8,10 @@ use Illuminate\Validation\Rule;
 
 class EncounterController extends Controller {
     public function capacity(DispatchService $dispatch){
-        return $dispatch->transaction(function()use($dispatch){
-            $dispatch->sweep();
-            return response()->json(['available'=>$dispatch->eligibleShifts()->exists(),'target_minutes'=>5]);
-        });
+        return response()->json(['available'=>$dispatch->eligibleShifts()->exists(),'target_minutes'=>5]);
     }
     public function quote(){return response()->json(['rate'=>\App\Models\SelfPayRate::latest('id')->first(['id','amount_centavos'])]);}
     public function encounters(Request $r,DispatchService $dispatch){
-        $dispatch->tick();
         return $r->user()->encounters()->where('service','telehealth')->latest()->paginate(20);
     }
     public function requestCare(Request $r,DispatchService $dispatch){

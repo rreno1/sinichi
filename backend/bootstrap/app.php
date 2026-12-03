@@ -15,13 +15,21 @@ return Application::configure(basePath: dirname(__DIR__))
             'identity.review'=>\App\Http\Middleware\EnsureIdentityReviewSession::class,
             'identity.verified'=>\App\Http\Middleware\EnsureIdentityVerified::class,
         ]);
-        $middleware->api(prepend:[\App\Http\Middleware\PrototypeBoundary::class],append:[\App\Http\Middleware\NoStore::class]);
+        $middleware->api(prepend:[\App\Http\Middleware\PrototypeBoundary::class,\App\Http\Middleware\RequestSize::class],append:[\App\Http\Middleware\NoStore::class]);
         $middleware->alias(['browser.session'=>\App\Http\Middleware\EnsureBrowserSession::class]);
         $middleware->trimStrings(except:['password','password_confirmation','current_password','token','code']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(['password','password_confirmation','current_password','token','code','card','selfie','member_number','sdp','subjective','objective','assessment','plan','patient_summary','correction','eligibility_reference','partner_reference']);
+        // Do not include raw database bindings, request bodies, patient content or tokens in API error logs.
+        $exceptions->report(function(\Throwable $e){
+            if(app()->bound('request')&&request()->is('api/*')){
+                \Illuminate\Support\Facades\Log::error('API operation failed.',['exception_class'=>get_class($e),'route'=>request()->route()?->uri()]);
+                return false;
+            }
+        });
         $exceptions->respond(function(\Symfony\Component\HttpFoundation\Response $response){
+            if(request()->is('api/*')&&$response->getStatusCode()>=500)$response=response()->json(['message'=>$response->getStatusCode()===503?'Service unavailable.':'Unable to complete request.'],$response->getStatusCode());
             return request()->is('api/*','sanctum/*')?\App\Http\Middleware\NoStore::secure($response):$response;
         });
         $exceptions->shouldRenderJsonWhen(fn ($request, $e) => $request->is('api/*') || $request->expectsJson());

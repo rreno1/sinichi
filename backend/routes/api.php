@@ -95,6 +95,7 @@ Route::middleware(['auth:sanctum','browser.session','throttle:90,1,authenticated
                 Route::post('/encounters/{id}/clinical/attest',[DoctorClinicalController::class,'attest'])->whereNumber('id')->middleware('throttle:5,1,clinical-attest');
             });
             Route::get('/availability',[AvailabilityController::class,'status']);
+            Route::post('/availability/heartbeat',[AvailabilityController::class,'heartbeat'])->middleware('throttle:20,1,doctor-heartbeat');
             Route::put('/availability',[AvailabilityController::class,'update']);
             Route::post('/offers/{id}',[AvailabilityController::class,'respond'])->whereNumber('id');
         });

@@ -5,16 +5,23 @@ use App\Models\{DoctorAvailability,DoctorShift,Encounter};
 use App\Services\DispatchService;
 use Illuminate\Http\Request;
 class AvailabilityController extends Controller {
-    public function status(Request $r,DispatchService $dispatch){
+    public function status(Request $r){
+        return $this->snapshot($r->user()->id);
+    }
+    private function snapshot(int $id){
+        $availability=DoctorAvailability::find($id);
+        $e=Encounter::where('doctor_id',$id)->whereIn('status',['offered','reserved','consulting'])->first();
+        return response()->json(['online'=>(bool)($availability?->online&&$availability?->heartbeat_at?->gte(now()->subSeconds(45))),'credential_reviewed'=>(bool)$availability?->credential_reviewed_at,
+            'encounter'=>$e?($e->only(['id','status','offer_expires_at','connection_deadline','doctor_fee_centavos'])+['video_state'=>$e->videoRoom()->value('state'),'payment_ready'=>app(\App\Services\FinancialService::class)->ready($e)]):null]);
+    }
+    public function heartbeat(Request $r,DispatchService $dispatch){
         return $dispatch->transaction(function()use($r,$dispatch){
             $id=$r->user()->id;
             $availability=DoctorAvailability::firstOrCreate(['doctor_id'=>$id]);
             if($availability->online&&$availability->heartbeat_at?->lt(now()->subSeconds(45)))$availability->update(['online'=>false]);
             if($availability->online)$availability->update(['heartbeat_at'=>now()]);
             $dispatch->sweep();
-            $e=Encounter::where('doctor_id',$id)->whereIn('status',['offered','reserved','consulting'])->first();
-            return response()->json(['online'=>$availability->fresh()->online,'credential_reviewed'=>(bool)$availability->credential_reviewed_at,
-                'encounter'=>$e?($e->only(['id','status','offer_expires_at','connection_deadline','doctor_fee_centavos'])+['video_state'=>$e->videoRoom()->value('state'),'payment_ready'=>app(\App\Services\FinancialService::class)->ready($e)]):null]);
+            return $this->snapshot($id);
         });
     }
     public function update(Request $r,DispatchService $dispatch){
@@ -41,7 +48,7 @@ class AvailabilityController extends Controller {
             if($data['accept']){
                 $shift=DoctorShift::find($e->doctor_shift_id);
                 $a=DoctorAvailability::find($r->user()->id);
-                if(!$a?->online||!$a->credential_reviewed_at||!$shift||$shift->ends_at->lte(now()))return null;
+                if(!$a?->online||!$a->heartbeat_at||$a->heartbeat_at->lt(now()->subSeconds(45))||!$a->credential_reviewed_at||!$shift||$shift->ends_at->lte(now()))return null;
                 $e->forceFill(['status'=>'reserved','accepted_at'=>now(),'offer_expires_at'=>null])->save();
             }else{
                 DoctorAvailability::where('doctor_id',$r->user()->id)->update(['online'=>false]);

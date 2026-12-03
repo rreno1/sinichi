@@ -17,7 +17,7 @@ export async function renderDoctor(root,run){
     async function refresh(){
         if(polling||!status.isConnected)return;polling=true;
         try{
-            const data=await api('/doctor/availability');
+            const data=await api('/doctor/availability/heartbeat','POST');
             if(!status.isConnected)return;
             state=data;
             toggle.textContent=data.online?'Go offline':'Go online';
