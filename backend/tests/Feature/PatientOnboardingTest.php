@@ -30,14 +30,14 @@ it('creates encounter scoped assistance and exposes correct patient to assigned 
     $response=$this->postJson('/api/encounters',$data)->assertCreated()->assertJsonPath('assistance_requests.0.status','pending_review');
     $this->postJson('/api/encounters',$data)->assertConflict();
     expect(AssistanceRequest::count())->toBe(1);
-    $this->actingAs(User::factory()->csr()->create())->postJson('/api/csr/queue/'.$response->json('id').'/claim')->assertOk()->assertJsonPath('patient.name',$dependent->name)->assertJsonPath('patient.contact_name',$patient->name);
+    $this->actingAs(User::factory()->csr()->onboarded()->create())->postJson('/api/csr/queue/'.$response->json('id').'/claim')->assertOk()->assertJsonPath('patient.name',$dependent->name)->assertJsonPath('patient.contact_name',$patient->name);
 });
 it('keeps member numbers hidden and ignores client verification status',function(){
-    $patient=User::factory()->create();
+    $patient=User::factory()->onboarded()->create();
     $this->actingAs($patient);
     $data=['payer'=>'hmo','provider_name'=>'Demo HMO','member_number'=>'DEMO-123','verification_status'=>'verified'];
     $response=$this->postJson('/api/coverage',$data)->assertCreated()->assertJsonPath('verification_status','unverified')->assertJsonMissingPath('member_number');
     $coverage=Coverage::findOrFail($response->json('id'));
     expect($coverage->getRawOriginal('member_number'))->not->toBe('DEMO-123');
-    $this->actingAs(User::factory()->create())->putJson('/api/coverage/'.$coverage->id,$data)->assertNotFound();
+    $this->actingAs(User::factory()->onboarded()->create())->putJson('/api/coverage/'.$coverage->id,$data)->assertNotFound();
 });

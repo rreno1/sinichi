@@ -11,6 +11,18 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
     protected $fillable = ['name', 'email', 'password'];
     protected $hidden = ['password', 'remember_token'];
+    public const STAFF_ROLES = ['csr','doctor','billing','admin'];
+    public function staffProfile() { return $this->hasOne(StaffProfile::class); }
+    public function staffInvitation() { return $this->hasOne(StaffInvitation::class); }
+    public function onboardingComplete(): bool {
+        if ($this->role==='patient') return $this->patientProfile()->whereNotNull('address')->exists();
+        if (!in_array($this->role,self::STAFF_ROLES,true)) return false;
+        return $this->staffProfile()->exists();
+    }
+    public function accountSummary(): array {
+        return ['id'=>$this->id,'name'=>$this->name,'email'=>$this->email,'role'=>$this->role,
+            'account_status'=>$this->account_status,'onboarding_complete'=>$this->onboardingComplete()];
+    }
     public function patientProfile() { return $this->hasOne(PatientProfile::class); }
     public function coverages() { return $this->hasMany(Coverage::class); }
     public function dependents() { return $this->hasMany(Dependent::class); }

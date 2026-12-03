@@ -33,10 +33,10 @@ it('seeds demo roles and synthetic records idempotently', function () {
 });
 it('restricts assigned encounter details to the assigned CSR', function () {
     $encounter=\App\Models\Encounter::factory()->create();
-    $csr=User::factory()->csr()->create();
+    $csr=User::factory()->csr()->onboarded()->create();
     $this->actingAs($csr)->postJson('/api/csr/queue/'.$encounter->id.'/claim')->assertOk();
     $this->getJson('/api/csr/queue/'.$encounter->id)->assertOk();
-    $this->actingAs(User::factory()->csr()->create())->getJson('/api/csr/queue/'.$encounter->id)->assertNotFound();
+    $this->actingAs(User::factory()->csr()->onboarded()->create())->getJson('/api/csr/queue/'.$encounter->id)->assertNotFound();
 });
 it('does not permit public role escalation', function () {
     $this->withHeader('Referer','http://localhost:5173/')->postJson('/api/register',['name'=>'Synthetic Patient','email'=>'new@sinichi.test','password'=>'Synthetic-Password-123','password_confirmation'=>'Synthetic-Password-123','role'=>'admin'])->assertCreated()->assertJsonPath('user.role','patient');

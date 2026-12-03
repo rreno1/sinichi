@@ -1,6 +1,6 @@
 <?php
 namespace Database\Seeders;
-use App\Models\{User,PatientProfile,Coverage,Encounter,Dependent};
+use App\Models\{User,PatientProfile,Coverage,Encounter,Dependent,StaffProfile};
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -24,6 +24,8 @@ class DemoSeeder extends Seeder {
                         $encounter->assistanceRequests()->create(['program'=>'aics']);
                     }
                     if (!$user->dependents()->exists()) Dependent::factory()->create(['user_id'=>$user->id]);
+                } else {
+                    if (!$user->staffProfile()->exists()) StaffProfile::factory()->create(['user_id'=>$user->id,'professional_registration'=>$role==='doctor'?'DEMO-LICENSE':null]);
                 }
             }
         });

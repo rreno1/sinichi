@@ -26,3 +26,8 @@ Controllers are organized directly by role or feature under app/Http/Controllers
 
 ## Patient onboarding phase
 Patient profiles, dependent profiles, coverage details and encounter-specific assistance requests are supported. Existing demo profiles without an address must complete onboarding. Dependents' coverage is not automatically inherited from the account holder. Supporting documents, clinical consent and actual financial approvals are not implemented. All entries must be synthetic.
+
+## Authentication and authorization
+Only patients can self-register. The first administrator is provisioned with `php artisan sinichi:create-admin` from a trusted console (or use the local demo seeder). Onboard the administrator, then invite CSR, billing or doctor accounts via the admin workspace. Each invitation is single-use and expires after 24 hours; deliver the code securely out-of-band. Staff activate with their own password, then complete onboarding. No public role selection. All operational routes require active status and completed onboarding, plus the appropriate role.
+
+This is still a synthetic-data prototype. Staff credential checks, email verification, MFA, recovery, invitation email transport and production-grade session revocation are not yet complete.

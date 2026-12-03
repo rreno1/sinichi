@@ -9,3 +9,5 @@
 Never treat membership as confirmed benefit coverage. Government assistance is encounter-specific, not an insurance membership. Emergency assessment must not wait for financial clearance.
 
 Patient onboarding now includes address, dependent profiles with caregiver authority declaration (not legal verification), HMO provider and plan details, and encounter-scoped medical assistance requests. Dependent insurance coverage is referred to billing. Document upload, identity verification and billing approval remain future work.
+
+Authorization: public registration is patient-only. Administrators invite CSR, doctor and billing staff; invitations are hashed, single-use, expire after 24 hours, and are delivered manually by an administrator. All roles complete onboarding before operational access. Doctor registration information is self-declared; credential verification is not yet implemented. Production email verification, MFA and recovery remain blockers.
