@@ -51,7 +51,7 @@ export function renderIdentityReview(root,run,notice){
                 if(!deadline||Date.now()>=deadline)return;
                 const reference=window.prompt('Confirm membership through authorized records for '+record.name+' (reference '+record.member_number+'). Enter verification reference, or cancel.');
                 if(!reference?.trim())return;
-                await api('/admin/identity/memberships/'+member.id,'POST',{reference:reference.trim(),confirmed:true});
+                await api('/admin/identity/memberships/'+member.id,'POST',{reference:reference.trim(),confirmed:true,review_version:record.review_version});
                 await load();
                 notice('Membership confirmed.');
             }));

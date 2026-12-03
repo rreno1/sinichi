@@ -18,7 +18,7 @@ class BillingController extends Controller {
     }
     public function show(Request $r,int $id,BillingService $billing){
         return DB::transaction(function()use($r,$id,$billing){
-            $e=Encounter::whereKey($id)->where('csr_id',$r->user()->id)->where('service','telehealth')->whereIn('status',$this->allowed())->lockForUpdate()->firstOrFail();
+            $e=Encounter::whereKey($id)->where('csr_id',$r->user()->id)->where('service','telehealth')->whereNotNull('coverage_id')->whereIn('status',$this->allowed())->lockForUpdate()->firstOrFail();
             $billing->audit($e,$r->user()->id,'billing_viewed');
             return response()->json(['id'=>$e->id,'status'=>$e->status,'patient'=>['name'=>$e->user->name,'member_number'=>$e->coverage?->member_number],'draft'=>$e->billingDraft,
                 'rules'=>BillingRule::select('clinic_code','clinic_name')->distinct()->orderBy('clinic_name')->limit(100)->get()]);
@@ -29,7 +29,7 @@ class BillingController extends Controller {
             'eligibility_reference'=>'required|string|max:150','clinic_code'=>'required_if:eligibility,confirmed|nullable|string|max:80',
             'prior_copay_centavos'=>'required_if:eligibility,confirmed|nullable|integer|min:0|max:100000000','confirmed'=>'accepted']);
         return DB::transaction(function()use($r,$id,$d,$billing){
-            $e=Encounter::whereKey($id)->where('csr_id',$r->user()->id)->where('service','telehealth')->whereIn('status',$this->allowed())->lockForUpdate()->firstOrFail();
+            $e=Encounter::whereKey($id)->where('csr_id',$r->user()->id)->where('service','telehealth')->whereNotNull('coverage_id')->whereIn('status',$this->allowed())->lockForUpdate()->firstOrFail();
             $draft=$e->billingDraft()->first();
             abort_unless((int)($draft?->version??0)===(int)$d['version'],409,'Billing draft changed. Reload the case.');
             $date=$e->created_at->copy()->setTimezone('Asia/Manila')->toDateString();

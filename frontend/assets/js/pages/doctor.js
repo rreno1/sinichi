@@ -1,9 +1,12 @@
 import {api} from '../shared/api.js';
+import {renderClinicalEditor} from './clinical.js';
 import {mount} from '../shared/dom.js';
 export async function renderDoctor(root,run){
     mount(root,'doctor-template');
     const status=root.querySelector('[data-doctor-status]'),toggle=root.querySelector('[data-online]'),offer=root.querySelector('[data-offer]');
+    const clinical=root.querySelector('[data-clinical-editor]');
     let state=null,polling=false;
+    function clearClinical(){clinical.dataset.encounter='';clinical.hidden=true;clinical.replaceChildren();}
     async function refresh(){
         if(polling||!status.isConnected)return;polling=true;
         try{
@@ -14,6 +17,11 @@ export async function renderDoctor(root,run){
             status.textContent=!data.credential_reviewed?'Awaiting administrator credential review.':data.online?'Online during scheduled shift':'Offline';
             toggle.disabled=!data.credential_reviewed;
             offer.hidden=!data.encounter;
+            const active=data.encounter&&['reserved','consulting'].includes(data.encounter.status);
+            if(active&&clinical.dataset.encounter!==String(data.encounter.id)){
+                clearClinical();clinical.dataset.encounter=String(data.encounter.id);
+                try{await renderClinicalEditor(clinical,data.encounter.id);}catch(e){clearClinical();status.textContent='Clinical editor unavailable. It will retry.';}
+            }else if(!active&&clinical.dataset.encounter)clearClinical();
             if(data.encounter){
                 offer.querySelector('[data-offer-title]').textContent='Request #'+data.encounter.id+' · '+data.encounter.status;
                 offer.querySelector('[data-offer-time]').textContent=data.encounter.status==='offered'?'Respond before '+new Date(data.encounter.offer_expires_at).toLocaleTimeString():'Reserved — waiting for future connection workflow.';
@@ -23,6 +31,6 @@ export async function renderDoctor(root,run){
     }
     toggle.addEventListener('click',()=>void run(async()=>{await api('/doctor/availability','PUT',{online:!state?.online});await refresh();}));
     for(const [key,accept] of [['accept',true],['decline',false]])offer.querySelector('[data-'+key+']').addEventListener('click',()=>void run(async()=>{if(state?.encounter?.status==='offered'){await api('/doctor/offers/'+state.encounter.id,'POST',{accept});await refresh();}}));
-    async function loop(){if(!status.isConnected)return;try{await refresh();}catch(e){if(status.isConnected){status.textContent='Connection lost. Availability will expire automatically.';toggle.disabled=true;offer.hidden=true;}}if(status.isConnected)setTimeout(loop,5000);}
+    async function loop(){if(!status.isConnected)return;try{await refresh();}catch(e){if(status.isConnected){status.textContent='Connection lost. Availability will expire automatically.';toggle.disabled=true;offer.hidden=true;clearClinical();}}if(status.isConnected)setTimeout(loop,5000);}
     await refresh();setTimeout(loop,5000);
 }

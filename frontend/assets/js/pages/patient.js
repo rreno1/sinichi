@@ -1,5 +1,6 @@
 import {api} from '../shared/api.js';
 import {money} from './billing-rules.js';
+import {renderHealthProfile} from './clinical.js';
 import {renderIdentity} from './identity.js';
 import {mount,formData,element} from '../shared/dom.js';
 export async function renderPatient(root,run,notice){
@@ -19,6 +20,7 @@ export async function renderPatient(root,run,notice){
     root.querySelector('[data-edit-profile]').addEventListener('click',editProfile);
     const request=root.querySelector('[data-form=encounter]'),coverage=root.querySelector('[data-form=coverage]'),list=root.querySelector('[data-encounters]'),capacity=root.querySelector('[data-capacity]');
     request.elements.current_location.value=data.profile.address;
+    const summary=root.querySelector('[data-clinical-summary]');
     const membership=data.coverages[0],{rate}=await api('/self-pay-quote');
     const selfPay=root.querySelector('[data-self-pay]');
     const accept=request.elements.accept_price;
@@ -50,6 +52,22 @@ export async function renderPatient(root,run,notice){
                     billing.addEventListener('click',()=>void run(async()=>{const result=await api('/encounters/'+e.id+'/billing');estimate.textContent=result.draft?.estimated_charge_centavos==null?'No confirmed estimate.':(result.draft.eligibility==='self_pay'?'Full self-pay estimate (no deduction): ':'Estimated co-payment: ')+money(result.draft.estimated_charge_centavos)+' · No payment due.';estimate.hidden=false;}));
                     li.append(billing,estimate);
                 }
+                if(['reserved','consulting','completed'].includes(e.status)){
+                    const details=element('button','Consultation consent / summary','secondary mt-2');
+                    details.addEventListener('click',()=>void run(async()=>{
+                        const result=await api('/encounters/'+e.id+'/clinical');
+                        summary.replaceChildren(element('h3','Consultation #'+e.id,'font-semibold'));
+                        summary.append(element('p',result.consented_at?'Demo consent recorded.':'No consultation consent recorded.','text-sm'));
+                        if(!result.consented_at&&['reserved','consulting'].includes(e.status)){
+                            const consent=element('button','Accept demo consultation consent','secondary');
+                            consent.addEventListener('click',()=>{if(!window.confirm('This is a synthetic telemedicine simulation. No actual medical service, recording or payment occurs. Continue?'))return;void run(async()=>{await api('/encounters/'+e.id+'/consent','POST',{accepted:true,notice_version:'telehealth-demo-v1'});summary.replaceChildren(element('p','Demo consent recorded.'));});});
+                            summary.append(consent);
+                        }
+                        if(result.summary)summary.append(element('p',result.summary.patient_summary,'whitespace-pre-wrap break-words text-sm'));
+                        const close=element('button','Close','secondary');close.addEventListener('click',()=>{summary.hidden=true;summary.replaceChildren();});summary.append(close);summary.hidden=false;
+                    }));
+                    li.append(details);
+                }
                 list.append(li);
             }
             if(!history.data.length)list.append(element('li','No requests yet.','text-slate-500 text-sm'));
@@ -61,5 +79,5 @@ export async function renderPatient(root,run,notice){
     root.querySelector('[data-refresh-requests]').addEventListener('click',()=>void run(refresh));
     request.addEventListener('submit',e=>{e.preventDefault();const values=formData(request);void run(async()=>{await api('/encounters','POST',{...values,service:'telehealth',coverage_id:values.coverage_id||null,self_pay_rate_id:values.coverage_id?null:rate?.id,accept_price:values.coverage_id?undefined:accept.checked});await refresh();notice('Matching request created. No payment collected.');});});
     coverage.addEventListener('submit',e=>{e.preventDefault();const values=formData(coverage);void run(async()=>{await api('/coverage','POST',{...values,payer:'philhealth'});await renderPatient(root,run,notice);});});
-    await refresh();setTimeout(loop,8000);
+    await refresh();await renderHealthProfile(root.querySelector('[data-health-profile]'),run,notice);setTimeout(loop,8000);
 }
