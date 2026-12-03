@@ -10,11 +10,14 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "css:build": "tailwindcss -i ./assets/css/input.css -o ./assets/css/output.css --minify",
+    "css:watch": "tailwindcss -i ./assets/css/input.css -o ./assets/css/output.css --watch"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "@tailwindcss/cli": "^4.3.5"
   }
 }
