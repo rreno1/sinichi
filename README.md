@@ -1,0 +1,15 @@
+# Sinichi — telehealth MVP foundation
+
+Development prototype only. Do not use actual patient information, provide actual medical services, or deploy against the former hotel database. Start with a fresh database. The previous hotel implementation remains in Git history.
+
+## Setup
+- PHP 8.4+ and Composer; Node 22.12+ (Node 24 recommended).
+- In backend/: run composer update --with-all-dependencies (initial lock regeneration), copy .env.example to .env, create database/database.sqlite, run php artisan key:generate and php artisan migrate, then php artisan serve.
+- In frontend/: run npm install and npm run dev. Vite proxies API and CSRF calls to Laravel.
+- Verify with php artisan test in backend and npm run build in frontend.
+- Commit both generated lockfiles after successful resolution and testing; do not deploy unlocked dependencies.
+
+## Scope
+Patient sign-in and basic onboarding, reusable unverified insurance profiles, request creation, CSR queue and atomic assignment, billing queue endpoints. No external insurance verification, actual calls, actual scheduling, claims processing or doctor consultation yet. No staff accounts are seeded. Staff provisioning is not yet implemented.
+
+Production blockers: identity verification, staff MFA, role provisioning, audit trails, encounter cancellation and lifecycle, clinical escalation and emergency guidance, retention and privacy controls, multi-facility isolation, clinical and billing workflows, security review, licensing and payer agreements. Consent checkbox is only a prototype acknowledgment, not clinical or legal consent.
