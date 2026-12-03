@@ -21,6 +21,7 @@ class DispatchService {
         // Reservations are temporary until a future video/payment workflow connects the parties.
         Encounter::whereIn('status',['queued','offered','reserved'])->where('connection_deadline','<=',now())
             ->update(['status'=>'expired','offer_expires_at'=>null]);
+        Encounter::whereIn('status',['reserved','consulting'])->whereDoesntHave('doctor',fn($q)=>$q->where('account_status','active'))->update(['status'=>'interrupted']);
         app(VideoRoomService::class)->sweep();
         app(FinancialService::class)->sweep();
         app(VideoRoomService::class)->sweep();

@@ -15,8 +15,14 @@ return Application::configure(basePath: dirname(__DIR__))
             'identity.review'=>\App\Http\Middleware\EnsureIdentityReviewSession::class,
             'identity.verified'=>\App\Http\Middleware\EnsureIdentityVerified::class,
         ]);
-        $middleware->api(append:[\App\Http\Middleware\NoStore::class]);
+        $middleware->api(prepend:[\App\Http\Middleware\PrototypeBoundary::class],append:[\App\Http\Middleware\NoStore::class]);
+        $middleware->alias(['browser.session'=>\App\Http\Middleware\EnsureBrowserSession::class]);
+        $middleware->trimStrings(except:['password','password_confirmation','current_password','token','code']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['password','password_confirmation','current_password','token','code','card','selfie','member_number','sdp','subjective','objective','assessment','plan','patient_summary','correction','eligibility_reference','partner_reference']);
+        $exceptions->respond(function(\Symfony\Component\HttpFoundation\Response $response){
+            return request()->is('api/*','sanctum/*')?\App\Http\Middleware\NoStore::secure($response):$response;
+        });
         $exceptions->shouldRenderJsonWhen(fn ($request, $e) => $request->is('api/*') || $request->expectsJson());
     })->create();

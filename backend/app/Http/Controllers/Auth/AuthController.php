@@ -19,12 +19,14 @@ class AuthController extends Controller {
     private function signedIn(Request $request,User $user,int $status=200) {
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
+        \App\Services\SecuritySession::bind($request,$user->fresh());
+        \App\Services\SecuritySession::record($user->id,'sign_in');
         return response()->json(['user'=>$user->fresh()->accountSummary()],$status);
     }
     public function register(Request $request) {
         $this->requireGuest($request);
         $this->normalizeEmail($request);
-        $data=$request->validate(['name'=>'required|string|max:150','email'=>'required|email|max:254|unique:users,email','password'=>['required','confirmed','max:255',Password::min(12)]]);
+        $data=$request->validate(['name'=>'required|string|max:150','email'=>'required|email|max:254|unique:users,email','password'=>['required','confirmed','max:255',Password::min(12),new \App\Rules\PasswordByteLimit]]);
         $user=new User(['name'=>$data['name'],'email'=>$data['email'],'password'=>$data['password']]);
         $user->role='patient';
         $user->account_status='active';
@@ -34,15 +36,17 @@ class AuthController extends Controller {
     public function login(Request $request) {
         $this->requireGuest($request);
         $this->normalizeEmail($request);
-        $data=$request->validate(['email'=>'required|email|max:254','password'=>'required|string|max:255']);
+        $data=$request->validate(['email'=>'required|email|max:254','password'=>['required','string','max:255',new \App\Rules\PasswordByteLimit]]);
         if (!Auth::guard('web')->attempt($data+['account_status'=>'active'])) throw ValidationException::withMessages(['email'=>['Invalid credentials or account unavailable.']]);
         $request->session()->regenerate();
+        \App\Services\SecuritySession::bind($request,$request->user());
+        \App\Services\SecuritySession::record($request->user()->id,'sign_in');
         return response()->json(['user'=>$request->user()->accountSummary()]);
     }
     public function activate(Request $request) {
         $this->requireGuest($request);
         $this->normalizeEmail($request);
-        $data=$request->validate(['email'=>'required|email|max:254','code'=>'required|string|size:64','password'=>['required','confirmed','max:255',Password::min(12)]]);
+        $data=$request->validate(['email'=>'required|email|max:254','code'=>'required|string|size:64','password'=>['required','confirmed','max:255',Password::min(12),new \App\Rules\PasswordByteLimit]]);
         $user=DB::transaction(function () use ($data) {
             $user=User::where('email',$data['email'])->where('account_status','invited')->lockForUpdate()->first();
             $invitation=$user?->staffInvitation()->lockForUpdate()->first();
@@ -61,6 +65,7 @@ class AuthController extends Controller {
     public function me(Request $request) { return response()->json(['user'=>$request->user()->accountSummary()]); }
     public function logout(Request $request) {
         abort_unless($request->hasSession(),419,'Browser session required.');
+        \App\Services\SecuritySession::record($request->user()->id,'sign_out');
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

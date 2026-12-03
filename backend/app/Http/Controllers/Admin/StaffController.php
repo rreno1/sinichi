@@ -39,15 +39,16 @@ class StaffController extends Controller {
     }
     public function status(Request $request,int $id) {
         $data=$request->validate(['status'=>['required',Rule::in(['active','suspended'])]]);
-        return response()->json(DB::transaction(function() use($id,$data){
+        return response()->json(app(\App\Services\DispatchService::class)->transaction(function() use($id,$data,$request){
             $user=User::whereIn('role',['csr','doctor'])->whereKey($id)->lockForUpdate()->firstOrFail();
             abort_if($user->account_status==='invited',409,'Activate the invitation first.');
+            if($user->account_status===$data['status'])return ['user'=>$user->accountSummary()];
             $user->account_status=$data['status'];
             $user->save();
-            if($data['status']==='suspended'){
-                $user->tokens()->delete();
-                if(config('session.driver')==='database') DB::connection(config('session.connection'))->table(config('session.table'))->where('user_id',$user->id)->delete();
-            }
+            \App\Services\SecuritySession::revoke($user);
+            \App\Services\SecuritySession::record($user->id,'account_'.$data['status']);
+            if($data['status']==='suspended'&&$user->role==='doctor')$user->doctorAvailability()->update(['online'=>false]);
+            app(\App\Services\DispatchService::class)->sweep();
             return ['user'=>$user->accountSummary()];
         }));
     }

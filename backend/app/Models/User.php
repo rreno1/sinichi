@@ -10,7 +10,7 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
     protected $fillable = ['name', 'email', 'password'];
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token','security_epoch'];
     public const STAFF_ROLES = ['csr','doctor','admin'];
     public function doctorShifts(){return $this->hasMany(DoctorShift::class,'doctor_id');}
     public function doctorAvailability(){return $this->hasOne(DoctorAvailability::class,'doctor_id');}
@@ -35,5 +35,5 @@ class User extends Authenticatable
     public function coverages() { return $this->hasMany(Coverage::class); }
     public function dependents() { return $this->hasMany(Dependent::class); }
     public function encounters() { return $this->hasMany(Encounter::class); }
-    protected function casts(): array { return ['password' => 'hashed', 'email_verified_at' => 'datetime']; }
+    protected function casts(): array { return ['password' => 'hashed', 'email_verified_at' => 'datetime','security_epoch'=>'integer']; }
 }

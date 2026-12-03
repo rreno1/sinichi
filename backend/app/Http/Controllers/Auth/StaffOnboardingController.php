@@ -14,7 +14,11 @@ class StaffOnboardingController extends Controller {
             'acknowledgment'=>'accepted',
         ]);
         unset($data['acknowledgment']);
-        $user->staffProfile()->create($data+['acknowledged_at'=>now()]);
-        return response()->json(['user'=>$user->fresh()->accountSummary()],201);
+        return \Illuminate\Support\Facades\DB::transaction(function()use($user,$data){
+            $user=\App\Models\User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            abort_unless($user->account_status==='active'&&!$user->onboardingComplete(),409,'Account unavailable or already onboarded.');
+            $user->staffProfile()->create($data+['acknowledged_at'=>now()]);
+            return response()->json(['user'=>$user->fresh()->accountSummary()],201);
+        },3);
     }
 }
