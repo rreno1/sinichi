@@ -39,3 +39,6 @@ See docs/lean-mvp.md for the current scope; earlier roadmap sections describe su
 
 ## Identity verification (synthetic data only)
 PHP GD is required. Capture demo card and selfie via the browser camera, submit for administrator review, and unlock review with a recent password confirmation. Identity and membership approval are required before urgent-care dispatch. Evidence is encrypted in a separate database table, accessed only via audited admin routes and deleted after a review decision. Do not use real patient data. Production identity endpoints are deliberately disabled until privacy, security and credential review are complete.
+
+## PhilHealth billing preview
+Admin creates a reviewed clinic-specific rule version using an official source and synthetic partner agreement reference; no live tariff is seeded. CSR claims a case, independently confirms encounter eligibility and prior annual co-payments, then receives a server-calculated draft. Patients can view a non-payable estimate. Rule review is due within 31 days. No live deductions, collection, finalization or PhilHealth claims are enabled. See docs/lean-mvp.md.

@@ -1,4 +1,5 @@
 import {api} from '../shared/api.js';
+import {money} from './billing-rules.js';
 import {renderIdentity} from './identity.js';
 import {mount,formData,element} from '../shared/dom.js';
 export async function renderPatient(root,run,notice){
@@ -38,6 +39,11 @@ export async function renderPatient(root,run,notice){
                 const label=({queued:'Waiting for doctor',offered:'Matching with a doctor',reserved:'Doctor reserved — video not yet implemented',expired:'Request expired — no charge',cancelled:'Cancelled — no charge'})[e.status]||e.status;
                 li.append(element('strong','Request #'+e.id),element('p',label,'mt-1'));
                 if(waiting){const button=element('button','Cancel request','secondary mt-2');button.addEventListener('click',()=>void run(async()=>{await api('/encounters/'+e.id+'/cancel','POST');await refresh();notice('Request cancelled.');}));li.append(button);}
+                if(e.billing_status==='draft'&&!['cancelled','expired'].includes(e.status)){
+                    const billing=element('button','View billing estimate','secondary mt-2');const estimate=element('p','','mt-2 text-slate-600');estimate.hidden=true;
+                    billing.addEventListener('click',()=>void run(async()=>{const result=await api('/encounters/'+e.id+'/billing');estimate.textContent=result.draft?.estimated_charge_centavos==null?'No confirmed estimate.':'Estimated co-payment: '+money(result.draft.estimated_charge_centavos)+' · No payment due.';estimate.hidden=false;}));
+                    li.append(billing,estimate);
+                }
                 list.append(li);
             }
             if(!history.data.length)list.append(element('li','No requests yet.','text-slate-500 text-sm'));

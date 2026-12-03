@@ -28,7 +28,7 @@ async function run(action){
     busy=true;workspace.setAttribute('aria-busy','true');message(error,'');notice('');
     const enabled=[...document.querySelectorAll('button:not(:disabled)')];enabled.forEach(b=>b.disabled=true);
     try{await action();}catch(e){if(e.status===401){await show(null);message(error,'Please sign in again.');}else if(e.status===403&&e.message==='Account unavailable.'){root.replaceChildren();await show(null);logout.hidden=false;message(error,'Account unavailable. Sign out before using another account.');}else message(error,e.message||'Request failed.');}
-    finally{enabled.forEach(b=>{if(!b.matches('[data-prev],[data-next],[data-request],[data-online],[data-snap],[data-evidence-submit],[data-review-submit],[data-id-prev],[data-id-next]'))b.disabled=false;});busy=false;workspace.setAttribute('aria-busy','false');}
+    finally{enabled.forEach(b=>{if(!b.matches('[data-prev],[data-next],[data-request],[data-online],[data-snap],[data-evidence-submit],[data-review-submit],[data-id-prev],[data-id-next],[data-rule-prev],[data-rule-next]'))b.disabled=false;});busy=false;workspace.setAttribute('aria-busy','false');}
 }
 account.addEventListener('click',()=>{if(!busy&&currentUser)renderAccount(root,run,()=>show(currentUser),notice);});
 logout.addEventListener('click',()=>void run(async()=>{await api('/logout','POST');await show(null);}));
