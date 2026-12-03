@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\{SelfPayRateController,MembershipReviewController
 use App\Http\Controllers\Patient\HealthProfileController;
 use App\Http\Controllers\Patient\ClinicalController as PatientClinicalController;
 use App\Http\Controllers\Doctor\ClinicalController as DoctorClinicalController;
+use App\Http\Controllers\Consultation\VideoController;
 
 use Illuminate\Support\Facades\Route;
 
@@ -51,6 +52,12 @@ Route::middleware(['auth:sanctum','throttle:60,1'])->group(function(){
                 Route::post('/encounters/{id}/cancel',[EncounterController::class,'cancel'])->whereNumber('id');
                 Route::post('/encounters',[EncounterController::class,'requestCare'])->middleware(['identity.verified',\App\Http\Middleware\EnsureHealthProfile::class]);
             });
+        });
+        Route::prefix('video')->middleware(['role:patient,doctor','onboarded','identity.prototype'])->group(function(){
+            Route::post('/{id}/join',[VideoController::class,'join'])->whereNumber('id')->middleware('throttle:6,1,video-join');
+            Route::post('/{id}/sync',[VideoController::class,'sync'])->whereNumber('id')->middleware('throttle:30,1,video-sync');
+            Route::post('/{id}/end',[VideoController::class,'end'])->whereNumber('id');
+            Route::post('/{id}/complete',[VideoController::class,'complete'])->whereNumber('id')->middleware('role:doctor');
         });
         Route::prefix('csr')->middleware(['role:csr','onboarded'])->group(function(){
             Route::get('/queue',[CsrController::class,'csrQueue']);

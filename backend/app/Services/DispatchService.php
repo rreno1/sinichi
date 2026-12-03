@@ -21,6 +21,7 @@ class DispatchService {
         // Reservations are temporary until a future video/payment workflow connects the parties.
         Encounter::whereIn('status',['queued','offered','reserved'])->where('connection_deadline','<=',now())
             ->update(['status'=>'expired','offer_expires_at'=>null]);
+        app(VideoRoomService::class)->sweep();
         foreach(Encounter::where('status','offered')->where('offer_expires_at','<=',now())->get() as $e){
             DoctorAvailability::where('doctor_id',$e->doctor_id)->update(['online'=>false]);
             $e->forceFill(['status'=>'queued','doctor_id'=>null,'doctor_shift_id'=>null,'offer_expires_at'=>null,'doctor_fee_centavos'=>null])->save();
