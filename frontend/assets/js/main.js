@@ -3,6 +3,7 @@ import {renderAuth,renderReset,renderAccount} from './pages/auth.js';
 import {renderPatient} from './pages/patient.js';
 import {renderStaff} from './pages/staff.js';
 import {renderStaffOnboarding} from './pages/staff-onboarding.js';
+import {renderDoctor} from './pages/doctor.js';
 import {renderAdmin} from './pages/admin.js';
 const root=document.getElementById('content'),workspace=document.getElementById('workspace'),logout=document.getElementById('logout'),error=document.getElementById('error'),noticeBox=document.getElementById('notice');
 const account=document.getElementById('account');
@@ -19,6 +20,7 @@ async function show(user){
     if(user.role==='patient')await renderPatient(root,run,notice);
     else if(!user.onboarding_complete)renderStaffOnboarding(root,user,run,show);
     else if(user.role==='admin')await renderAdmin(root,run,notice);
+    else if(user.role==='doctor')await renderDoctor(root,run);
     else await renderStaff(root,user.role,run);
 }
 async function run(action){
@@ -26,7 +28,7 @@ async function run(action){
     busy=true;workspace.setAttribute('aria-busy','true');message(error,'');notice('');
     const enabled=[...document.querySelectorAll('button:not(:disabled)')];enabled.forEach(b=>b.disabled=true);
     try{await action();}catch(e){if(e.status===401){await show(null);message(error,'Please sign in again.');}else if(e.status===403&&e.message==='Account unavailable.'){root.replaceChildren();await show(null);logout.hidden=false;message(error,'Account unavailable. Sign out before using another account.');}else message(error,e.message||'Request failed.');}
-    finally{enabled.forEach(b=>{if(!b.matches('[data-prev],[data-next]'))b.disabled=false;});busy=false;workspace.setAttribute('aria-busy','false');}
+    finally{enabled.forEach(b=>{if(!b.matches('[data-prev],[data-next],[data-request],[data-online]'))b.disabled=false;});busy=false;workspace.setAttribute('aria-busy','false');}
 }
 account.addEventListener('click',()=>{if(!busy&&currentUser)renderAccount(root,run,()=>show(currentUser),notice);});
 logout.addEventListener('click',()=>void run(async()=>{await api('/logout','POST');await show(null);}));

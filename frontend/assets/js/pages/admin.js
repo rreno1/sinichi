@@ -44,4 +44,26 @@ export async function renderAdmin(root,run,notice){
     prev.addEventListener('click',()=>void run(()=>load(page-1)));
     next.addEventListener('click',()=>void run(()=>load(page+1)));
     await load();
+    await renderSchedule(root,run,notice);
+}
+
+async function renderSchedule(root,run,notice){
+    const panel=document.getElementById('schedule-template').content.cloneNode(true);
+    root.append(panel);
+    const form=root.querySelector('[data-shift]'),doctors=root.querySelector('[data-doctors]'),shifts=root.querySelector('[data-shifts]');
+    async function load(){
+        const result=await api('/admin/doctor-shifts');
+        doctors.replaceChildren();shifts.replaceChildren();form.elements.doctor_id.replaceChildren();
+        for(const d of result.doctors){
+            const reviewed=Boolean(d.doctor_availability?.credential_reviewed_at);
+            const row=element('li',d.name+' · '+(reviewed?'Reviewed':'Review pending'),'rounded-lg border border-slate-200 p-3 text-sm');
+            if(reviewed){const option=element('option',d.name);option.value=d.id;form.elements.doctor_id.append(option);}
+            else{const button=element('button','Record credential review','secondary mt-2 block');button.addEventListener('click',()=>{if(window.confirm('Confirm that you have checked the doctor’s credentials through an authorized source.'))void run(async()=>{await api('/admin/doctors/'+d.id+'/verify','POST',{confirmed:true});await load();});});row.append(button);}
+            doctors.append(row);
+        }
+        for(const s of result.shifts)shifts.append(element('li',s.doctor.name+' · '+new Date(s.starts_at).toLocaleString()+' – '+new Date(s.ends_at).toLocaleString()+' · PHP '+(s.fee_centavos/100).toFixed(2)+'/completed consult','rounded-lg border border-slate-200 p-3 text-sm'));
+        form.querySelector('button').disabled=!form.elements.doctor_id.options.length;
+    }
+    form.addEventListener('submit',e=>{e.preventDefault();const d=formData(form);void run(async()=>{await api('/admin/doctor-shifts','POST',{doctor_id:Number(d.doctor_id),starts_at:new Date(d.starts_at).toISOString(),ends_at:new Date(d.ends_at).toISOString(),fee_centavos:Math.round(Number(d.fee)*100)});form.reset();await load();notice('Shift scheduled.');});});
+    await load();
 }

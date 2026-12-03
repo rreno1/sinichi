@@ -24,3 +24,5 @@ Artisan::command('sinichi:create-admin',function(){
     $this->info('Administrator created. Sign in and complete onboarding.');
     return 0;
 })->purpose('Provision the initial administrator through a trusted console');
+
+\Illuminate\Support\Facades\Schedule::call(fn()=>app(\App\Services\DispatchService::class)->tick())->name('sinichi-dispatch')->everyTenSeconds()->withoutOverlapping();

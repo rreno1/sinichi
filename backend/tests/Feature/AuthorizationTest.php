@@ -7,7 +7,7 @@ it('requires onboarding for all roles before operational access',function(){
     $this->actingAs($patient)->getJson('/api/me')->assertOk()->assertJsonPath('user.onboarding_complete',false);
     $this->postJson('/api/coverage',['payer'=>'philhealth','member_number'=>'DEMO'])->assertUnprocessable();
     $this->postJson('/api/staff/onboarding',[])->assertForbidden();
-    foreach(['csr'=>'/api/csr/queue','billing'=>'/api/billing/queue','admin'=>'/api/admin/staff'] as $role=>$path){
+    foreach(['csr'=>'/api/csr/queue','admin'=>'/api/admin/staff'] as $role=>$path){
         $this->actingAs(User::factory()->{$role}()->create())->getJson($path)->assertUnprocessable();
         $this->postJson('/api/staff/onboarding',['phone'=>'00000000000','department'=>'Demo','acknowledgment'=>true])->assertCreated()->assertJsonPath('user.onboarding_complete',true);
         $this->getJson($path)->assertOk();
@@ -20,6 +20,7 @@ it('restricts staff provisioning to onboarded administrators and allowed roles',
     $this->actingAs(User::factory()->patient()->onboarded()->create())->postJson('/api/admin/staff',$payload)->assertForbidden();
     $this->actingAs(User::factory()->admin()->onboarded()->create());
     $this->postJson('/api/admin/staff',array_replace($payload,['role'=>'admin']))->assertUnprocessable();
+    $this->postJson('/api/admin/staff',array_replace($payload,['role'=>'billing']))->assertUnprocessable();
     $response=$this->postJson('/api/admin/staff',$payload)->assertCreated()->assertJsonPath('user.account_status','invited');
     $invitation=StaffInvitation::firstOrFail();
     expect($invitation->token_hash)->toBe(hash('sha256',$response->json('activation_code')));

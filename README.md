@@ -33,3 +33,6 @@ Only patients can self-register. The first administrator is provisioned with `ph
 This is still a synthetic-data prototype. Staff credential checks, email verification, MFA, invitation email transport and production-grade session revocation are not yet complete.
 
 Password reset and authenticated password change use Laravel's password broker and session guard. Configure a trusted FRONTEND_ORIGIN and mail transport before testing actual email delivery; local log mailer is for synthetic testing only. Production requires HTTPS, secure cookies and database sessions. Password changes and resets revoke stored database sessions and API tokens as applicable.
+
+## Current scope: lean telemedicine MVP
+See docs/lean-mvp.md for the current scope; earlier roadmap sections describe superseded prototype phases. Four roles only: patient, CSR, doctor, admin. The demo seeder now creates a synthetic doctor shift but leaves the doctor offline. Sign in as doctor and go online; sign in as patient in a separate browser session to test matching. Start the scheduler with `php artisan schedule:work` in a separate backend terminal. Five-minute requests expire without a video connection; no actual care or money is collected. The previous separate billing account is suspended by migration.
