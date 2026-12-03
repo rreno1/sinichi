@@ -10,4 +10,6 @@ Never treat membership as confirmed benefit coverage. Government assistance is e
 
 Patient onboarding now includes address, dependent profiles with caregiver authority declaration (not legal verification), HMO provider and plan details, and encounter-scoped medical assistance requests. Dependent insurance coverage is referred to billing. Document upload, identity verification and billing approval remain future work.
 
-Authorization: public registration is patient-only. Administrators invite CSR, doctor and billing staff; invitations are hashed, single-use, expire after 24 hours, and are delivered manually by an administrator. All roles complete onboarding before operational access. Doctor registration information is self-declared; credential verification is not yet implemented. Production email verification, MFA and recovery remain blockers.
+Authorization: public registration is patient-only. Administrators invite CSR, doctor and billing staff; invitations are hashed, single-use, expire after 24 hours, and are delivered manually by an administrator. All roles complete onboarding before operational access. Doctor registration information is self-declared; credential verification is not yet implemented. Production email verification, MFA and configured mail delivery remain blockers.
+
+Password reset and change flows are implemented using the Laravel password broker. Email transport and browser verification require environment setup.

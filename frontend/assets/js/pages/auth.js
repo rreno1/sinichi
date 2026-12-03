@@ -1,6 +1,6 @@
 import {api} from '../shared/api.js';
 import {mount,formData} from '../shared/dom.js';
-export function renderAuth(root,run,onLogin){
+export function renderAuth(root,run,onLogin,notice=()=>{}){
     mount(root,'auth-template');
     const form=root.querySelector('form');
     let mode='login';
@@ -14,17 +14,37 @@ export function renderAuth(root,run,onLogin){
         form.elements.password.autocomplete=register?'new-password':'current-password';
         form.elements.password.minLength=register?12:0;
     });
-    root.querySelector('[data-activate]').addEventListener('click',()=>renderActivation(root,run,onLogin));
+    root.querySelector('[data-forgot]').addEventListener('click',()=>renderForgot(root,run,onLogin,notice));
+    root.querySelector('[data-activate]').addEventListener('click',()=>renderActivation(root,run,onLogin,notice));
     form.addEventListener('submit',e=>{e.preventDefault();const data=formData(form);void run(async()=>{const result=await api('/'+mode,'POST',data);await onLogin(result.user);});});
 }
 
 function renderActivation(root,run,onLogin){
     mount(root,'activation-template');
     const form=root.querySelector('form');
-    root.querySelector('[data-back]').addEventListener('click',()=>renderAuth(root,run,onLogin));
+    root.querySelector('[data-back]').addEventListener('click',()=>renderAuth(root,run,onLogin,notice));
     form.addEventListener('submit',e=>{
         e.preventDefault();
         const data=formData(form);
         void run(async()=>{const result=await api('/activate','POST',data);await onLogin(result.user);});
     });
+}
+
+function renderForgot(root,run,onLogin,notice){
+    mount(root,'forgot-template');
+    const form=root.querySelector('form');
+    root.querySelector('[data-back]').addEventListener('click',()=>renderAuth(root,run,onLogin,notice));
+    form.addEventListener('submit',e=>{e.preventDefault();const data=formData(form);void run(async()=>{const result=await api('/forgot-password','POST',data);form.reset();notice(result.message);});});
+}
+export function renderReset(root,run,onLogin,notice,credentials){
+    mount(root,'reset-template');
+    const form=root.querySelector('form');
+    root.querySelector('[data-back]').addEventListener('click',()=>renderAuth(root,run,onLogin,notice));
+    form.addEventListener('submit',e=>{e.preventDefault();const data=formData(form);void run(async()=>{const result=await api('/reset-password','POST',{...data,...credentials});renderAuth(root,run,onLogin,notice);notice(result.message);});});
+}
+export function renderAccount(root,run,back,notice){
+    mount(root,'account-template');
+    const form=root.querySelector('form');
+    root.querySelector('[data-back]').addEventListener('click',()=>void run(back));
+    form.addEventListener('submit',e=>{e.preventDefault();const data=formData(form);void run(async()=>{const result=await api('/password','PUT',data);form.reset();notice(result.message);});});
 }

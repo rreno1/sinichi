@@ -30,4 +30,6 @@ Patient profiles, dependent profiles, coverage details and encounter-specific as
 ## Authentication and authorization
 Only patients can self-register. The first administrator is provisioned with `php artisan sinichi:create-admin` from a trusted console (or use the local demo seeder). Onboard the administrator, then invite CSR, billing or doctor accounts via the admin workspace. Each invitation is single-use and expires after 24 hours; deliver the code securely out-of-band. Staff activate with their own password, then complete onboarding. No public role selection. All operational routes require active status and completed onboarding, plus the appropriate role.
 
-This is still a synthetic-data prototype. Staff credential checks, email verification, MFA, recovery, invitation email transport and production-grade session revocation are not yet complete.
+This is still a synthetic-data prototype. Staff credential checks, email verification, MFA, invitation email transport and production-grade session revocation are not yet complete.
+
+Password reset and authenticated password change use Laravel's password broker and session guard. Configure a trusted FRONTEND_ORIGIN and mail transport before testing actual email delivery; local log mailer is for synthetic testing only. Production requires HTTPS, secure cookies and database sessions. Password changes and resets revoke stored database sessions and API tokens as applicable.

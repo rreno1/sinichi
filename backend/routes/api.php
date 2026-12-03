@@ -1,5 +1,5 @@
 <?php
-use App\Http\Controllers\Auth\{AuthController,StaffOnboardingController};
+use App\Http\Controllers\Auth\{AuthController,StaffOnboardingController,PasswordController};
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Patient\{PatientController,CoverageController,DependentController,EncounterController};
 use App\Http\Controllers\CSR\CsrController;
@@ -10,11 +10,14 @@ Route::middleware('throttle:5,1')->group(function(){
     Route::post('/register',[AuthController::class,'register']);
     Route::post('/login',[AuthController::class,'login']);
     Route::post('/activate',[AuthController::class,'activate']);
+    Route::post('/forgot-password',[PasswordController::class,'forgot']);
+    Route::post('/reset-password',[PasswordController::class,'reset']);
 });
 Route::middleware(['auth:sanctum','throttle:60,1'])->group(function(){
     Route::post('/logout',[AuthController::class,'logout']);
     Route::middleware('active')->group(function(){
         Route::get('/me',[AuthController::class,'me']);
+        Route::put('/password',[PasswordController::class,'change'])->middleware('throttle:5,1');
         Route::post('/staff/onboarding',[StaffOnboardingController::class,'store'])->middleware('role:csr,doctor,billing,admin');
         Route::middleware('role:patient')->group(function(){
             Route::get('/profile',[PatientController::class,'profile']);
