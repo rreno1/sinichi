@@ -10,3 +10,58 @@
  :focus-visible { @apply outline-2 outline-offset-2 outline-teal-600; }
 }
 [hidden] { display: none !important; }
+
+@layer components {
+ .app-header { @apply border-b border-slate-200 bg-white; }
+ .header-inner { @apply mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-8; }
+ .brand { @apply flex items-center gap-2.5 text-2xl font-bold leading-none tracking-tight text-slate-900; }
+ .brand-mark { @apply grid size-10 place-items-center rounded-xl bg-teal-700 text-white; }
+ .brand-mark svg { @apply size-6; }
+ .brand-dot { @apply text-teal-600; }
+ .brand small { @apply mt-1 block text-[9px] font-semibold tracking-[.16em] text-slate-500; }
+ .header-actions { @apply flex flex-wrap items-center gap-2; }
+ .role-label { @apply text-sm font-medium text-slate-600; }
+ .preview-tag { @apply rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900; }
+ .app-shell { @apply mx-auto grid max-w-7xl items-start gap-8 px-4 py-8 sm:px-8 lg:py-12; }
+ body[data-session="guest"] .app-shell { @apply max-w-6xl lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:py-20; }
+ .welcome { @apply rounded-3xl bg-teal-950 p-7 text-white sm:p-10; }
+ .welcome h1 { @apply mt-5 text-4xl font-bold leading-tight tracking-tight sm:text-5xl; }
+ .welcome .eyebrow { @apply text-teal-200; }
+ .welcome-copy { @apply mt-5 max-w-lg text-base leading-relaxed text-teal-50; }
+ .welcome-features { @apply my-8 grid gap-3 text-sm; }
+ .welcome-features p { @apply flex items-center gap-3 border-t border-teal-800 pt-3; }
+ .welcome-features strong { @apply text-teal-200; }
+ .eyebrow { @apply text-xs font-semibold uppercase tracking-widest text-teal-700; }
+ .workspace { @apply min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8; }
+ body[data-session="authenticated"] .workspace { @apply border-0 bg-transparent p-0 shadow-none; }
+ .workspace-heading { @apply mb-6 flex flex-wrap items-start justify-between gap-3; }
+ .workspace-heading h1 { @apply mt-2 text-3xl font-bold tracking-tight sm:text-4xl; }
+ .workspace-heading p:last-child { @apply mt-2 text-sm leading-relaxed text-slate-600; }
+ .dashboard-card { @apply min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6; }
+ .patient-layout { @apply grid items-start gap-4 lg:grid-cols-2; }
+ .patient-layout .consultation-panel { @apply lg:col-span-2; }
+ .section-top { @apply mb-3 flex flex-wrap items-start justify-between gap-2; }
+ .section-top h2 { @apply mb-0 mt-1; }
+ .section-description { @apply mb-6 text-sm leading-relaxed text-slate-600; }
+ .availability { @apply mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm font-medium text-slate-700; }
+ .availability[data-state="available"] { @apply border-teal-200 bg-teal-50 text-teal-900; }
+ .availability[data-state="active"] { @apply border-blue-200 bg-blue-50 text-blue-900; }
+ .availability[data-state="unavailable"] { @apply border-slate-200 bg-slate-100 text-slate-700; }
+ .preview-notice { @apply rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-relaxed text-amber-950; }
+ .auth-actions { @apply mt-5 grid gap-2; }
+ .message { @apply mb-4 rounded-xl border p-3 text-sm; }
+ .message-error { @apply border-red-200 bg-red-50 text-red-900; }
+ .message-success { @apply border-teal-200 bg-teal-50 text-teal-900; }
+ .danger { @apply bg-red-700 hover:bg-red-800; }
+ .video-stage { @apply mx-auto max-w-5xl; }
+ .video-controls { @apply justify-center; }
+ .app-footer { @apply mx-auto flex max-w-7xl flex-wrap justify-between gap-2 px-4 py-6 text-xs text-slate-500 sm:px-8; }
+ .skip-link { @apply sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded focus:bg-white focus:p-3; }
+ button { @apply min-h-11; }
+ input:not([type=checkbox]), select, textarea { @apply min-h-11 focus:border-teal-600; }
+ input[type=checkbox] { @apply size-4 shrink-0 accent-teal-700; }
+ textarea { @apply resize-y; }
+}
+@media (prefers-reduced-motion: reduce) {
+ *, *::before, *::after { scroll-behavior: auto !important; }
+}

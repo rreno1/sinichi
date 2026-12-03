@@ -2,7 +2,7 @@ import {api} from '../shared/api.js';
 import {mount,element,formData} from '../shared/dom.js';
 import {attachCoveredFinalization} from './finance.js';
 import {money,centavos} from './billing-rules.js';
-export async function renderStaff(root,role,run){
+export async function renderStaff(root,run){
     mount(root,'staff-template');
     root.querySelector('[data-title]').textContent='PhilHealth and billing queue';
     const list=root.querySelector('[data-queue]'),prev=root.querySelector('[data-prev]'),next=root.querySelector('[data-next]'),detail=root.querySelector('[data-detail]');

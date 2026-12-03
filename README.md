@@ -57,3 +57,6 @@ Completed synthetic encounters create an immutable self-pay invoice where applic
 
 ## Card-only authorization and capture (replaces post-consultation demo checkout)
 Visa and Mastercard only. After a doctor accepts, open billing and simulate authorization of the confirmed server price. Covered charges must be reconciled before the call. The video API requires active authorization or a confirmed zero charge. Successful documented completion captures the simulation once; expiry/cancellation releases the authorization. No real card data, gateway or funds. See docs/lean-mvp.md.
+
+## Workspace refinement
+Responsive patient and staff workspace, synthetic-use warning, stable history rendering, and a minimal patient-scoped care-status polling endpoint. Active requests poll every four seconds, idle patients every twelve seconds; offline doctors use read-only status checks every fifteen seconds, online doctors retain five-second heartbeats. No external UI libraries or trackers added. Legacy unrouted billing/dependent controllers removed; historical data schema retained.

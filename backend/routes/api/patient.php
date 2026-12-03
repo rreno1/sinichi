@@ -27,6 +27,7 @@ Route::middleware('role:patient')->group(function(){
         });
         Route::get('/self-pay-quote',[EncounterController::class,'quote'])->middleware(['identity.prototype','identity.verified']);
         Route::get('/capacity',[EncounterController::class,'capacity'])->middleware(['identity.verified',\App\Http\Middleware\EnsureHealthProfile::class]);
+    Route::get('/care-status',[EncounterController::class,'careStatus'])->middleware(['identity.verified',\App\Http\Middleware\EnsureHealthProfile::class,'identity.prototype']);
         Route::get('/encounters',[EncounterController::class,'encounters']);
         Route::get('/encounters/{id}/billing',[PatientBillingController::class,'show'])->whereNumber('id')->middleware('identity.prototype');
         Route::post('/encounters/{id}/cancel',[EncounterController::class,'cancel'])->whereNumber('id');

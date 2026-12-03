@@ -10,6 +10,15 @@ class EncounterController extends Controller {
     public function capacity(DispatchService $dispatch){
         return response()->json(['available'=>$dispatch->eligibleShifts()->exists(),'target_minutes'=>5]);
     }
+    public function careStatus(Request $r,DispatchService $dispatch){
+        // One lightweight, patient-scoped polling response; no encrypted clinical fields or count query.
+        $query=$r->user()->encounters()->where('service','telehealth');
+        $columns=['id','status','billing_status','created_at'];
+        $active=(clone $query)->whereIn('status',Encounter::ACTIVE)->latest('id')->first($columns);
+        $recent=(clone $query)->latest('created_at')->orderByDesc('id')->limit(20)->get($columns);
+        if($active&&!$recent->contains('id',$active->id))$recent->prepend($active);
+        return response()->json(['available'=>$active?false:$dispatch->eligibleShifts()->exists(),'encounters'=>$recent->values()]);
+    }
     public function quote(){return response()->json(['rate'=>\App\Models\SelfPayRate::latest('id')->first(['id','amount_centavos'])]);}
     public function encounters(Request $r){
         return $r->user()->encounters()->where('service','telehealth')->latest()->orderByDesc('id')->paginate(20,['id','service','status','billing_status','created_at','updated_at']);

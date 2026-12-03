@@ -2,6 +2,8 @@ import {api} from './shared/api.js';
 import {renderAuth,renderReset,renderAccount} from './pages/auth.js';
 const root=document.getElementById('content'),workspace=document.getElementById('workspace'),logout=document.getElementById('logout'),error=document.getElementById('error'),noticeBox=document.getElementById('notice');
 const account=document.getElementById('account');
+const welcome=document.getElementById('welcome'),heading=document.getElementById('workspace-heading'),roleLabel=document.getElementById('role-label');
+const roleInfo={patient:['Patient','Your care','Request care, manage your profile and review consultations.'],doctor:['Doctor','Clinical workspace','Manage availability and ongoing consultations.'],csr:['Customer service','Billing workspace','Review coverage and consultation charges.'],admin:['Administrator','Operations workspace','Manage staff, schedules, verification and finance.']};
 let busy=false,currentUser=null;
 const resetParams=location.hash.startsWith('#reset?')?new URLSearchParams(location.hash.slice(7)):null;
 if(resetParams)history.replaceState(null,'',location.pathname+location.search);
@@ -9,6 +11,11 @@ function message(node,text){node.textContent=text;node.hidden=!text;}
 const notice=text=>message(noticeBox,text);
 async function show(user){
     currentUser=user;
+    // Remove prior workspace and media before awaiting new role data.
+    root.replaceChildren();
+    document.body.dataset.session=user?'authenticated':'guest';
+    welcome.hidden=Boolean(user);heading.hidden=!user;roleLabel.hidden=!user;
+    if(user){const info=roleInfo[user.role]||['Staff','Workspace','Manage your assigned tasks.'];roleLabel.textContent=info[0];document.getElementById('workspace-title').textContent=info[1];document.getElementById('workspace-subtitle').textContent=info[2];}else{roleLabel.textContent='';}
     logout.hidden=!user;
     account.hidden=!user;
     if(!user){renderAuth(root,run,show,notice);return;}
@@ -20,7 +27,7 @@ async function show(user){
     else if(!user.onboarding_complete)(await import('./pages/staff-onboarding.js')).renderStaffOnboarding(root,user,run,show);
     else if(user.role==='admin')await (await import('./pages/admin.js')).renderAdmin(root,run,notice);
     else if(user.role==='doctor')await (await import('./pages/doctor.js')).renderDoctor(root,run);
-    else await (await import('./pages/staff.js')).renderStaff(root,user.role,run);
+    else await (await import('./pages/staff.js')).renderStaff(root,run);
 }
 async function run(action){
     if(busy)return;

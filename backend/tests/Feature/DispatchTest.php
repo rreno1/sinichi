@@ -62,3 +62,14 @@ it('requires credential review and a scheduled shift to go online',function(){
     DoctorShift::factory()->create(['doctor_id'=>$doctor->id,'created_by'=>$admin->id]);
     $this->putJson('/api/doctor/availability',['online'=>true])->assertOk()->assertJsonPath('online',true);
 });
+
+it('returns scoped lightweight care status without clinical data',function(){
+    $patient=verifiedPatient();
+    $other=verifiedPatient();
+    $mine=Encounter::factory()->create(['user_id'=>$patient->id,'service'=>'telehealth','status'=>'completed']);
+    $theirs=Encounter::factory()->create(['user_id'=>$other->id,'service'=>'telehealth','status'=>'completed']);
+    $this->actingAs($patient)->getJson('/api/care-status')->assertOk()
+        ->assertJsonCount(1,'encounters')->assertJsonPath('encounters.0.id',$mine->id)
+        ->assertJsonMissingPath('encounters.0.concern')->assertJsonMissingPath('encounters.0.current_location');
+    $this->actingAs(User::factory()->doctor()->onboarded()->create())->getJson('/api/care-status')->assertForbidden();
+});

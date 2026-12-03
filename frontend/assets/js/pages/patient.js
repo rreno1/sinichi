@@ -42,21 +42,26 @@ export async function renderPatient(root,run,notice){
     if(membership?.verification_status==='verified'){const opt=element('option','PhilHealth · '+membership.verification_status);opt.value=membership.id;request.elements.coverage_id.append(opt);request.elements.coverage_id.value=String(membership.id);}
     coverage.hidden=Boolean(membership);
     root.querySelector('[data-membership]').textContent=membership?(membership.verification_status==='verified'?'Membership confirmed. Consultation-specific benefit eligibility is not yet confirmed.':'Membership pending manual review. Self-pay remains available.'):'No membership recorded. You can register later.';
-    let polling=false;
+    let polling=false,lastHistory=null;
+    const activeStatuses=new Set(['queued','offered','reserved','consulting']);
     async function refresh(){
         if(polling||!list.isConnected)return;
         polling=true;
         try{
-            const [availability,history]=await Promise.all([api('/capacity'),api('/encounters')]);
+            const {available:hasCapacity,encounters}=await api('/care-status');
             if(!list.isConnected)return;
-            list.replaceChildren();
-            active=false;let videoActive=false;
-            for(const e of history.data){
+            active=encounters.some(e=>activeStatuses.has(e.status));
+            const videoActive=encounters.some(e=>['reserved','consulting'].includes(e.status)&&video.dataset.encounter===String(e.id));
+            const signature=JSON.stringify(encounters.map(e=>[e.id,e.status,e.billing_status,e.created_at]));
+            if(signature!==lastHistory){
+            const fragment=document.createDocumentFragment();
+            for(const e of encounters){
                 const li=element('li','','rounded-lg border border-slate-200 p-3 text-sm');
                 const waiting=['queued','offered','reserved'].includes(e.status);
-                active ||= waiting||e.status==='consulting';
                 const label=({queued:'Waiting for doctor',offered:'Matching with a doctor',reserved:'Doctor reserved — confirm payment and join video',expired:'Request expired — no charge',cancelled:'Cancelled — authorization released',interrupted:'Interrupted — no capture'})[e.status]||e.status;
-                li.append(element('strong','Request #'+e.id),element('p',label,'mt-1'));
+                const top=element('div','','flex flex-wrap items-center justify-between gap-2');
+                top.append(element('strong','Consultation #'+e.id),element('span',new Date(e.created_at).toLocaleDateString(),'text-xs text-slate-500'));
+                li.append(top,element('p',label,'mt-2 text-slate-700'));
                 if(waiting){const button=element('button','Cancel request','secondary mt-2');button.addEventListener('click',()=>void run(async()=>{await api('/encounters/'+e.id+'/cancel','POST');await refresh();notice('Request cancelled.');}));li.append(button);}
                 if(e.status==='reserved'||['draft','finalized'].includes(e.billing_status)){
                     const billing=element('button',e.status==='reserved'?'Review and authorize payment':'View billing','secondary mt-2');
@@ -64,7 +69,6 @@ export async function renderPatient(root,run,notice){
                     li.append(billing);
                 }
                 if(['reserved','consulting'].includes(e.status)){
-                    videoActive ||= video.dataset.encounter===String(e.id);
                     const enter=element('button','Open private video room','secondary mt-2');
                     enter.addEventListener('click',()=>void run(async()=>{
                         if(video.dataset.encounter===String(e.id))return;
@@ -100,17 +104,20 @@ export async function renderPatient(root,run,notice){
                     }));
                     li.append(details);
                 }
-                list.append(li);
+                fragment.append(li);
+            }
+            if(!encounters.length)fragment.append(element('li','No consultations yet. Your requests will appear here.','rounded-xl bg-slate-50 p-4 text-slate-500 text-sm'));
+            list.replaceChildren(fragment);lastHistory=signature;
             }
             if(!videoActive&&video.dataset.encounter)clearVideo();
-            if(!history.data.length)list.append(element('li','No requests yet.','text-slate-500 text-sm'));
-            capacity.textContent=active?'A request is in progress.':availability.available?'Doctor available · target connection within 5 minutes.':'No immediate doctor capacity. Please try again later.';
-            available=availability.available;sync();
+            capacity.dataset.state=active?'active':hasCapacity?'available':'unavailable';
+            capacity.textContent=active?'A consultation request is in progress.':hasCapacity?'Doctor available · target connection within 5 minutes.':'No immediate doctor capacity. Please try again later.';
+            available=hasCapacity;sync();
         }finally{polling=false;}
     }
-    async function loop(){if(!list.isConnected)return;try{await refresh();}catch(e){if(list.isConnected){capacity.textContent='Availability unavailable. Refresh or sign in again.';request.querySelector('[data-request]').disabled=true;}}if(list.isConnected)setTimeout(loop,8000);}
+    async function loop(){if(!list.isConnected)return;try{await refresh();}catch(e){if(list.isConnected){capacity.dataset.state='unavailable';available=false;capacity.textContent='Availability unavailable. Refresh or sign in again.';request.querySelector('[data-request]').disabled=true;}}if(list.isConnected)setTimeout(loop,active?4000:12000);}
     root.querySelector('[data-refresh-requests]').addEventListener('click',()=>void run(refresh));
     request.addEventListener('submit',e=>{e.preventDefault();const values=formData(request);void run(async()=>{await api('/encounters','POST',{...values,service:'telehealth',coverage_id:values.coverage_id||null,self_pay_rate_id:values.coverage_id?null:rate?.id,accept_price:values.coverage_id?undefined:accept.checked});await refresh();notice('Matching request created. No payment collected.');});});
     coverage.addEventListener('submit',e=>{e.preventDefault();const values=formData(coverage);void run(async()=>{await api('/coverage','POST',{...values,payer:'philhealth'});await renderPatient(root,run,notice);});});
-    await refresh();await renderHealthProfile(root.querySelector('[data-health-profile]'),run,notice);setTimeout(loop,8000);
+    await refresh();await renderHealthProfile(root.querySelector('[data-health-profile]'),run,notice);setTimeout(loop,active?4000:12000);
 }

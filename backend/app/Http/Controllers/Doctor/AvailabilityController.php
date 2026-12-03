@@ -10,7 +10,7 @@ class AvailabilityController extends Controller {
     }
     private function snapshot(int $id){
         $availability=DoctorAvailability::find($id);
-        $e=Encounter::where('doctor_id',$id)->whereIn('status',['offered','reserved','consulting'])->first();
+        $e=Encounter::where('doctor_id',$id)->whereIn('status',['offered','reserved','consulting'])->first(['id','status','offer_expires_at','connection_deadline','doctor_fee_centavos']);
         return response()->json(['online'=>(bool)($availability?->online&&$availability?->heartbeat_at?->gte(now()->subSeconds(45))),'credential_reviewed'=>(bool)$availability?->credential_reviewed_at,
             'encounter'=>$e?($e->only(['id','status','offer_expires_at','connection_deadline','doctor_fee_centavos'])+['video_state'=>$e->videoRoom()->value('state'),'payment_ready'=>app(\App\Services\FinancialService::class)->ready($e)]):null]);
     }

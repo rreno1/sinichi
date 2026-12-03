@@ -17,7 +17,7 @@ export async function renderDoctor(root,run){
     async function refresh(){
         if(polling||!status.isConnected)return;polling=true;
         try{
-            const data=await api('/doctor/availability/heartbeat','POST');
+            const data=state?.online?await api('/doctor/availability/heartbeat','POST'):await api('/doctor/availability');
             if(!status.isConnected)return;
             state=data;
             toggle.textContent=data.online?'Go offline':'Go online';
@@ -51,9 +51,9 @@ export async function renderDoctor(root,run){
             }
         }finally{polling=false;}
     }
-    toggle.addEventListener('click',()=>void run(async()=>{await api('/doctor/availability','PUT',{online:!state?.online});await refresh();}));
+    toggle.addEventListener('click',()=>void run(async()=>{const result=await api('/doctor/availability','PUT',{online:!state?.online});state={...state,online:result.online};await refresh();}));
     for(const [key,accept] of [['accept',true],['decline',false]])offer.querySelector('[data-'+key+']').addEventListener('click',()=>void run(async()=>{if(state?.encounter?.status==='offered'){await api('/doctor/offers/'+state.encounter.id,'POST',{accept});await refresh();}}));
-    async function loop(){if(!status.isConnected)return;try{await refresh();}catch(e){if(status.isConnected){status.textContent='Connection lost. Availability will expire automatically.';toggle.disabled=true;offer.hidden=true;if([401,403,419].includes(e.status)){clearClinical();clearVideo();clearDocuments();}}}if(status.isConnected)setTimeout(loop,5000);}
+    async function loop(){if(!status.isConnected)return;try{await refresh();}catch(e){if(status.isConnected){status.textContent='Connection lost. Availability will expire automatically.';toggle.disabled=true;offer.hidden=true;if([401,403,419].includes(e.status)){clearClinical();clearVideo();clearDocuments();}}}if(status.isConnected)setTimeout(loop,state?.online||state?.encounter?5000:15000);}
     await refresh();setTimeout(loop,5000);
     await renderCompletedHistory(root.querySelector('[data-completed-history]'));
     await renderEarnings(root,run);
