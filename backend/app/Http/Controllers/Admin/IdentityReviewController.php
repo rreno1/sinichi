@@ -13,6 +13,11 @@ class IdentityReviewController extends Controller {
         $r->session()->put(['identity_review_user'=>$r->user()->id,'identity_review_until'=>now()->addMinutes(5)->timestamp]);
         return response()->json(['expires_in'=>300]);
     }
+    public function lock(Request $r){
+        abort_unless($r->hasSession(),419,'Browser session required.');
+        $r->session()->forget(['identity_review_user','identity_review_until']);
+        return response()->noContent();
+    }
     public function index(){
         return IdentityVerification::where('status','pending')->select('id','user_id','status','version','created_at','updated_at')->with('user:id,name')->oldest('updated_at')->paginate(20);
     }

@@ -1,4 +1,5 @@
 import {api} from '../shared/api.js';
+import {renderIdentityReview} from './identity-review.js';
 import {mount,element,formData} from '../shared/dom.js';
 export async function renderAdmin(root,run,notice){
     mount(root,'admin-template');
@@ -45,6 +46,7 @@ export async function renderAdmin(root,run,notice){
     next.addEventListener('click',()=>void run(()=>load(page+1)));
     await load();
     await renderSchedule(root,run,notice);
+    renderIdentityReview(root,run,notice);
 }
 
 async function renderSchedule(root,run,notice){

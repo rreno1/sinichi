@@ -1,4 +1,5 @@
 import {api} from '../shared/api.js';
+import {renderIdentity} from './identity.js';
 import {mount,formData,element} from '../shared/dom.js';
 export async function renderPatient(root,run,notice){
     const data=await api('/profile');
@@ -9,6 +10,10 @@ export async function renderPatient(root,run,notice){
         form.addEventListener('submit',e=>{e.preventDefault();const values=formData(form);void run(async()=>{await api('/profile','PUT',{...values,consent:values.consent==='on'});await renderPatient(root,run,notice);});});
     }
     if(!data.profile?.address){editProfile();return;}
+    const identity=await api('/identity');
+    if(identity.verification?.status!=='approved'||data.coverages[0]?.verification_status!=='verified'){
+        renderIdentity(root,run,notice,data,identity.verification,editProfile,()=>renderPatient(root,run,notice));return;
+    }
     mount(root,'patient-template');
     root.querySelector('[data-edit-profile]').addEventListener('click',editProfile);
     const request=root.querySelector('[data-form=encounter]'),coverage=root.querySelector('[data-form=coverage]'),list=root.querySelector('[data-encounters]'),capacity=root.querySelector('[data-capacity]');
@@ -16,7 +21,7 @@ export async function renderPatient(root,run,notice){
     const membership=data.coverages[0];
     if(membership){const opt=element('option','PhilHealth · '+membership.verification_status);opt.value=membership.id;request.elements.coverage_id.append(opt);request.elements.coverage_id.value=String(membership.id);}
     coverage.hidden=Boolean(membership);
-    root.querySelector('[data-membership]').textContent=membership?'Membership recorded; benefits not yet confirmed.':'No membership recorded.';
+    root.querySelector('[data-membership]').textContent=membership?'Membership confirmed. Consultation-specific benefit eligibility is not yet confirmed.':'No membership recorded.';
     let polling=false;
     async function refresh(){
         if(polling||!list.isConnected)return;

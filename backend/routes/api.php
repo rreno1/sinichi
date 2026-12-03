@@ -46,6 +46,7 @@ Route::middleware(['auth:sanctum','throttle:60,1'])->group(function(){
         Route::prefix('admin')->middleware(['role:admin','onboarded'])->group(function(){
             Route::prefix('identity')->middleware('identity.prototype')->group(function(){
                 Route::post('/confirm',[IdentityReviewController::class,'confirm'])->middleware('throttle:5,1');
+                Route::post('/lock',[IdentityReviewController::class,'lock']);
                 Route::middleware('identity.review')->group(function(){
                     Route::get('/',[IdentityReviewController::class,'index']);
                     Route::get('/{id}',[IdentityReviewController::class,'show'])->whereNumber('id');

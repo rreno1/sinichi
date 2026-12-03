@@ -36,3 +36,6 @@ Password reset and authenticated password change use Laravel's password broker a
 
 ## Current scope: lean telemedicine MVP
 See docs/lean-mvp.md for the current scope; earlier roadmap sections describe superseded prototype phases. Four roles only: patient, CSR, doctor, admin. The demo seeder now creates a synthetic doctor shift but leaves the doctor offline. Sign in as doctor and go online; sign in as patient in a separate browser session to test matching. Start the scheduler with `php artisan schedule:work` in a separate backend terminal. Five-minute requests expire without a video connection; no actual care or money is collected. The previous separate billing account is suspended by migration.
+
+## Identity verification (synthetic data only)
+PHP GD is required. Capture demo card and selfie via the browser camera, submit for administrator review, and unlock review with a recent password confirmation. Identity and membership approval are required before urgent-care dispatch. Evidence is encrypted in a separate database table, accessed only via audited admin routes and deleted after a review decision. Do not use real patient data. Production identity endpoints are deliberately disabled until privacy, security and credential review are complete.

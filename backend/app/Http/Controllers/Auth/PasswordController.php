@@ -53,6 +53,7 @@ class PasswordController extends Controller {
             $this->revoke($user,$request->session()->getId());
             Broker::deleteToken($user);
         });
+        $request->session()->forget(['identity_review_user','identity_review_until']);
         $request->session()->regenerate();
         $request->session()->put('password_hash_web',$user->getAuthPassword());
         return response()->json(['message'=>'Password updated. Other stored database sessions have been revoked.']);

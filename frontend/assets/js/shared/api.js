@@ -12,7 +12,8 @@ export async function api(path,method='GET',body) {
         if (!csrf.ok) throw new ApiError('Unable to initialize secure session.',csrf.status);
     }
     const token=csrfToken(document.cookie);
-    const response=await fetch('/api'+path,{method,credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{}),...(token?{'X-XSRF-TOKEN':token}:{})},body:body?JSON.stringify(body):undefined});
+    const multipart=body instanceof FormData;
+    const response=await fetch('/api'+path,{method,credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json',...(body&&!multipart?{'Content-Type':'application/json'}:{}),...(token?{'X-XSRF-TOKEN':token}:{})},body:multipart?body:body?JSON.stringify(body):undefined});
     if(response.status===204)return null;
     const data=await response.json().catch(()=>null);
     if(!response.ok)throw new ApiError(data?.message||'Unable to complete request.',response.status);
