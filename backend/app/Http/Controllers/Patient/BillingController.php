@@ -2,10 +2,13 @@
 namespace App\Http\Controllers\Patient;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-class BillingController extends Controller {
+class BillingController extends Controller{
     public function show(Request $r,int $id){
         $e=$r->user()->encounters()->whereKey($id)->firstOrFail();
-        $draft=in_array($e->status,['expired','cancelled'],true)?null:$e->billingDraft?->patientSummary();
+        $draft=null;
+        if(!in_array($e->status,['expired','cancelled'],true)){
+            $draft=$e->self_pay_rate_id?['eligibility'=>'self_pay','estimated_charge_centavos'=>$e->self_pay_centavos,'deduction_centavos'=>0]:$e->billingDraft?->patientSummary();
+        }
         return response()->json(['draft'=>$draft,'charge_collected'=>false,'is_payable'=>false]);
     }
 }

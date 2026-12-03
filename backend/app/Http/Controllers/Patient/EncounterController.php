@@ -13,24 +13,31 @@ class EncounterController extends Controller {
             return response()->json(['available'=>$dispatch->eligibleShifts()->exists(),'target_minutes'=>5]);
         });
     }
+    public function quote(){return response()->json(['rate'=>\App\Models\SelfPayRate::latest('id')->first(['id','amount_centavos'])]);}
     public function encounters(Request $r,DispatchService $dispatch){
         $dispatch->tick();
         return $r->user()->encounters()->where('service','telehealth')->latest()->paginate(20);
     }
     public function requestCare(Request $r,DispatchService $dispatch){
         $data=$r->validate(['service'=>['required',Rule::in(['telehealth'])],'concern'=>'required|string|max:2000','current_location'=>'required|string|max:500',
-            'coverage_id'=>['required',Rule::exists('coverages','id')->where('user_id',$r->user()->id)->where('payer','philhealth')],
-            'dependent_id'=>'prohibited','assistance_program'=>'prohibited']);
+            'coverage_id'=>['nullable',Rule::exists('coverages','id')->where('user_id',$r->user()->id)->where('payer','philhealth')],
+            'self_pay_rate_id'=>'nullable|integer','accept_price'=>'sometimes|accepted','dependent_id'=>'prohibited','assistance_program'=>'prohibited']);
         $result=$dispatch->transaction(function()use($r,$data,$dispatch){
             $dispatch->sweep();
             $user=\App\Models\User::whereKey($r->user()->id)->lockForUpdate()->firstOrFail();
-            $verified=$user->identityVerification()->where('status','approved')->where('coverage_id',$data['coverage_id'])->whereHas('coverage',fn($q)=>$q->where('verification_status','verified')->where('payer','philhealth')->where('user_id',$user->id))->exists();
-            if(!$verified)return ['error'=>'Verified PhilHealth membership required.'];
+            if(!$user->identityApproved())return ['error'=>'Verified identity required.'];
+            $coverageId=$data['coverage_id']??null;$rate=null;
+            if($coverageId){
+                if(!$user->coverages()->whereKey($coverageId)->where('payer','philhealth')->where('verification_status','verified')->exists())return ['error'=>'Verified PhilHealth membership required.'];
+            }else{
+                $rate=\App\Models\SelfPayRate::latest('id')->first();
+                if(!$rate||!$r->boolean('accept_price')||(int)($data['self_pay_rate_id']??0)!==$rate->id)return ['error'=>'Review and accept the current self-pay price first.'];
+            }
             if($r->user()->encounters()->whereIn('status',Encounter::ACTIVE)->exists())return ['error'=>'An active request already exists.'];
             if(!$dispatch->eligibleShifts()->exists())return ['error'=>'No doctor available for immediate matching. Try again later.'];
-            unset($data['dependent_id'],$data['assistance_program']);
+            unset($data['dependent_id'],$data['assistance_program'],$data['self_pay_rate_id'],$data['accept_price']);
             $e=Encounter::create($data+['user_id'=>$r->user()->id]);
-            $e->forceFill(['connection_deadline'=>now()->addMinutes(5)])->save();
+            $e->forceFill(['connection_deadline'=>now()->addMinutes(5),'self_pay_rate_id'=>$rate?->id,'self_pay_centavos'=>$rate?->amount_centavos,'price_accepted_at'=>$rate?now():null,'billing_status'=>$rate?'draft':'pending'])->save();
             $dispatch->sweep();
             return ['encounter'=>$e->fresh()];
         });

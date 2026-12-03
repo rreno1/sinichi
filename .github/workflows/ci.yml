@@ -40,7 +40,7 @@ jobs:
         with:
           node-version: '24'
       - run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          if [ -f package-lock.json ]; then npm ci --include=optional; else npm install --include=optional; fi
       - run: npm test
       - run: npm run build
       - run: npm audit --audit-level=high

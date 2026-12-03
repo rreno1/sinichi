@@ -28,7 +28,7 @@ class IdentityReviewController extends Controller {
             $profile=$user->patientProfile()->firstOrFail();
             $coverage=$v->coverage;
             $v->audit($r->user()->id,'details_viewed');
-            return response()->json(['verification'=>$v->summary(),'patient'=>['name'=>$user->name,'birth_date'=>$profile->birth_date,'member_number'=>$coverage->member_number]]);
+            return response()->json(['verification'=>$v->summary(),'patient'=>['name'=>$user->name,'birth_date'=>$profile->birth_date,'member_number'=>$coverage?->member_number]]);
         });
     }
     public function image(Request $r,int $id,string $kind){
@@ -45,8 +45,8 @@ class IdentityReviewController extends Controller {
     public function decide(Request $r,int $id){
         $data=$r->validate(['version'=>'required|integer|min:1','decision'=>['required',Rule::in(['approved','resubmit'])],
             'identity_confirmed'=>'required_if:decision,approved|accepted_if:decision,approved',
-            'membership_confirmed'=>'required_if:decision,approved|accepted_if:decision,approved',
-            'membership_reference'=>'required_if:decision,approved|nullable|string|max:150',
+            'membership_confirmed'=>'sometimes|boolean',
+            'membership_reference'=>'nullable|string|max:150',
             'reason'=>['required_if:decision,resubmit','nullable',Rule::in(['unreadable','details_mismatch','membership_unconfirmed','additional_review'])]]);
         return DB::transaction(function()use($r,$id,$data){
             $owner=IdentityVerification::whereKey($id)->value('user_id');
@@ -55,9 +55,10 @@ class IdentityReviewController extends Controller {
             $v=IdentityVerification::whereKey($id)->lockForUpdate()->firstOrFail();
             abort_unless($v->status==='pending'&&$v->version===(int)$data['version'],409,'This submission has changed.');
             $approved=$data['decision']==='approved';
-            $v->update(['status'=>$data['decision'],'reviewed_by'=>$r->user()->id,'reviewed_at'=>now(),'reason'=>$approved?null:$data['reason'],'membership_reference'=>$approved?$data['membership_reference']:null]);
+            if($approved&&$v->coverage_id){$r->validate(['membership_confirmed'=>'accepted','membership_reference'=>'required|string|max:150']);}
+            $v->update(['status'=>$data['decision'],'reviewed_by'=>$r->user()->id,'reviewed_at'=>now(),'reason'=>$approved?null:$data['reason'],'membership_reference'=>$approved&&$v->coverage_id?$data['membership_reference']:null]);
             $coverage=$v->coverage;
-            $coverage->verification_status=$approved?'verified':'unverified';$coverage->save();
+            if($coverage){$coverage->verification_status=$approved?'verified':'unverified';$coverage->save();}
             // No raw evidence is needed after a manual decision in this synthetic MVP.
             $v->evidence()->delete();
             $v->audit($r->user()->id,$approved?'approved':'resubmission_requested');

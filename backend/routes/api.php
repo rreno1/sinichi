@@ -10,6 +10,7 @@ use App\Http\Controllers\CSR\CsrController;
 use App\Http\Controllers\CSR\BillingController as CsrBillingController;
 use App\Http\Controllers\Patient\BillingController as PatientBillingController;
 use App\Http\Controllers\Admin\BillingRuleController;
+use App\Http\Controllers\Admin\{SelfPayRateController,MembershipReviewController};
 
 use Illuminate\Support\Facades\Route;
 
@@ -34,6 +35,7 @@ Route::middleware(['auth:sanctum','throttle:60,1'])->group(function(){
                 Route::put('/coverage/{id}',[CoverageController::class,'update'])->whereNumber('id');
                 Route::get('/identity',[IdentityController::class,'show'])->middleware('identity.prototype');
                 Route::post('/identity',[IdentityController::class,'store'])->middleware(['identity.prototype','throttle:3,1,identity-submit']);
+                Route::get('/self-pay-quote',[EncounterController::class,'quote'])->middleware(['identity.prototype','identity.verified']);
                 Route::get('/capacity',[EncounterController::class,'capacity'])->middleware('identity.verified');
                 Route::get('/encounters',[EncounterController::class,'encounters']);
                 Route::get('/encounters/{id}/billing',[PatientBillingController::class,'show'])->whereNumber('id')->middleware('identity.prototype');
@@ -59,12 +61,17 @@ Route::middleware(['auth:sanctum','throttle:60,1'])->group(function(){
                 Route::post('/confirm',[IdentityReviewController::class,'confirm'])->middleware('throttle:5,1,identity-confirm');
                 Route::post('/lock',[IdentityReviewController::class,'lock']);
                 Route::middleware('identity.review')->group(function(){
+                    Route::get('/memberships',[MembershipReviewController::class,'index']);
+                    Route::get('/memberships/{id}',[MembershipReviewController::class,'show'])->whereNumber('id');
+                    Route::post('/memberships/{id}',[MembershipReviewController::class,'verify'])->whereNumber('id');
                     Route::get('/',[IdentityReviewController::class,'index']);
                     Route::get('/{id}',[IdentityReviewController::class,'show'])->whereNumber('id');
                     Route::get('/{id}/image/{kind}',[IdentityReviewController::class,'image'])->whereNumber('id')->whereIn('kind',['card','selfie']);
                     Route::post('/{id}/decision',[IdentityReviewController::class,'decide'])->whereNumber('id')->middleware('throttle:10,1,identity-decision');
                 });
             });
+            Route::get('/self-pay-rates',[SelfPayRateController::class,'index'])->middleware('identity.prototype');
+            Route::post('/self-pay-rates',[SelfPayRateController::class,'store'])->middleware(['identity.prototype','throttle:5,1,self-pay-rate']);
             Route::get('/billing-rules',[BillingRuleController::class,'index'])->middleware('identity.prototype');
             Route::post('/billing-rules',[BillingRuleController::class,'store'])->middleware(['identity.prototype','throttle:5,1,billing-rule']);
             Route::get('/doctor-shifts',[DoctorScheduleController::class,'index']);
