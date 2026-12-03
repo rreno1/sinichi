@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 class FinanceController extends Controller{
     public function index(){
-        $invoices=ConsultationInvoice::with('payment.refund')->latest('id')->paginate(20,['*'],'invoice_page');
+        $invoices=ConsultationInvoice::with(['payment.refund','authorization'])->latest('id')->paginate(20,['*'],'invoice_page');
         $earnings=DoctorEarning::with('payout')->latest('id')->paginate(20,['*'],'earning_page');
         return response()->json(['invoices'=>$invoices->through(fn($i)=>$i->summary()+['encounter_id'=>$i->encounter_id]),'earnings'=>$earnings->through(fn($e)=>$e->summary()),'demo_only'=>true]);
     }

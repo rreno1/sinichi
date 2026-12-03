@@ -14,7 +14,7 @@ class AvailabilityController extends Controller {
             $dispatch->sweep();
             $e=Encounter::where('doctor_id',$id)->whereIn('status',['offered','reserved','consulting'])->first();
             return response()->json(['online'=>$availability->fresh()->online,'credential_reviewed'=>(bool)$availability->credential_reviewed_at,
-                'encounter'=>$e?($e->only(['id','status','offer_expires_at','connection_deadline','doctor_fee_centavos'])+['video_state'=>$e->videoRoom()->value('state')]):null]);
+                'encounter'=>$e?($e->only(['id','status','offer_expires_at','connection_deadline','doctor_fee_centavos'])+['video_state'=>$e->videoRoom()->value('state'),'payment_ready'=>app(\App\Services\FinancialService::class)->ready($e)]):null]);
         });
     }
     public function update(Request $r,DispatchService $dispatch){

@@ -10,6 +10,7 @@ class VideoRoomService{
         $room->fill(['state'=>'ended','ended_at'=>now(),'end_reason'=>$reason,'offer'=>null,'answer'=>null,'patient_lease'=>null,'doctor_lease'=>null,'patient_connected'=>false,'doctor_connected'=>false])->save();
         $e=$room->encounter;
         if($e->status==='reserved')$e->forceFill(['status'=>'cancelled'])->save();
+        elseif($e->status==='consulting'&&$reason!=='participant_ended')$e->forceFill(['status'=>'interrupted'])->save();
     }
     public function sweep():void{
         VideoRoom::where('state','!=','ended')->where(function($q){

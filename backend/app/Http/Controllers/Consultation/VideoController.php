@@ -13,6 +13,7 @@ class VideoController extends Controller{
         abort_unless($e->user?->account_status==='active'&&$e->user->identityApproved()&&$e->user->healthProfile()->exists(),403);
         abort_unless($e->doctor?->account_status==='active'&&$e->doctor->onboardingComplete()&&$e->doctor->doctorAvailability()->whereNotNull('credential_reviewed_at')->exists(),403);
         abort_unless($e->consultationConsent()->exists(),409,'Patient consultation consent required.');
+        abort_unless(app(\App\Services\FinancialService::class)->ready($e),409,'Card authorization or confirmed zero charge required.');
         return $e;
     }
     private function lease(Request $r,string $token):string{return hash_hmac('sha256',$r->session()->getId().'|'.$r->user()->id.'|'.$token,config('app.key'));}
@@ -81,7 +82,7 @@ class VideoController extends Controller{
         return $dispatch->transaction(function()use($r,$id,$dispatch,$audit){
             $dispatch->sweep();$e=$this->encounter($r,$id);
             abort_unless($r->user()->role==='doctor'&&$e->status==='consulting',403);
-            abort_unless($e->videoRoom()->where('state','ended')->whereNotNull('connected_at')->exists()&&$e->clinicalNote()->where('status','attested')->exists(),409,'End the call and attest the clinical record before completing.');
+            abort_unless($e->videoRoom()->where('state','ended')->where('end_reason','participant_ended')->whereNotNull('connected_at')->exists()&&$e->clinicalNote()->where('status','attested')->exists(),409,'End the call and attest the clinical record before completing.');
             $e->forceFill(['status'=>'completed'])->save();
             app(\App\Services\FinancialService::class)->onCompletion($e,$r->user()->id);
             $audit->record($r->user()->id,$e->user_id,$id,'prototype_completed');

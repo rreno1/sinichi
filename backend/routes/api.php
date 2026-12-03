@@ -47,7 +47,7 @@ Route::middleware(['auth:sanctum','throttle:60,1'])->group(function(){
                 Route::get('/health-profile',[HealthProfileController::class,'show'])->middleware('identity.prototype');
                 Route::put('/health-profile',[HealthProfileController::class,'store'])->middleware('identity.prototype');
                 Route::middleware(['identity.prototype','identity.verified'])->group(function(){
-                    Route::post('/encounters/{id}/demo-payment',[PaymentController::class,'store'])->whereNumber('id')->middleware('throttle:5,1,demo-payment');
+                    Route::post('/encounters/{id}/demo-authorize',[PaymentController::class,'store'])->whereNumber('id')->middleware('throttle:5,1,demo-authorize');
                     Route::post('/encounters/{id}/consent',[PatientClinicalController::class,'consent'])->whereNumber('id');
                     Route::get('/encounters/{id}/documents',[PatientDocuments::class,'index'])->whereNumber('id');
                     Route::get('/encounters/{id}/clinical',[PatientClinicalController::class,'show'])->whereNumber('id');
