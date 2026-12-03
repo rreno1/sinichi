@@ -7,6 +7,7 @@ class Encounter extends Model {
     protected $fillable = ['user_id', 'coverage_id', 'dependent_id', 'service', 'concern', 'current_location'];
     protected $hidden=['doctor_fee_centavos','doctor_shift_id','csr_id'];
     public const ACTIVE=['queued','offered','reserved','consulting'];
+    public function clinicalDocuments(){return $this->hasMany(ClinicalDocument::class);}
     public function videoRoom(){return $this->hasOne(VideoRoom::class);}
     public function clinicalNote(){return $this->hasOne(ClinicalNote::class);}
     public function consultationConsent(){return $this->hasOne(ConsultationConsent::class);}

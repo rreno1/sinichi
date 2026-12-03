@@ -15,6 +15,8 @@ use App\Http\Controllers\Patient\HealthProfileController;
 use App\Http\Controllers\Patient\ClinicalController as PatientClinicalController;
 use App\Http\Controllers\Doctor\ClinicalController as DoctorClinicalController;
 use App\Http\Controllers\Consultation\VideoController;
+use App\Http\Controllers\Doctor\ClinicalDocumentController as DoctorDocuments;
+use App\Http\Controllers\Patient\ClinicalDocumentController as PatientDocuments;
 
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +45,7 @@ Route::middleware(['auth:sanctum','throttle:60,1'])->group(function(){
                 Route::put('/health-profile',[HealthProfileController::class,'store'])->middleware('identity.prototype');
                 Route::middleware(['identity.prototype','identity.verified'])->group(function(){
                     Route::post('/encounters/{id}/consent',[PatientClinicalController::class,'consent'])->whereNumber('id');
+                    Route::get('/encounters/{id}/documents',[PatientDocuments::class,'index'])->whereNumber('id');
                     Route::get('/encounters/{id}/clinical',[PatientClinicalController::class,'show'])->whereNumber('id');
                 });
                 Route::get('/self-pay-quote',[EncounterController::class,'quote'])->middleware(['identity.prototype','identity.verified']);
@@ -69,6 +72,11 @@ Route::middleware(['auth:sanctum','throttle:60,1'])->group(function(){
         });
         Route::prefix('doctor')->middleware(['role:doctor','onboarded'])->group(function(){
             Route::middleware('identity.prototype')->group(function(){
+                Route::get('/completed-encounters',[DoctorDocuments::class,'history']);
+                Route::get('/encounters/{id}/documents',[DoctorDocuments::class,'index'])->whereNumber('id');
+                Route::post('/encounters/{id}/documents',[DoctorDocuments::class,'store'])->whereNumber('id')->middleware('throttle:10,1,clinical-document');
+                Route::post('/encounters/{id}/documents/{document}/void',[DoctorDocuments::class,'void'])->whereNumber('id')->whereNumber('document')->middleware('throttle:10,1,clinical-void');
+                Route::post('/encounters/{id}/amendments',[DoctorDocuments::class,'amend'])->whereNumber('id')->middleware('throttle:10,1,clinical-amendment');
                 Route::get('/encounters/{id}/clinical',[DoctorClinicalController::class,'show'])->whereNumber('id');
                 Route::put('/encounters/{id}/clinical',[DoctorClinicalController::class,'store'])->whereNumber('id');
                 Route::post('/encounters/{id}/clinical/attest',[DoctorClinicalController::class,'attest'])->whereNumber('id')->middleware('throttle:5,1,clinical-attest');
