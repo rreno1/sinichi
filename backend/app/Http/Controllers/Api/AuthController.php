@@ -8,8 +8,8 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController {
     public function register(Request $request) {
-        $data = $request->validate(['name'=>'required|string|max:150','email'=>'required|email|max:254|unique:users,email','password'=>['required','confirmed',Password::min(12)]]);
-        $user = User::create($data);
+        $data = $request->validate(['name'=>'required|string|max:150','email'=>'required|email|max:254|unique:users,email','password'=>['required','confirmed','max:255',Password::min(12)]]);
+        $user = User::create(['name'=>$data['name'],'email'=>$data['email'],'password'=>$data['password']]);
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
         return response()->json(['user'=>$user->fresh()], 201);

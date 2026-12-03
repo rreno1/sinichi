@@ -7,7 +7,7 @@ Route::middleware(['web','throttle:5,1'])->group(function () {
     Route::post('/register',[AuthController::class,'register']);
     Route::post('/login',[AuthController::class,'login']);
 });
-Route::middleware(['auth:sanctum','throttle:60,1'])->group(function () {
+Route::middleware(['web','auth:web','throttle:60,1'])->group(function () {
     Route::get('/me',[AuthController::class,'me']);
     Route::post('/logout',[AuthController::class,'logout']);
     Route::get('/profile',[CareController::class,'profile']);
