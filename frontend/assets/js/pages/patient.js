@@ -1,5 +1,6 @@
 import {api} from '../shared/api.js';
 import {money} from './billing-rules.js';
+import {renderVideoRoom} from './video.js';
 import {renderHealthProfile} from './clinical.js';
 import {renderIdentity} from './identity.js';
 import {mount,formData,element} from '../shared/dom.js';
@@ -26,7 +27,8 @@ export async function renderPatient(root,run,notice){
     root.querySelector('[data-edit-profile]').addEventListener('click',editProfile);
     const request=root.querySelector('[data-form=encounter]'),coverage=root.querySelector('[data-form=coverage]'),list=root.querySelector('[data-encounters]'),capacity=root.querySelector('[data-capacity]');
     request.elements.current_location.value=data.profile.address;
-    const summary=root.querySelector('[data-clinical-summary]');
+    const summary=root.querySelector('[data-clinical-summary]'),video=root.querySelector('[data-patient-video]');
+    function clearVideo(){video.dataset.encounter='';video.hidden=true;video.replaceChildren();}
     const membership=data.coverages[0],{rate}=await api('/self-pay-quote');
     const selfPay=root.querySelector('[data-self-pay]');
     const accept=request.elements.accept_price;
@@ -45,18 +47,32 @@ export async function renderPatient(root,run,notice){
             const [availability,history]=await Promise.all([api('/capacity'),api('/encounters')]);
             if(!list.isConnected)return;
             list.replaceChildren();
-            active=false;
+            active=false;let videoActive=false;
             for(const e of history.data){
                 const li=element('li','','rounded-lg border border-slate-200 p-3 text-sm');
                 const waiting=['queued','offered','reserved'].includes(e.status);
                 active ||= waiting||e.status==='consulting';
-                const label=({queued:'Waiting for doctor',offered:'Matching with a doctor',reserved:'Doctor reserved — video not yet implemented',expired:'Request expired — no charge',cancelled:'Cancelled — no charge'})[e.status]||e.status;
+                const label=({queued:'Waiting for doctor',offered:'Matching with a doctor',reserved:'Doctor reserved — join the private video consultation',expired:'Request expired — no charge',cancelled:'Cancelled — no charge'})[e.status]||e.status;
                 li.append(element('strong','Request #'+e.id),element('p',label,'mt-1'));
                 if(waiting){const button=element('button','Cancel request','secondary mt-2');button.addEventListener('click',()=>void run(async()=>{await api('/encounters/'+e.id+'/cancel','POST');await refresh();notice('Request cancelled.');}));li.append(button);}
                 if(e.billing_status==='draft'&&!['cancelled','expired'].includes(e.status)){
                     const billing=element('button','View billing estimate','secondary mt-2');const estimate=element('p','','mt-2 text-slate-600');estimate.hidden=true;
                     billing.addEventListener('click',()=>void run(async()=>{const result=await api('/encounters/'+e.id+'/billing');estimate.textContent=result.draft?.estimated_charge_centavos==null?'No confirmed estimate.':(result.draft.eligibility==='self_pay'?'Full self-pay estimate (no deduction): ':'Estimated co-payment: ')+money(result.draft.estimated_charge_centavos)+' · No payment due.';estimate.hidden=false;}));
                     li.append(billing,estimate);
+                }
+                if(['reserved','consulting'].includes(e.status)){
+                    videoActive ||= video.dataset.encounter===String(e.id);
+                    const enter=element('button','Open private video room','secondary mt-2');
+                    enter.addEventListener('click',()=>void run(async()=>{
+                        if(video.dataset.encounter===String(e.id))return;
+                        const data=await api('/encounters/'+e.id+'/clinical');
+                        if(!data.consented_at){
+                            if(!window.confirm('This is a synthetic video consultation. No actual medical service, recording or payment occurs. Accept demo consultation consent?'))return;
+                            await api('/encounters/'+e.id+'/consent','POST',{accepted:true,notice_version:'telehealth-demo-v1'});
+                        }
+                        clearVideo();video.dataset.encounter=String(e.id);renderVideoRoom(video,e.id,'patient');
+                    }));
+                    li.append(enter);
                 }
                 if(['reserved','consulting','completed'].includes(e.status)){
                     const details=element('button','Consultation consent / summary','secondary mt-2');
@@ -76,6 +92,7 @@ export async function renderPatient(root,run,notice){
                 }
                 list.append(li);
             }
+            if(!videoActive&&video.dataset.encounter)clearVideo();
             if(!history.data.length)list.append(element('li','No requests yet.','text-slate-500 text-sm'));
             capacity.textContent=active?'A request is in progress.':availability.available?'Doctor available · target connection within 5 minutes.':'No immediate doctor capacity. Please try again later.';
             available=availability.available;sync();

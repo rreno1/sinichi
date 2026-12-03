@@ -45,3 +45,6 @@ Admin creates a reviewed clinic-specific rule version using an official source a
 
 ## Optional PhilHealth and clinical notes
 Use an alternate government ID for identity-only onboarding; a patient can add PhilHealth later. Self-pay requires a configured fee and explicit acceptance. Clinical notes are a synthetic-only, encrypted, encounter-scoped draft workflow. Prototype attestation is not a legal digital signature and does not complete the encounter or authorize payment. See docs/lean-mvp.md.
+
+## Private video prototype
+Health profile must be saved during onboarding before identity approval and dispatch. To test video, run the scheduler and use two separate browser sessions (patient and doctor) on a secure origin. Approve synthetic identity, go online during a doctor shift, request care, accept, and let the patient accept encounter consent. Both parties must explicitly join and grant media permission. Local direct ICE has no external STUN service; cross-network testing requires an operator-controlled coturn server configured with VIDEO_TURN_URL and VIDEO_TURN_SECRET (minimum 32 characters). Use TLS-secured infrastructure; do not commit secrets. The backend stores encrypted temporary SDP, not video/audio recordings. No real medical service, payment or payout. Browser media and TURN tests must be performed before launch.

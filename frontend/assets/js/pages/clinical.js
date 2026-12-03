@@ -14,7 +14,7 @@ export async function renderClinicalEditor(panel,id){
     const path='/doctor/encounters/'+id+'/clinical';
     const data=await api(path);
     if(!panel.isConnected||panel.dataset.encounter!==String(id))return;
-    mount(panel,'clinical-editor-template');panel.hidden=false;
+    mount(panel,'clinical-editor-template');panel.hidden=false;panel.dataset.attested='false';
     const form=panel.querySelector('[data-clinical-form]'),attest=panel.querySelector('[data-attest-form]'),status=panel.querySelector('[data-save-status]'),health=panel.querySelector('[data-clinical-health]');
     let version=data.note?.version||0,dirty=false,saving=null,timer=null,stopped=false,locked=data.note?.status==='attested',revision=0;
     panel.querySelector('[data-clinical-patient]').textContent=data.patient.name+' · Birth date: '+(data.patient.birth_date||'Not recorded')+' · Concern: '+data.encounter.concern+' · Patient location: '+(data.encounter.current_location||'Not recorded');
@@ -24,7 +24,7 @@ export async function renderClinicalEditor(panel,id){
     const valid=()=>!stopped&&panel.isConnected&&form.isConnected&&panel.dataset.encounter===String(id);
     function stop(){stopped=true;clearTimeout(timer);observer.disconnect();}
     const observer=new MutationObserver(()=>{if(!valid())stop();});observer.observe(panel.parentNode,{childList:true,subtree:true});
-    function lock(){locked=true;for(const node of form.elements)node.disabled=true;attest.hidden=true;status.textContent='Attested record — locked.';}
+    function lock(){locked=true;panel.dataset.attested='true';for(const node of form.elements)node.disabled=true;attest.hidden=true;status.textContent='Attested record — locked.';}
     if(locked)lock();
     attest.hidden=locked||data.encounter.status!=='consulting'||!data.encounter.consented_at;
     async function save(){
