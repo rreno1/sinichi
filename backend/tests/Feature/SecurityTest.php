@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\{DB,Notification};
 use OTPHP\TOTP;
 it('blocks unverified accounts and consumes account-bound email verification codes once',function(){
     $u=User::factory()->unverified()->create();$token=bin2hex(random_bytes(32));
-    $this->actingAs($u)->getJson('/api/profile')->assertForbidden()->assertHeader('Cache-Control','no-store, private');
+    $this->withHeader('Referer','http://localhost:5173/')->actingAs($u)->getJson('/api/profile')->assertForbidden()->assertHeader('Cache-Control','no-store, private');
     DB::table('email_verification_challenges')->insert(['user_id'=>$u->id,'token_hash'=>hash('sha256',$token),'expires_at'=>now()->addMinutes(15),'created_at'=>now(),'updated_at'=>now()]);
     $this->postJson('/api/security/email/verify',['code'=>$token])->assertOk()->assertJsonPath('user.email_verified',true);
     $this->postJson('/api/security/email/verify',['code'=>$token])->assertUnprocessable();
@@ -27,4 +27,8 @@ it('requires staff authenticator enrollment and rejects replayed codes',function
 it('rejects oversized bcrypt passwords rather than silently truncating them',function(){
     $pw=str_repeat('a',73);
     $this->withHeader('Referer','http://localhost:5173/')->postJson('/api/register',['name'=>'Synthetic','email'=>'oversize@sinichi.test','password'=>$pw,'password_confirmation'=>$pw])->assertUnprocessable();
+});
+
+it('rejects oversized requests before reaching controllers',function(){
+    $this->actingAs(User::factory()->create())->withHeader('Content-Length','300000')->getJson('/api/me')->assertStatus(413)->assertHeader('X-Content-Type-Options','nosniff');
 });

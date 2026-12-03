@@ -8,6 +8,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
         $middleware->alias([
+            'browser.session'=>\App\Http\Middleware\EnsureBrowserSession::class,
             'role'=>\App\Http\Middleware\EnsureRole::class,
             'active'=>\App\Http\Middleware\EnsureAccountActive::class,
             'onboarded'=>\App\Http\Middleware\EnsureOnboarded::class,
@@ -16,7 +17,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'identity.verified'=>\App\Http\Middleware\EnsureIdentityVerified::class,
         ]);
         $middleware->api(prepend:[\App\Http\Middleware\PrototypeBoundary::class,\App\Http\Middleware\RequestSize::class],append:[\App\Http\Middleware\NoStore::class]);
-        $middleware->alias(['browser.session'=>\App\Http\Middleware\EnsureBrowserSession::class]);
         $middleware->trimStrings(except:['password','password_confirmation','current_password','token','code']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

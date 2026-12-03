@@ -39,7 +39,8 @@ class AuthController extends Controller {
         $this->normalizeEmail($request);
         $data=$request->validate(['email'=>'required|email|max:254','password'=>['required','string','max:255',new \App\Rules\PasswordByteLimit]]);
         if (!Auth::guard('web')->attempt($data+['account_status'=>'active'])) throw ValidationException::withMessages(['email'=>['Invalid credentials or account unavailable.']]);
-        $request->session()->regenerate();
+        $request->session()->regenerate(true);
+        $request->session()->forget(['mfa_user','mfa_pending_secret','mfa_pending_until','mfa_pending_user']);
         \App\Services\SecuritySession::bind($request,$request->user());
         \App\Services\SecuritySession::record($request->user()->id,'sign_in');
         return response()->json(['user'=>$request->user()->accountSummary()]);

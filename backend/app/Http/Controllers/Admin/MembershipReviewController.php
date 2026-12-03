@@ -8,9 +8,10 @@ class MembershipReviewController extends Controller{
     public function index(){
         return Coverage::where('payer','philhealth')->where('verification_status','unverified')->whereHas('user',fn($q)=>$q->whereHas('identityVerification',fn($v)=>$v->where('status','approved')))->with('user:id,name')->select('id','user_id','verification_status','created_at')->oldest()->paginate(20);
     }
-    public function show(int $id){
+    public function show(Request $r,int $id){
         $c=Coverage::where('payer','philhealth')->where('verification_status','unverified')->findOrFail($id);
         abort_unless($c->user->identityApproved(),404);
+        $c->user->identityVerification()->firstOrFail()->audit($r->user()->id,'membership_viewed');
         return response()->json(['id'=>$c->id,'name'=>$c->user->name,'member_number'=>$c->member_number,'review_version'=>hash_hmac('sha256',$c->getRawOriginal('member_number'),config('app.key'))]);
     }
     public function verify(Request $r,int $id){
@@ -22,6 +23,7 @@ class MembershipReviewController extends Controller{
             abort_unless(hash_equals(hash_hmac('sha256',$c->getRawOriginal('member_number'),config('app.key')),$d['review_version']),409,'Membership changed. Review again.');
             $c->verification_status='verified';$c->save();
             DB::table('membership_reviews')->insert(['coverage_id'=>$c->id,'reviewed_by'=>$r->user()->id,'reference'=>Crypt::encryptString($d['reference']),'created_at'=>now(),'updated_at'=>now()]);
+            $u->identityVerification()->firstOrFail()->audit($r->user()->id,'membership_verified');
             return response()->json(['status'=>'verified']);
         },3);
     }
