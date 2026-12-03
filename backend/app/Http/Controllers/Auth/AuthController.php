@@ -49,7 +49,7 @@ class AuthController extends Controller {
             if (!$user || !$invitation || $invitation->accepted_at || $invitation->expires_at->isPast() || !hash_equals($invitation->token_hash,hash('sha256',$data['code']))) {
                 throw ValidationException::withMessages(['code'=>['Invalid or expired invitation.']]);
             }
-            abort_unless(in_array($user->role,['csr','doctor','billing'],true),403);
+            abort_unless(in_array($user->role,['csr','doctor'],true),403);
             $user->password=$data['password'];
             $user->account_status='active';
             $user->save();

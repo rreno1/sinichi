@@ -1,9 +1,11 @@
 <?php
 use App\Http\Controllers\Auth\{AuthController,StaffOnboardingController,PasswordController};
 use App\Http\Controllers\Admin\StaffController;
-use App\Http\Controllers\Patient\{PatientController,CoverageController,DependentController,EncounterController};
+use App\Http\Controllers\Patient\{PatientController,CoverageController,EncounterController};
+use App\Http\Controllers\Admin\DoctorScheduleController;
+use App\Http\Controllers\Doctor\AvailabilityController;
 use App\Http\Controllers\CSR\CsrController;
-use App\Http\Controllers\Billing\BillingController;
+
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:5,1')->group(function(){
@@ -18,26 +20,29 @@ Route::middleware(['auth:sanctum','throttle:60,1'])->group(function(){
     Route::middleware('active')->group(function(){
         Route::get('/me',[AuthController::class,'me']);
         Route::put('/password',[PasswordController::class,'change'])->middleware('throttle:5,1');
-        Route::post('/staff/onboarding',[StaffOnboardingController::class,'store'])->middleware('role:csr,doctor,billing,admin');
+        Route::post('/staff/onboarding',[StaffOnboardingController::class,'store'])->middleware('role:csr,doctor,admin');
         Route::middleware('role:patient')->group(function(){
             Route::get('/profile',[PatientController::class,'profile']);
             Route::put('/profile',[PatientController::class,'onboard']);
             Route::middleware('onboarded')->group(function(){
                 Route::post('/coverage',[CoverageController::class,'store']);
                 Route::put('/coverage/{id}',[CoverageController::class,'update'])->whereNumber('id');
-                Route::post('/dependents',[DependentController::class,'store']);
-                Route::put('/dependents/{id}',[DependentController::class,'update'])->whereNumber('id');
+                Route::get('/capacity',[EncounterController::class,'capacity']);
                 Route::get('/encounters',[EncounterController::class,'encounters']);
+                Route::post('/encounters/{id}/cancel',[EncounterController::class,'cancel'])->whereNumber('id');
                 Route::post('/encounters',[EncounterController::class,'requestCare']);
             });
         });
-        Route::prefix('csr')->middleware(['role:csr','onboarded'])->group(function(){
-            Route::get('/queue',[CsrController::class,'csrQueue']);
-            Route::post('/queue/{id}/claim',[CsrController::class,'claim'])->whereNumber('id');
-            Route::get('/queue/{id}',[CsrController::class,'show'])->whereNumber('id');
+        Route::get('/csr/queue',[CsrController::class,'csrQueue'])->middleware(['role:csr','onboarded']);
+        Route::prefix('doctor')->middleware(['role:doctor','onboarded'])->group(function(){
+            Route::get('/availability',[AvailabilityController::class,'status']);
+            Route::put('/availability',[AvailabilityController::class,'update']);
+            Route::post('/offers/{id}',[AvailabilityController::class,'respond'])->whereNumber('id');
         });
-        Route::get('/billing/queue',[BillingController::class,'billingQueue'])->middleware(['role:billing','onboarded']);
         Route::prefix('admin')->middleware(['role:admin','onboarded'])->group(function(){
+            Route::get('/doctor-shifts',[DoctorScheduleController::class,'index']);
+            Route::post('/doctor-shifts',[DoctorScheduleController::class,'store']);
+            Route::post('/doctors/{id}/verify',[DoctorScheduleController::class,'verify'])->whereNumber('id');
             Route::get('/staff',[StaffController::class,'index']);
             Route::post('/staff',[StaffController::class,'store'])->middleware('throttle:10,1');
             Route::post('/staff/{id}/invitation',[StaffController::class,'reissue'])->whereNumber('id')->middleware('throttle:10,1');

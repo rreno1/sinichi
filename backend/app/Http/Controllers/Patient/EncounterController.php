@@ -2,43 +2,45 @@
 namespace App\Http\Controllers\Patient;
 use App\Http\Controllers\Controller;
 use App\Models\Encounter;
-use App\Models\User;
+use App\Services\DispatchService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class EncounterController extends Controller {
-    public function encounters(Request $request) {
-        return $request->user()->encounters()->with('assistanceRequests:id,encounter_id,program,status')->latest()->paginate(20);
-    }
-    public function requestCare(Request $request) {
-        $id=$request->user()->id;
-        $profile=$request->user()->patientProfile()->first();
-        abort_unless($profile && $profile->address,422,'Complete onboarding first.');
-        $data=$request->validate([
-            'service'=>['required',Rule::in(['telehealth','after_hours'])],
-            'concern'=>'required|string|max:2000',
-            'current_location'=>'required|string|max:500',
-            'coverage_id'=>['nullable',Rule::exists('coverages','id')->where('user_id',$id)],
-            'dependent_id'=>['nullable',Rule::exists('dependents','id')->where('user_id',$id)],
-            'assistance_program'=>['nullable',Rule::in(['aics','maifip','pcso','lgu'])],
-        ]);
-        abort_if(!empty($data['dependent_id']) && !empty($data['coverage_id']),422,'Dependent coverage must be verified by the billing team.');
-        $program=$data['assistance_program']??null;
-        unset($data['assistance_program']);
-        $encounter=DB::transaction(function () use ($id,$data,$program) {
-            $user=User::whereKey($id)->lockForUpdate()->firstOrFail();
-            $active=$user->encounters()->whereIn('status',['queued','assigned']);
-            if (!empty($data['dependent_id'])) {
-                $user->dependents()->whereKey($data['dependent_id'])->lockForUpdate()->firstOrFail();
-                $active->where('dependent_id',$data['dependent_id']);
-            } else $active->whereNull('dependent_id');
-            abort_if($active->exists(),409,'An active request already exists for this patient.');
-            if (!empty($data['coverage_id'])) $user->coverages()->whereKey($data['coverage_id'])->lockForUpdate()->firstOrFail();
-            $encounter=Encounter::create($data+['user_id'=>$id]);
-            if ($program) $encounter->assistanceRequests()->create(['program'=>$program]);
-            return $encounter->fresh()->load('assistanceRequests');
+    public function capacity(DispatchService $dispatch){
+        return $dispatch->transaction(function()use($dispatch){
+            $dispatch->sweep();
+            return response()->json(['available'=>$dispatch->eligibleShifts()->exists(),'target_minutes'=>5]);
         });
-        return response()->json($encounter,201);
+    }
+    public function encounters(Request $r,DispatchService $dispatch){
+        $dispatch->tick();
+        return $r->user()->encounters()->where('service','telehealth')->latest()->paginate(20);
+    }
+    public function requestCare(Request $r,DispatchService $dispatch){
+        $data=$r->validate(['service'=>['required',Rule::in(['telehealth'])],'concern'=>'required|string|max:2000','current_location'=>'required|string|max:500',
+            'coverage_id'=>['nullable',Rule::exists('coverages','id')->where('user_id',$r->user()->id)->where('payer','philhealth')],
+            'dependent_id'=>'prohibited','assistance_program'=>'prohibited']);
+        $result=$dispatch->transaction(function()use($r,$data,$dispatch){
+            $dispatch->sweep();
+            if($r->user()->encounters()->whereIn('status',Encounter::ACTIVE)->exists())return ['error'=>'An active request already exists.'];
+            if(!$dispatch->eligibleShifts()->exists())return ['error'=>'No doctor available for immediate matching. Try again later.'];
+            unset($data['dependent_id'],$data['assistance_program']);
+            $e=Encounter::create($data+['user_id'=>$r->user()->id]);
+            $e->forceFill(['connection_deadline'=>now()->addMinutes(5)])->save();
+            $dispatch->sweep();
+            return ['encounter'=>$e->fresh()];
+        });
+        abort_if(isset($result['error']),409,$result['error']??'');
+        return response()->json($result['encounter'],201);
+    }
+    public function cancel(Request $r,int $id,DispatchService $dispatch){
+        return $dispatch->transaction(function()use($r,$id,$dispatch){
+            $e=$r->user()->encounters()->findOrFail($id);
+            abort_unless(in_array($e->status,['queued','offered','reserved'],true),409,'Request cannot be cancelled.');
+            $e->forceFill(['status'=>'cancelled','offer_expires_at'=>null])->save();
+            $dispatch->sweep();
+            return response()->json(['status'=>'cancelled']);
+        });
     }
 }

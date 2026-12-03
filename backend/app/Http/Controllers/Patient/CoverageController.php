@@ -3,36 +3,22 @@ namespace App\Http\Controllers\Patient;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
-
 class CoverageController extends Controller {
-    private function validated(Request $request): array {
-        return $request->validate([
-            'payer'=>['required',Rule::in(['philhealth','hmo','government_employee_hmo'])],
-            'provider_name'=>['nullable','required_unless:payer,philhealth','string','max:150'],
-            'member_number'=>'required|string|max:100',
-            'plan_name'=>'nullable|string|max:150',
-            'expires_on'=>'nullable|date_format:Y-m-d',
-        ]);
-    }
-    public function store(Request $request) {
-        $data=$this->validated($request);
-        if ($data['payer']==='philhealth') $data['provider_name']='PhilHealth';
-        $coverage=$request->user()->coverages()->make($data);
-        $coverage->save();
-        return response()->json($coverage->fresh(),201);
-    }
-    public function update(Request $request, int $id) {
-        $data=$this->validated($request);
-        if ($data['payer']==='philhealth') $data['provider_name']='PhilHealth';
-        $coverage=DB::transaction(function () use ($request,$id,$data) {
-            $coverage=$request->user()->coverages()->whereKey($id)->lockForUpdate()->firstOrFail();
-            abort_if($coverage->encounters()->exists(),409,'Coverage linked to an encounter cannot be edited. Add a new membership record.');
-            $coverage->fill($data);
-            $coverage->verification_status='unverified';
-            $coverage->save();
-            return $coverage;
+    public function store(Request $r){
+        $data=$r->validate(['payer'=>'required|in:philhealth','member_number'=>'required|string|max:100']);
+        return DB::transaction(function()use($r,$data){
+            $user=\App\Models\User::whereKey($r->user()->id)->lockForUpdate()->firstOrFail();
+            abort_if($user->coverages()->where('payer','philhealth')->exists(),409,'PhilHealth membership already registered.');
+            return response()->json($user->coverages()->create($data+['provider_name'=>'PhilHealth'])->fresh(),201);
         });
-        return response()->json($coverage);
+    }
+    public function update(Request $r,int $id){
+        $data=$r->validate(['payer'=>'required|in:philhealth','member_number'=>'required|string|max:100']);
+        return DB::transaction(function()use($r,$data,$id){
+            $c=$r->user()->coverages()->where('payer','philhealth')->whereKey($id)->lockForUpdate()->firstOrFail();
+            abort_if($c->encounters()->exists(),409,'Contact staff to correct a membership linked to an encounter.');
+            $c->fill($data);$c->verification_status='unverified';$c->save();
+            return response()->json($c);
+        });
     }
 }

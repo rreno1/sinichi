@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 
 class StaffController extends Controller {
     public function index(Request $request) {
-        $staff=User::whereIn('role',['csr','doctor','billing'])->select('id','name','email','role','account_status','created_at')->withExists('staffProfile')->latest()->paginate(20);
+        $staff=User::whereIn('role',['csr','doctor'])->select('id','name','email','role','account_status','created_at')->withExists('staffProfile')->latest()->paginate(20);
         return response()->json($staff);
     }
     private function invite(User $user,int $admin): array {
@@ -20,7 +20,7 @@ class StaffController extends Controller {
     }
     public function store(Request $request) {
         if(is_string($request->input('email'))) $request->merge(['email'=>strtolower(trim($request->input('email')))]);
-        $data=$request->validate(['name'=>'required|string|max:150','email'=>'required|email|max:254|unique:users,email','role'=>['required',Rule::in(['csr','doctor','billing'])]]);
+        $data=$request->validate(['name'=>'required|string|max:150','email'=>'required|email|max:254|unique:users,email','role'=>['required',Rule::in(['csr','doctor'])]]);
         $result=DB::transaction(function() use($request,$data){
             $user=new User(['name'=>$data['name'],'email'=>$data['email'],'password'=>Str::random(64)]);
             $user->role=$data['role'];
@@ -32,7 +32,7 @@ class StaffController extends Controller {
     }
     public function reissue(Request $request,int $id) {
         return response()->json(DB::transaction(function() use($request,$id){
-            $user=User::whereIn('role',['csr','doctor','billing'])->whereKey($id)->lockForUpdate()->firstOrFail();
+            $user=User::whereIn('role',['csr','doctor'])->whereKey($id)->lockForUpdate()->firstOrFail();
             abort_unless($user->account_status==='invited',409,'Only pending invitations can be reissued.');
             return $this->invite($user,$request->user()->id);
         }));
@@ -40,7 +40,7 @@ class StaffController extends Controller {
     public function status(Request $request,int $id) {
         $data=$request->validate(['status'=>['required',Rule::in(['active','suspended'])]]);
         return response()->json(DB::transaction(function() use($id,$data){
-            $user=User::whereIn('role',['csr','doctor','billing'])->whereKey($id)->lockForUpdate()->firstOrFail();
+            $user=User::whereIn('role',['csr','doctor'])->whereKey($id)->lockForUpdate()->firstOrFail();
             abort_if($user->account_status==='invited',409,'Activate the invitation first.');
             $user->account_status=$data['status'];
             $user->save();

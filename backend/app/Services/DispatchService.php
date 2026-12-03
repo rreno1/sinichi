@@ -1,0 +1,35 @@
+<?php
+namespace App\Services;
+use App\Models\{DoctorAvailability,DoctorShift,Encounter,User};
+use Illuminate\Support\Facades\DB;
+
+class DispatchService {
+    public function transaction(callable $action): mixed {
+        return DB::transaction(function() use($action){
+            DB::table('dispatch_locks')->where('id',1)->increment('revision');
+            return $action();
+        },3);
+    }
+    public function eligibleShifts(){
+        return DoctorShift::query()->where('starts_at','<=',now())->where('ends_at','>=',now()->addMinutes(5))
+            ->whereHas('doctor',fn($q)=>$q->where('role','doctor')->where('account_status','active')
+                ->whereHas('staffProfile')->whereHas('doctorAvailability',fn($a)=>$a->where('online',true)
+                    ->whereNotNull('credential_reviewed_at')->where('heartbeat_at','>=',now()->subSeconds(45))))
+            ->whereNotIn('doctor_id',Encounter::whereIn('status',['offered','reserved','consulting'])->whereNotNull('doctor_id')->select('doctor_id'));
+    }
+    public function sweep():void{
+        // Reservations are temporary until a future video/payment workflow connects the parties.
+        Encounter::whereIn('status',['queued','offered','reserved'])->where('connection_deadline','<=',now())
+            ->update(['status'=>'expired','offer_expires_at'=>null]);
+        foreach(Encounter::where('status','offered')->where('offer_expires_at','<=',now())->get() as $e){
+            DoctorAvailability::where('doctor_id',$e->doctor_id)->update(['online'=>false]);
+            $e->forceFill(['status'=>'queued','doctor_id'=>null,'doctor_shift_id'=>null,'offer_expires_at'=>null,'doctor_fee_centavos'=>null])->save();
+        }
+        foreach(Encounter::where('status','queued')->where('service','telehealth')->where('connection_deadline','>',now())->oldest()->orderBy('id')->get() as $e){
+            $shift=$this->eligibleShifts()->orderBy('starts_at')->orderBy('id')->first();
+            if(!$shift)break;
+            $e->forceFill(['status'=>'offered','doctor_id'=>$shift->doctor_id,'doctor_shift_id'=>$shift->id,'doctor_fee_centavos'=>$shift->fee_centavos,'offer_expires_at'=>now()->addSeconds(30)->min($e->connection_deadline)])->save();
+        }
+    }
+    public function tick():void{$this->transaction(fn()=>$this->sweep());}
+}

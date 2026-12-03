@@ -11,7 +11,9 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
     protected $fillable = ['name', 'email', 'password'];
     protected $hidden = ['password', 'remember_token'];
-    public const STAFF_ROLES = ['csr','doctor','billing','admin'];
+    public const STAFF_ROLES = ['csr','doctor','admin'];
+    public function doctorShifts(){return $this->hasMany(DoctorShift::class,'doctor_id');}
+    public function doctorAvailability(){return $this->hasOne(DoctorAvailability::class,'doctor_id');}
     public function staffProfile() { return $this->hasOne(StaffProfile::class); }
     public function staffInvitation() { return $this->hasOne(StaffInvitation::class); }
     public function onboardingComplete(): bool {
