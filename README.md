@@ -5,7 +5,7 @@ Development prototype only. Do not use actual patient information, provide actua
 ## Setup
 - PHP 8.4+ and Composer; Node 22.12+ (Node 24 recommended).
 - In backend/: run composer update --with-all-dependencies (initial lock regeneration), copy .env.example to .env, create database/database.sqlite, run php artisan key:generate and php artisan migrate, then php artisan serve.
-- In frontend/: run npm install and npm run dev. Vite proxies API and CSRF calls to Laravel.
+- In frontend/: run npm install and npm run dev. Frontend uses HTML, Tailwind CSS and vanilla JavaScript. Vite only builds assets and proxies API and CSRF calls to Laravel.
 - Verify with php artisan test in backend and npm run build in frontend.
 - Commit both generated lockfiles after successful resolution and testing; do not deploy unlocked dependencies.
 
@@ -21,3 +21,5 @@ For a new Laravel project, initialize API routing with `php artisan install:api`
 
 ## Local demo accounts
 Set DEMO_PASSWORD to a unique password of at least 12 characters in backend/.env, then run `php artisan db:seed`. The local/testing seeder creates patient, csr, doctor, billing and admin @sinichi.test accounts and one synthetic encounter. It does not reset passwords on repeated runs. Do not expose a seeded environment publicly. All roles use the same locally configured password. No default credential is committed.
+
+Controllers are organized directly by role or feature under app/Http/Controllers (Auth, Patient, CSR, Billing; future Doctor and Admin). API routes remain in routes/api.php. No Controllers/Api namespace.

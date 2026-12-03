@@ -1,5 +1,9 @@
 <?php
-use App\Http\Controllers\Api\{AuthController,PatientController,EncounterController,CsrController,BillingController};
+use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Patient\PatientController;
+use App\Http\Controllers\Patient\EncounterController;
+use App\Http\Controllers\CSR\CsrController;
+use App\Http\Controllers\Billing\BillingController;
 use Illuminate\Support\Facades\Route;
 
 // Session creation requires the browser's stateful Sanctum request and CSRF cookie.

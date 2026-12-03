@@ -1,0 +1,12 @@
+@import "tailwindcss" source("../..");
+@layer components {
+ h2 { @apply mb-4 text-xl font-semibold tracking-tight; }
+ form { @apply grid gap-4; }
+ label { @apply grid gap-1.5 text-sm font-medium; }
+ input:not([type=checkbox]), select, textarea { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base; }
+ button { @apply cursor-pointer rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50; }
+ .secondary { @apply border border-slate-300 bg-white text-teal-800 hover:bg-slate-50; }
+ hr { @apply my-6 border-slate-200; }
+ :focus-visible { @apply outline-2 outline-offset-2 outline-teal-600; }
+}
+[hidden] { display: none !important; }

@@ -1,5 +1,5 @@
 <?php
-namespace App\Http\Controllers\Api;
+namespace App\Http\Controllers\Billing;
 use App\Http\Controllers\Controller;
 use App\Models\PatientProfile;
 use App\Models\Coverage;
