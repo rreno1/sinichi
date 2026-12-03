@@ -57,4 +57,7 @@ class UserFactory extends Factory
             'role' => 'patient',
         ]);
     }
+    public function csr(): static { return $this->state(['role'=>'csr']); }
+    public function doctor(): static { return $this->state(['role'=>'doctor']); }
+    public function billing(): static { return $this->state(['role'=>'billing']); }
 }

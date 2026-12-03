@@ -10,6 +10,14 @@ Development prototype only. Do not use actual patient information, provide actua
 - Commit both generated lockfiles after successful resolution and testing; do not deploy unlocked dependencies.
 
 ## Scope
-Patient sign-in and basic onboarding, reusable unverified insurance profiles, request creation, CSR queue and atomic assignment, billing queue endpoints. No external insurance verification, actual calls, actual scheduling, claims processing or doctor consultation yet. No staff accounts are seeded. Staff provisioning is not yet implemented.
+Patient sign-in and basic onboarding, reusable unverified insurance profiles, request creation, CSR queue and atomic assignment, billing queue endpoints. No external insurance verification, actual calls, actual scheduling, claims processing or doctor consultation yet. Development-only demo staff accounts can be seeded. Production staff provisioning is not yet implemented.
 
 Production blockers: identity verification, staff MFA, role provisioning, audit trails, encounter cancellation and lifecycle, clinical escalation and emergency guidance, retention and privacy controls, multi-facility isolation, clinical and billing workflows, security review, licensing and payer agreements. Consent checkbox is only a prototype acknowledgment, not clinical or legal consent.
+
+## Development order
+Database migrations → models and relationships → controllers → middleware → API routes (Sanctum) → frontend. Factories and seeders support synthetic data and tests.
+
+For a new Laravel project, initialize API routing with `php artisan install:api`. Sinichi already contains Sanctum, the API route file and token migration; do not force-overwrite the existing routes. Browser requests use Sanctum stateful sessions and CSRF, never localStorage tokens.
+
+## Local demo accounts
+Set DEMO_PASSWORD to a unique password of at least 12 characters in backend/.env, then run `php artisan db:seed`. The local/testing seeder creates patient, csr, doctor, billing and admin @sinichi.test accounts and one synthetic encounter. It does not reset passwords on repeated runs. Do not expose a seeded environment publicly. All roles use the same locally configured password. No default credential is committed.

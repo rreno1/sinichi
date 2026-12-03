@@ -21,3 +21,23 @@ it('creates an encounter only after onboarding and rejects another patient cover
     $this->postJson('/api/encounters',$data)->assertCreated();
     $this->postJson('/api/encounters',$data)->assertConflict();
 });
+
+it('seeds demo roles and synthetic records idempotently', function () {
+    config(['demo.password'=>'Synthetic-Test-Password-123']);
+    $this->seed(\Database\Seeders\DemoSeeder::class);
+    $this->seed(\Database\Seeders\DemoSeeder::class);
+    expect(User::count())->toBe(5);
+    expect(\App\Models\Encounter::count())->toBe(1);
+    expect(\App\Models\PatientProfile::count())->toBe(1);
+    expect(\App\Models\Coverage::count())->toBe(1);
+});
+it('restricts assigned encounter details to the assigned CSR', function () {
+    $encounter=\App\Models\Encounter::factory()->create();
+    $csr=User::factory()->csr()->create();
+    $this->actingAs($csr)->postJson('/api/csr/queue/'.$encounter->id.'/claim')->assertOk();
+    $this->getJson('/api/csr/queue/'.$encounter->id)->assertOk();
+    $this->actingAs(User::factory()->csr()->create())->getJson('/api/csr/queue/'.$encounter->id)->assertNotFound();
+});
+it('does not permit public role escalation', function () {
+    $this->withHeader('Referer','http://localhost:5173/')->postJson('/api/register',['name'=>'Synthetic Patient','email'=>'new@sinichi.test','password'=>'Synthetic-Password-123','password_confirmation'=>'Synthetic-Password-123','role'=>'admin'])->assertCreated()->assertJsonPath('user.role','patient');
+});

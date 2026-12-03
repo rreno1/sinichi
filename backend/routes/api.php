@@ -1,21 +1,26 @@
 <?php
-use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\CareController;
+use App\Http\Controllers\Api\{AuthController,PatientController,EncounterController,CsrController,BillingController};
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['web','throttle:5,1'])->group(function () {
+// Session creation requires the browser's stateful Sanctum request and CSRF cookie.
+Route::middleware(['throttle:5,1'])->group(function () {
     Route::post('/register',[AuthController::class,'register']);
     Route::post('/login',[AuthController::class,'login']);
 });
-Route::middleware(['web','auth:web','throttle:60,1'])->group(function () {
+Route::middleware(['auth:sanctum','throttle:60,1'])->group(function () {
     Route::get('/me',[AuthController::class,'me']);
     Route::post('/logout',[AuthController::class,'logout']);
-    Route::get('/profile',[CareController::class,'profile']);
-    Route::put('/profile',[CareController::class,'onboard']);
-    Route::post('/coverage',[CareController::class,'coverage']);
-    Route::get('/encounters',[CareController::class,'encounters']);
-    Route::post('/encounters',[CareController::class,'requestCare']);
-    Route::get('/csr/queue',[CareController::class,'csrQueue']);
-    Route::post('/csr/queue/{id}/claim',[CareController::class,'claim'])->whereNumber('id');
-    Route::get('/billing/queue',[CareController::class,'billingQueue']);
+    Route::middleware('role:patient')->group(function () {
+        Route::get('/profile',[PatientController::class,'profile']);
+        Route::put('/profile',[PatientController::class,'onboard']);
+        Route::post('/coverage',[PatientController::class,'coverage']);
+        Route::get('/encounters',[EncounterController::class,'encounters']);
+        Route::post('/encounters',[EncounterController::class,'requestCare']);
+    });
+    Route::prefix('csr')->middleware('role:csr')->group(function () {
+        Route::get('/queue',[CsrController::class,'csrQueue']);
+        Route::post('/queue/{id}/claim',[CsrController::class,'claim'])->whereNumber('id');
+        Route::get('/queue/{id}',[CsrController::class,'show'])->whereNumber('id');
+    });
+    Route::get('/billing/queue',[BillingController::class,'billingQueue'])->middleware('role:billing');
 });
