@@ -13,6 +13,7 @@ class User extends Authenticatable
     protected $hidden = ['password', 'remember_token'];
     public function patientProfile() { return $this->hasOne(PatientProfile::class); }
     public function coverages() { return $this->hasMany(Coverage::class); }
+    public function dependents() { return $this->hasMany(Dependent::class); }
     public function encounters() { return $this->hasMany(Encounter::class); }
     protected function casts(): array { return ['password' => 'hashed', 'email_verified_at' => 'datetime']; }
 }

@@ -9,7 +9,7 @@ export async function renderStaff(root,role,run){
     let page=1,lastPage=1;
     function show(result){
         detail.hidden=false;
-        detail.replaceChildren(element('h3','Assigned patient','font-semibold'),element('p',result.patient.name),element('p','Birth date: '+result.patient.birth_date),element('p','Phone: '+result.patient.phone),element('p','Concern: '+result.encounter.concern),element('p','Billing: '+result.encounter.billing_status));
+        detail.replaceChildren(element('h3','Assigned patient','font-semibold'),element('p',result.patient.name),element('p','Birth date: '+result.patient.birth_date),element('p','Contact: '+result.patient.contact_name),element('p','Phone: '+(result.patient.phone||'Not provided')),element('p','Current location: '+(result.encounter.current_location||'Not provided')),element('p','Concern: '+result.encounter.concern),element('p','Billing: '+result.encounter.billing_status),element('p','Coverage: '+(result.encounter.coverage?.provider_name||result.encounter.coverage?.payer||'To be reviewed')),element('p','Assistance: '+(result.encounter.assistance_requests?.map(a=>a.program.toUpperCase()+' ('+a.status+')').join(', ')||'None requested')));
         const close=element('button','Close details','secondary');close.addEventListener('click',()=>{detail.replaceChildren();detail.hidden=true;});detail.append(close);
     }
     async function load(target=page){

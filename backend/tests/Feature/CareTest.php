@@ -14,9 +14,9 @@ it('creates an encounter only after onboarding and rejects another patient cover
     $other=User::factory()->create();
     $coverage=Coverage::create(['user_id'=>$other->id,'payer'=>'philhealth','member_number'=>'DEMO']);
     $this->actingAs(User::factory()->create());
-    $data=['service'=>'telehealth','concern'=>'Synthetic test'];
+    $data=['service'=>'telehealth','concern'=>'Synthetic test','current_location'=>'Synthetic location'];
     $this->postJson('/api/encounters',$data)->assertUnprocessable();
-    $this->putJson('/api/profile',['birth_date'=>'1990-01-01','phone'=>'09000000000','consent'=>true])->assertOk();
+    $this->putJson('/api/profile',['birth_date'=>'1990-01-01','phone'=>'09000000000','address'=>'Synthetic address','consent'=>true])->assertOk();
     $this->postJson('/api/encounters',$data+['coverage_id'=>$coverage->id])->assertUnprocessable();
     $this->postJson('/api/encounters',$data)->assertCreated();
     $this->postJson('/api/encounters',$data)->assertConflict();

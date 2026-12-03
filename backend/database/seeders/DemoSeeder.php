@@ -1,6 +1,6 @@
 <?php
 namespace Database\Seeders;
-use App\Models\{User,PatientProfile,Coverage,Encounter};
+use App\Models\{User,PatientProfile,Coverage,Encounter,Dependent};
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -19,7 +19,11 @@ class DemoSeeder extends Seeder {
                     if (!PatientProfile::where('user_id',$user->id)->exists()) PatientProfile::factory()->create(['user_id'=>$user->id]);
                     $coverage=Coverage::where('user_id',$user->id)->where('payer','philhealth')->first();
                     if (!$coverage) $coverage=Coverage::factory()->create(['user_id'=>$user->id,'member_number'=>'DEMO-PH-001']);
-                    if (!Encounter::where('user_id',$user->id)->exists()) Encounter::factory()->create(['user_id'=>$user->id,'coverage_id'=>$coverage->id]);
+                    if (!Encounter::where('user_id',$user->id)->exists()) {
+                        $encounter=Encounter::factory()->create(['user_id'=>$user->id,'coverage_id'=>$coverage->id,'current_location'=>'Synthetic location']);
+                        $encounter->assistanceRequests()->create(['program'=>'aics']);
+                    }
+                    if (!$user->dependents()->exists()) Dependent::factory()->create(['user_id'=>$user->id]);
                 }
             }
         });

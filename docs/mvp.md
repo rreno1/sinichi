@@ -7,3 +7,5 @@
 5. Operations: role provisioning, facility configuration, audit trails, retention, access review, security tests and synthetic-data pilot.
 
 Never treat membership as confirmed benefit coverage. Government assistance is encounter-specific, not an insurance membership. Emergency assessment must not wait for financial clearance.
+
+Patient onboarding now includes address, dependent profiles with caregiver authority declaration (not legal verification), HMO provider and plan details, and encounter-scoped medical assistance requests. Dependent insurance coverage is referred to billing. Document upload, identity verification and billing approval remain future work.

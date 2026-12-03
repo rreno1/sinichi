@@ -23,3 +23,6 @@ For a new Laravel project, initialize API routing with `php artisan install:api`
 Set DEMO_PASSWORD to a unique password of at least 12 characters in backend/.env, then run `php artisan db:seed`. The local/testing seeder creates patient, csr, doctor, billing and admin @sinichi.test accounts and one synthetic encounter. It does not reset passwords on repeated runs. Do not expose a seeded environment publicly. All roles use the same locally configured password. No default credential is committed.
 
 Controllers are organized directly by role or feature under app/Http/Controllers (Auth, Patient, CSR, Billing; future Doctor and Admin). API routes remain in routes/api.php. No Controllers/Api namespace.
+
+## Patient onboarding phase
+Patient profiles, dependent profiles, coverage details and encounter-specific assistance requests are supported. Existing demo profiles without an address must complete onboarding. Dependents' coverage is not automatically inherited from the account holder. Supporting documents, clinical consent and actual financial approvals are not implemented. All entries must be synthetic.
