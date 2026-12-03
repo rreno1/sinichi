@@ -21,6 +21,7 @@ use App\Http\Controllers\Patient\ClinicalDocumentController as PatientDocuments;
 use App\Http\Controllers\Patient\PaymentController;
 use App\Http\Controllers\Doctor\EarningsController;
 use App\Http\Controllers\Admin\FinanceController;
+use App\Http\Controllers\Auth\AccountSecurityController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:5,1,guest-auth')->group(function(){
@@ -34,6 +35,12 @@ Route::middleware(['auth:sanctum','browser.session','throttle:90,1,authenticated
     Route::post('/logout',[AuthController::class,'logout']);
     Route::middleware('active')->group(function(){
         Route::get('/me',[AuthController::class,'me']);
+        Route::get('/security/status',[AccountSecurityController::class,'status']);
+        Route::post('/security/email/send',[AccountSecurityController::class,'resend'])->middleware('throttle:2,5,email-send');
+        Route::post('/security/email/verify',[AccountSecurityController::class,'verify'])->middleware('throttle:5,15,email-verify');
+        Route::post('/security/mfa/enroll',[AccountSecurityController::class,'enroll'])->middleware('throttle:3,10,mfa-enroll');
+        Route::post('/security/mfa/challenge',[AccountSecurityController::class,'challenge'])->middleware('throttle:5,5,mfa-challenge');
+        Route::middleware(\App\Http\Middleware\EnsureAccountVerified::class)->group(function(){
         Route::put('/password',[PasswordController::class,'change'])->middleware('throttle:5,1,password-change');
         Route::post('/staff/onboarding',[StaffOnboardingController::class,'store'])->middleware('role:csr,doctor,admin');
         Route::middleware('role:patient')->group(function(){
@@ -121,6 +128,7 @@ Route::middleware(['auth:sanctum','browser.session','throttle:90,1,authenticated
             Route::post('/staff',[StaffController::class,'store'])->middleware('throttle:10,1,staff-invite');
             Route::post('/staff/{id}/invitation',[StaffController::class,'reissue'])->whereNumber('id')->middleware('throttle:10,1,staff-invite');
             Route::patch('/staff/{id}/status',[StaffController::class,'status'])->whereNumber('id');
+        });
         });
     });
 });

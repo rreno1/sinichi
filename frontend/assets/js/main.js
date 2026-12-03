@@ -1,3 +1,4 @@
+import {renderAccountSecurity} from './pages/account-security.js';
 import {api} from './shared/api.js';
 import {renderAuth,renderReset,renderAccount} from './pages/auth.js';
 import {renderPatient} from './pages/patient.js';
@@ -17,6 +18,10 @@ async function show(user){
     logout.hidden=!user;
     account.hidden=!user;
     if(!user){renderAuth(root,run,show,notice);return;}
+    if(!user.email_verified||user.mfa_required){
+        const security=await api('/security/status');
+        if(!security.user.email_verified||(security.user.mfa_required&&!security.mfa_satisfied)){account.hidden=true;renderAccountSecurity(root,security,run,show,notice);return;}
+    }
     if(user.role==='patient')await renderPatient(root,run,notice);
     else if(!user.onboarding_complete)renderStaffOnboarding(root,user,run,show);
     else if(user.role==='admin')await renderAdmin(root,run,notice);

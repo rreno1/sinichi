@@ -18,8 +18,9 @@ class AuthController extends Controller {
     }
     private function signedIn(Request $request,User $user,int $status=200) {
         Auth::guard('web')->login($user);
-        $request->session()->regenerate();
-        \App\Services\SecuritySession::bind($request,$user->fresh());
+        $request->session()->regenerate(true);
+        $request->session()->forget(['mfa_user','mfa_pending_secret','mfa_pending_until','mfa_pending_user']);
+        \App\Services\SecuritySession::bind($request,$user);
         \App\Services\SecuritySession::record($user->id,'sign_in');
         return response()->json(['user'=>$user->fresh()->accountSummary()],$status);
     }

@@ -1,0 +1,30 @@
+<?php
+use App\Models\User;
+use Illuminate\Support\Facades\{DB,Notification};
+use OTPHP\TOTP;
+it('blocks unverified accounts and consumes account-bound email verification codes once',function(){
+    $u=User::factory()->unverified()->create();$token=bin2hex(random_bytes(32));
+    $this->actingAs($u)->getJson('/api/profile')->assertForbidden()->assertHeader('Cache-Control','no-store, private');
+    DB::table('email_verification_challenges')->insert(['user_id'=>$u->id,'token_hash'=>hash('sha256',$token),'expires_at'=>now()->addMinutes(15),'created_at'=>now(),'updated_at'=>now()]);
+    $this->postJson('/api/security/email/verify',['code'=>$token])->assertOk()->assertJsonPath('user.email_verified',true);
+    $this->postJson('/api/security/email/verify',['code'=>$token])->assertUnprocessable();
+});
+it('rejects revoked browser sessions and protects error responses',function(){
+    $u=User::factory()->create();$this->withHeader('Referer','http://localhost:5173/')->actingAs($u)
+        ->withSession(['security_user'=>$u->id,'security_epoch'=>0,'security_started'=>now()->timestamp])->getJson('/api/me')->assertUnauthorized()->assertHeader('X-Content-Type-Options','nosniff');
+});
+it('requires staff authenticator enrollment and rejects replayed codes',function(){
+    $u=User::factory()->admin()->onboarded()->create();
+    $this->withHeader('Referer','http://localhost:5173/')->actingAs($u)
+        ->withSession(['security_user'=>$u->id,'security_epoch'=>$u->security_epoch,'security_started'=>now()->timestamp]);
+    $this->getJson('/api/admin/staff')->assertForbidden();
+    $r=$this->postJson('/api/security/mfa/enroll',['password'=>'password'])->assertOk();
+    $otp=TOTP::createFromSecret($r->json('secret'));$code=$otp->at(now()->timestamp);
+    $this->postJson('/api/security/mfa/challenge',['code'=>$code])->assertOk()->assertJsonPath('mfa_satisfied',true);
+    $this->postJson('/api/security/mfa/challenge',['code'=>$code])->assertUnprocessable();
+    expect($u->fresh()->mfa_enabled_at)->not->toBeNull();
+});
+it('rejects oversized bcrypt passwords rather than silently truncating them',function(){
+    $pw=str_repeat('a',73);
+    $this->withHeader('Referer','http://localhost:5173/')->postJson('/api/register',['name'=>'Synthetic','email'=>'oversize@sinichi.test','password'=>$pw,'password_confirmation'=>$pw])->assertUnprocessable();
+});

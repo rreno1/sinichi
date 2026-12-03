@@ -33,7 +33,7 @@ it('activates an invitation once and requires onboarding afterward',function(){
     auth()->forgetGuards();
     $data=['email'=>'invite@sinichi.test','code'=>$result->json('activation_code'),'password'=>'Synthetic-Password-123','password_confirmation'=>'Synthetic-Password-123'];
     $this->postJson('/api/activate',$data)->assertOk()->assertJsonPath('user.onboarding_complete',false)->assertJsonPath('user.role','csr');
-    $this->getJson('/api/csr/queue')->assertUnprocessable();
+    $this->getJson('/api/csr/queue')->assertForbidden();
     $this->postJson('/api/logout')->assertNoContent();
     auth()->forgetGuards();
     $this->postJson('/api/activate',$data)->assertUnprocessable();
