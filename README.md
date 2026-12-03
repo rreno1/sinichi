@@ -60,3 +60,6 @@ Visa and Mastercard only. After a doctor accepts, open billing and simulate auth
 
 ## Workspace refinement
 Responsive patient and staff workspace, synthetic-use warning, stable history rendering, and a minimal patient-scoped care-status polling endpoint. Active requests poll every four seconds, idle patients every twelve seconds; offline doctors use read-only status checks every fifteen seconds, online doctors retain five-second heartbeats. No external UI libraries or trackers added. Legacy unrouted billing/dependent controllers removed; historical data schema retained.
+
+## Standalone PHP frontend migration
+See [frontend/README.md](frontend/README.md) for the new PESO-style Herd setup. The former Vite SPA remains temporarily available during parity verification. Do not deploy either interface publicly.

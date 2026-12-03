@@ -103,6 +103,20 @@ jobs:
           if [ -f package-lock.json ]; then npm ci --include=optional; else npm install --include=optional; fi
       - run: npm test
       - run: npm run build
+      - name: Compile PHP frontend Tailwind and lint pages
+        run: |
+          npm run css:build
+          find . -path './node_modules' -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l
+          for page in auth/login.php patients/dashboard.php doctors/dashboard.php csr/dashboard.php admin/dashboard.php; do
+            php "$page" > /tmp/sinichi-page.html
+            node --input-type=module -e 'import fs from "node:fs";const s=fs.readFileSync("/tmp/sinichi-page.html","utf8");const m=s.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/);if(!m)process.exit(1);fs.writeFileSync("/tmp/sinichi-page.js",m[1]);'
+            node --check /tmp/sinichi-page.js
+          done
+          node -e 'const s=require("node:fs").readFileSync("assets/css/output.css").toString("base64");for(let i=0;i<s.length;i+=3000)console.log("SINICHI_CSS_CHUNK_"+String(i/3000).padStart(4,"0")+":"+s.slice(i,i+3000));'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: php-frontend-css
+          path: frontend/assets/css/output.css
       - name: Browser smoke check (guest desktop and mobile)
         run: |
           node -e 'require("node:http").createServer((req,res)=>{res.writeHead(401,{"Content-Type":"application/json"});res.end(JSON.stringify({message:"Unauthenticated."}));}).listen(8000,"localhost")' &
