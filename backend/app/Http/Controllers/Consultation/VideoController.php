@@ -82,7 +82,9 @@ class VideoController extends Controller{
             $dispatch->sweep();$e=$this->encounter($r,$id);
             abort_unless($r->user()->role==='doctor'&&$e->status==='consulting',403);
             abort_unless($e->videoRoom()->where('state','ended')->whereNotNull('connected_at')->exists()&&$e->clinicalNote()->where('status','attested')->exists(),409,'End the call and attest the clinical record before completing.');
-            $e->forceFill(['status'=>'completed'])->save();$audit->record($r->user()->id,$e->user_id,$id,'prototype_completed');
+            $e->forceFill(['status'=>'completed'])->save();
+            app(\App\Services\FinancialService::class)->onCompletion($e,$r->user()->id);
+            $audit->record($r->user()->id,$e->user_id,$id,'prototype_completed');
             // No financial settlement or evidence of billable care is established by client-reported media state.
             return response()->json(['status'=>'completed','payment_collected'=>false]);
         });

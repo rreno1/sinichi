@@ -24,12 +24,20 @@ class BillingController extends Controller {
                 'rules'=>BillingRule::select('clinic_code','clinic_name')->distinct()->orderBy('clinic_name')->limit(100)->get()]);
         });
     }
+    public function finalize(Request $r,int $id,\App\Services\DispatchService $dispatch,\App\Services\FinancialService $finance){
+        $d=$r->validate(['version'=>'required|integer|min:1','reconciled'=>'accepted','password'=>'required|string|max:255|current_password:web']);
+        return $dispatch->transaction(function()use($r,$id,$d,$finance){
+            $e=Encounter::whereKey($id)->where('csr_id',$r->user()->id)->where('service','telehealth')->whereNotNull('coverage_id')->lockForUpdate()->firstOrFail();
+            return response()->json(['invoice'=>$finance->finalizeCovered($e,$r->user()->id,(int)$d['version'])->summary()]);
+        });
+    }
     public function store(Request $r,int $id,BillingService $billing){
         $d=$r->validate(['version'=>'required|integer|min:0','eligibility'=>['required',Rule::in(['confirmed','unconfirmed','not_covered'])],
             'eligibility_reference'=>'required|string|max:150','clinic_code'=>'required_if:eligibility,confirmed|nullable|string|max:80',
             'prior_copay_centavos'=>'required_if:eligibility,confirmed|nullable|integer|min:0|max:100000000','confirmed'=>'accepted']);
-        return DB::transaction(function()use($r,$id,$d,$billing){
+        return app(\App\Services\DispatchService::class)->transaction(function()use($r,$id,$d,$billing){
             $e=Encounter::whereKey($id)->where('csr_id',$r->user()->id)->where('service','telehealth')->whereNotNull('coverage_id')->whereIn('status',$this->allowed())->lockForUpdate()->firstOrFail();
+            abort_if($e->invoice()->exists(),409,'Finalized invoice is immutable.');
             $draft=$e->billingDraft()->first();
             abort_unless((int)($draft?->version??0)===(int)$d['version'],409,'Billing draft changed. Reload the case.');
             $date=$e->created_at->copy()->setTimezone('Asia/Manila')->toDateString();
@@ -44,6 +52,6 @@ class BillingController extends Controller {
             $e->forceFill(['billing_status'=>'draft'])->save();
             $billing->audit($e,$r->user()->id,'draft_saved',$draft->version,$draft->only(['billing_rule_id','eligibility','benefit_date','prior_copay_centavos','estimated_charge_centavos']));
             return response()->json(['draft'=>$draft]);
-        },3);
+        });
     }
 }

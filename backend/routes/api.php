@@ -18,6 +18,9 @@ use App\Http\Controllers\Consultation\VideoController;
 use App\Http\Controllers\Doctor\ClinicalDocumentController as DoctorDocuments;
 use App\Http\Controllers\Patient\ClinicalDocumentController as PatientDocuments;
 
+use App\Http\Controllers\Patient\PaymentController;
+use App\Http\Controllers\Doctor\EarningsController;
+use App\Http\Controllers\Admin\FinanceController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:5,1')->group(function(){
@@ -44,6 +47,7 @@ Route::middleware(['auth:sanctum','throttle:60,1'])->group(function(){
                 Route::get('/health-profile',[HealthProfileController::class,'show'])->middleware('identity.prototype');
                 Route::put('/health-profile',[HealthProfileController::class,'store'])->middleware('identity.prototype');
                 Route::middleware(['identity.prototype','identity.verified'])->group(function(){
+                    Route::post('/encounters/{id}/demo-payment',[PaymentController::class,'store'])->whereNumber('id')->middleware('throttle:5,1,demo-payment');
                     Route::post('/encounters/{id}/consent',[PatientClinicalController::class,'consent'])->whereNumber('id');
                     Route::get('/encounters/{id}/documents',[PatientDocuments::class,'index'])->whereNumber('id');
                     Route::get('/encounters/{id}/clinical',[PatientClinicalController::class,'show'])->whereNumber('id');
@@ -68,10 +72,12 @@ Route::middleware(['auth:sanctum','throttle:60,1'])->group(function(){
                 Route::post('/billing/{id}/claim',[CsrBillingController::class,'claim'])->whereNumber('id');
                 Route::get('/billing/{id}',[CsrBillingController::class,'show'])->whereNumber('id');
                 Route::put('/billing/{id}',[CsrBillingController::class,'store'])->whereNumber('id');
+                Route::post('/billing/{id}/finalize',[CsrBillingController::class,'finalize'])->whereNumber('id')->middleware('throttle:5,1,demo-finalize');
             });
         });
         Route::prefix('doctor')->middleware(['role:doctor','onboarded'])->group(function(){
             Route::middleware('identity.prototype')->group(function(){
+                Route::get('/earnings',[EarningsController::class,'index']);
                 Route::get('/completed-encounters',[DoctorDocuments::class,'history']);
                 Route::get('/encounters/{id}/documents',[DoctorDocuments::class,'index'])->whereNumber('id');
                 Route::post('/encounters/{id}/documents',[DoctorDocuments::class,'store'])->whereNumber('id')->middleware('throttle:10,1,clinical-document');
@@ -98,6 +104,11 @@ Route::middleware(['auth:sanctum','throttle:60,1'])->group(function(){
                     Route::get('/{id}/image/{kind}',[IdentityReviewController::class,'image'])->whereNumber('id')->whereIn('kind',['card','selfie']);
                     Route::post('/{id}/decision',[IdentityReviewController::class,'decide'])->whereNumber('id')->middleware('throttle:10,1,identity-decision');
                 });
+            });
+            Route::middleware('identity.prototype')->group(function(){
+                Route::get('/finance',[FinanceController::class,'index']);
+                Route::post('/finance/encounters/{id}/refund',[FinanceController::class,'refund'])->whereNumber('id')->middleware('throttle:5,1,demo-refund');
+                Route::post('/finance/earnings/{id}/payout',[FinanceController::class,'payout'])->whereNumber('id')->middleware('throttle:5,1,demo-payout');
             });
             Route::get('/self-pay-rates',[SelfPayRateController::class,'index'])->middleware('identity.prototype');
             Route::post('/self-pay-rates',[SelfPayRateController::class,'store'])->middleware(['identity.prototype','throttle:5,1,self-pay-rate']);
