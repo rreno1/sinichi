@@ -23,7 +23,7 @@ export async function renderClinicalEditor(panel,id){
     for(const field of fields)form.elements[field].value=data.note?.[field]||'';
     const valid=()=>!stopped&&panel.isConnected&&form.isConnected&&panel.dataset.encounter===String(id);
     function stop(){stopped=true;clearTimeout(timer);observer.disconnect();}
-    const observer=new MutationObserver(()=>{if(!valid())stop();});observer.observe(panel.parentNode,{childList:true,subtree:true});
+    const observer=new MutationObserver(()=>{if(!valid())stop();});observer.observe(document.getElementById('content')||panel.parentNode,{childList:true,subtree:true});
     function lock(){locked=true;panel.dataset.attested='true';for(const node of form.elements)node.disabled=true;attest.hidden=true;status.textContent='Attested record — locked.';}
     if(locked)lock();
     attest.hidden=locked||data.encounter.status!=='consulting'||!data.encounter.consented_at;

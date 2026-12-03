@@ -17,3 +17,6 @@
 - Independent PHP workers contend for one doctor on isolated MySQL; require one success and one conflict, exactly one offer. CI runs a synthetic 1,000-history-row status profile and reports latency, query count and process peak memory (not production SLOs).
 - Browser smoke: Vite preview guest sign-in mount at desktop and mobile sizes, without a running backend. Full authenticated browser flow, accessibility audit, screenshots, real WebRTC/TURN testing and load testing remain required.
 - Regression cases: missing dispatch lock, production API disabled, suspension during call and authorization expiry; frontend revocation cleanup and bounded network waits.
+
+## Authenticated browser gate
+A separate CI step boots actual Laravel, MySQL and Vite preview with disposable demo data and two isolated Chrome sessions. It exercises staff MFA enrollment, patient self-pay, doctor assignment, consent, fake camera/microphone WebRTC, note attestation, simulated capture, patient summary and logout. Screenshots are synthetic dashboard views only, captured after authentication, never during MFA enrollment. This is not an external TURN test, real payment test or independent security certification.

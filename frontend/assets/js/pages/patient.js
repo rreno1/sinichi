@@ -119,5 +119,5 @@ export async function renderPatient(root,run,notice){
     root.querySelector('[data-refresh-requests]').addEventListener('click',()=>void run(refresh));
     request.addEventListener('submit',e=>{e.preventDefault();const values=formData(request);void run(async()=>{await api('/encounters','POST',{...values,service:'telehealth',coverage_id:values.coverage_id||null,self_pay_rate_id:values.coverage_id?null:rate?.id,accept_price:values.coverage_id?undefined:accept.checked});await refresh();notice('Matching request created. No payment collected.');});});
     coverage.addEventListener('submit',e=>{e.preventDefault();const values=formData(coverage);void run(async()=>{await api('/coverage','POST',{...values,payer:'philhealth'});await renderPatient(root,run,notice);});});
-    await refresh();await renderHealthProfile(root.querySelector('[data-health-profile]'),run,notice);setTimeout(loop,active?4000:12000);
+    await refresh();await renderHealthProfile(root.querySelector('[data-health-profile]'),run,notice,null,health);setTimeout(loop,active?4000:12000);
 }
