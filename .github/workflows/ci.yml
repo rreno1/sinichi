@@ -75,9 +75,11 @@ jobs:
       - run: npm run build
       - name: Browser smoke check (guest desktop and mobile)
         run: |
+          node -e 'require("node:http").createServer((req,res)=>{res.writeHead(401,{"Content-Type":"application/json"});res.end(JSON.stringify({message:"Unauthenticated."}));}).listen(8000,"localhost")' &
+          stub=$!
           npm run preview -- --host localhost > /tmp/sinichi-preview.log 2>&1 &
           server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
+          trap 'kill "$server" "$stub" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://localhost:4173/ >/dev/null && break; sleep 1; done
           for size in 1440,900 390,844; do
             google-chrome --headless --no-sandbox --disable-dev-shm-usage --window-size="$size" --virtual-time-budget=5000 --dump-dom http://localhost:4173/ > /tmp/sinichi-browser.html
@@ -85,7 +87,7 @@ jobs:
             grep -q 'data-session="guest"' /tmp/sinichi-browser.html
             # Verify the mounted form, not the inert template.
             grep -q 'id="content".*' /tmp/sinichi-browser.html
-            node -e 'const s=require("node:fs").readFileSync("/tmp/sinichi-browser.html","utf8").split("<template")[0]; if(!s.includes("data-form=\\"auth\\""))process.exit(1)'
+            node -e 'const s=require("node:fs").readFileSync("/tmp/sinichi-browser.html","utf8").split("<template")[0]; if(!/data-form="auth"/.test(s))process.exit(1)'
           done
       - run: npm audit --audit-level=high
       - uses: actions/upload-artifact@v4
