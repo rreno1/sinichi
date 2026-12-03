@@ -42,3 +42,6 @@ PHP GD is required. Capture demo card and selfie via the browser camera, submit 
 
 ## PhilHealth billing preview
 Admin creates a reviewed clinic-specific rule version using an official source and synthetic partner agreement reference; no live tariff is seeded. CSR claims a case, independently confirms encounter eligibility and prior annual co-payments, then receives a server-calculated draft. Patients can view a non-payable estimate. Rule review is due within 31 days. No live deductions, collection, finalization or PhilHealth claims are enabled. See docs/lean-mvp.md.
+
+## Optional PhilHealth and clinical notes
+Use an alternate government ID for identity-only onboarding; a patient can add PhilHealth later. Self-pay requires a configured fee and explicit acceptance. Clinical notes are a synthetic-only, encrypted, encounter-scoped draft workflow. Prototype attestation is not a legal digital signature and does not complete the encounter or authorize payment. See docs/lean-mvp.md.

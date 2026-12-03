@@ -30,6 +30,7 @@ class User extends Authenticatable
     public function verifiedPhilHealth():bool{
         return $this->identityApproved() && $this->coverages()->where('payer','philhealth')->where('verification_status','verified')->exists();
     }
+    public function healthProfile(){return $this->hasOne(PatientHealthProfile::class);}
     public function patientProfile() { return $this->hasOne(PatientProfile::class); }
     public function coverages() { return $this->hasMany(Coverage::class); }
     public function dependents() { return $this->hasMany(Dependent::class); }
