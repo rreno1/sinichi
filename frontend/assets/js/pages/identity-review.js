@@ -29,9 +29,11 @@ export function renderIdentityReview(root,run,notice){
         if(!deadline||Date.now()>=deadline){lock();return;}
         const result=await api('/admin/identity?page='+target);
         if(!deadline||!workspace.isConnected)return;
+        // Do not publish actionable rows until both lists have loaded.
+        const memberships=await api('/admin/identity/memberships?page='+target);
+        if(!deadline||!workspace.isConnected||Date.now()>=deadline)return;
         page=result.current_page;lastPage=result.last_page;
-        workspace.querySelector('[data-id-prev]').disabled=page<=1;workspace.querySelector('[data-id-next]').disabled=page>=lastPage;
-        workspace.querySelector('[data-id-page]').textContent=page+' / '+lastPage;
+        workspace.querySelector('[data-id-prev]').disabled=page<=1;
         list.replaceChildren();
         for(const row of result.data){
             const li=element('li','','flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 text-sm');
@@ -39,8 +41,6 @@ export function renderIdentityReview(root,run,notice){
             const button=element('button','Review','secondary');button.addEventListener('click',()=>void run(()=>open(row.id)));li.append(button);list.append(li);
         }
         if(!result.data.length)list.append(element('li','No pending identity requests.','text-sm text-slate-500'));
-        const memberships=await api('/admin/identity/memberships?page='+target);
-        if(!deadline||!workspace.isConnected)return;
         for(const member of memberships.data){
             const li=element('li','','flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 text-sm');
             li.append(element('span','PhilHealth review · '+member.user.name));

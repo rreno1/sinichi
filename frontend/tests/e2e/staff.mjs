@@ -77,9 +77,26 @@ try {
 
             if (role === 'admin') {
                 const unlock = page.locator('[data-confirm-review]');
+                const row = page.locator('[data-review-list] li').filter({ hasText: 'Synthetic Evidence Patient' });
+                const membershipUrl = /\/api\/admin\/identity\/memberships\?page=1$/;
+                let releaseMembership;
+                let observeMembership;
+                const holdMembership = new Promise(resolve => { releaseMembership = resolve; });
+                const membershipRequested = new Promise(resolve => { observeMembership = resolve; });
+                await page.route(membershipUrl, async route => {
+                    observeMembership();
+                    await holdMembership;
+                    await route.continue();
+                }, { times: 1 });
                 await unlock.locator('[name=password]').fill(password);
                 await unlock.getByRole('button').click();
-                const row = page.locator('[data-review-list] li').filter({ hasText: 'Synthetic Evidence Patient' });
+                try {
+                    await Promise.race([membershipRequested, page.waitForResponse(membershipUrl).then(() => {})]);
+                    assert.equal(await row.count(), 0, 'Review actions must not appear while queue loading is incomplete');
+                } finally {
+                    releaseMembership();
+                }
+                await page.locator('#workspace[aria-busy="false"]', { has: row }).waitFor();
                 const images = [];
                 page.on('response', response => {
                     const url = new URL(response.url());
