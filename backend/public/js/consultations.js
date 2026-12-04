@@ -31,7 +31,11 @@
                         video.dispatchEvent(new CustomEvent('consultation-state', {detail: 'ready'}));
                     } else if (video && ['completed', 'interrupted', 'cancelled', 'expired'].includes(result.status)) {
                         video.dispatchEvent(new CustomEvent('consultation-state', {detail: result.status}));
-                        location.reload();
+                        room.dataset.roomStatus = result.status;
+                        if (result.status !== 'completed' && document.querySelector('[data-live-save="notes"]')) {
+                            room.textContent = 'Consultation interrupted. Unsaved clinical text remains on this page; do not close it until the administrator advises how to proceed.';
+                            document.querySelectorAll('[data-live-save] button[type="submit"]').forEach(button => { button.disabled = true; });
+                        } else location.reload();
                     } else if (document.querySelector('textarea')) {
                         room.textContent = 'Status changed. Save any draft if possible, then refresh.';
                     } else location.reload();
