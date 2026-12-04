@@ -58,11 +58,12 @@ async function fit(page) {
     await doctor.getByText('Clinical draft saved.',{exact:true}).waitFor();
     await doctor.getByRole('tab',{name:'Documents'}).click();
     await doctor.getByText('Consultation summary draft',{exact:true}).click();
-    await doctor.getByLabel('Presenting concern').fill('Fictional concern');
-    await doctor.getByLabel('Relevant findings',{exact:true}).fill('Fictional findings');
+    const summary=doctor.locator('form:has(#summary-password)');
+    await summary.getByLabel('Presenting concern').fill('Fictional concern');
+    await summary.getByLabel('Relevant findings',{exact:true}).fill('Fictional findings');
     await doctor.locator('#summary-assessment').fill('Fictional assessment');
-    await doctor.getByLabel('Treatment plan').fill('Fictional plan');
-    await doctor.getByLabel('Follow-up and warning signs').fill('Fictional instructions');
+    await summary.getByLabel('Treatment plan').fill('Fictional plan');
+    await summary.getByLabel('Follow-up and warning signs').fill('Fictional instructions');
     await doctor.locator('#summary-password').fill('Fictional test phrase 123');
     await doctor.locator('form:has(#summary-password) input[name="reviewed"]').check();
     await doctor.locator('form:has(#summary-password) button[type="submit"]').click();

@@ -249,6 +249,8 @@
                 if (kind === 'ready') {
                     forms.forEach(item => { item.hidden = true; });
                     document.querySelector('[data-tab-target="clinical-completion"]')?.click();
+                    const readyMessage = document.querySelector('[data-ready-message]');
+                    if (readyMessage) readyMessage.hidden = false;
                     const room = document.querySelector('[data-room-status]');
                     room.dataset.roomStatus = 'ready';
                     room.textContent = 'Status: ready. Waiting for patient confirmation.';

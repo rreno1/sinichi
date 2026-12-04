@@ -1,7 +1,7 @@
 (() => {
     'use strict';
     // Progressive enhancements. The original forms remain usable without JavaScript.
-    document.querySelectorAll('input[type="password"][autocomplete="current-password"], input[type="password"][autocomplete="new-password"]').forEach(input => {
+    document.querySelectorAll('.auth-card input[type="password"][autocomplete="current-password"], .auth-card input[type="password"][autocomplete="new-password"]').forEach(input => {
         const wrap = document.createElement('div');
         wrap.className = 'password-field';
         input.before(wrap);

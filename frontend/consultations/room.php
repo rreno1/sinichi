@@ -84,6 +84,7 @@ ob_start();
         <?php endforeach; ?>
     </section>
     <section class="care panel" id="clinical-completion" data-tab-panel><h2>Completion</h2>
+        <p data-ready-message hidden>Ready for completion. Waiting for the patient to confirm.</p>
         <p>Explain your findings and recommendations, ask if the patient has further questions, then ask them to confirm End Consultation.</p>
         <form data-live-save="ready" method="post" action="<?= e(route('consultations.ready', $row->id)) ?>"><?= csrf_field() ?>
             <label><input type="checkbox" name="reviewed" value="1" required> I reviewed the saved notes and drafts.</label>
