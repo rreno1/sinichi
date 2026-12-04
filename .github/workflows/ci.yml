@@ -8,6 +8,12 @@ permissions:
   contents: read
 jobs:
   backend:
+    name: Backend / ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each suite owns its MySQL service and authentication rate-limit state.
+        suite: [feature, staff, patient-onboarding, consultation]
     runs-on: ubuntu-latest
     services:
       mysql:
@@ -44,22 +50,30 @@ jobs:
       - run: |
           composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
-      - run: find app database/migrations routes -name '*.php' -print0 | xargs -0 -n1 php -l
-      - run: php artisan route:list --path=api
-      - run: php artisan test
+      - if: matrix.suite == 'feature'
+        run: find app database/migrations routes -name '*.php' -print0 | xargs -0 -n1 php -l
+      - if: matrix.suite == 'feature'
+        run: php artisan route:list --path=api
+      - if: matrix.suite == 'feature'
+        run: php artisan test
       - name: Independent MySQL dispatch race and synthetic profile
+        if: matrix.suite == 'feature'
         env:
           APP_ENV: testing
           BCRYPT_ROUNDS: 4
         run: |
           php artisan migrate:fresh --force
           timeout 90s php tests/concurrency/dispatch.php
-      - run: composer audit
+      - if: matrix.suite == 'feature'
+        run: composer audit
       - uses: actions/setup-node@v4
+        if: matrix.suite != 'feature'
         with:
           node-version: '24'
-      - name: Authenticated two-browser consultation
+      - name: Authenticated PHP browser suite
+        if: matrix.suite != 'feature'
         env:
+          E2E_SUITE: ${{ matrix.suite }}
           APP_ENV: local
           BCRYPT_ROUNDS: 4
           DEMO_PASSWORD: ci-synthetic-demo-only-2026
@@ -72,7 +86,7 @@ jobs:
         run: |
           php artisan migrate:fresh --force
           php artisan db:seed --force
-          php tests/Browser/seed-patient.php
+          if [ "$E2E_SUITE" != consultation ]; then php tests/Browser/seed-patient.php; fi
           php artisan serve --host=localhost --port=8000 > /tmp/sinichi-api.log 2>&1 &
           backend=$!
           php artisan schedule:work > /tmp/sinichi-scheduler.log 2>&1 &
@@ -86,16 +100,19 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://localhost:4173/ >/dev/null && curl -fsS http://localhost:8000/up >/dev/null && break; sleep 1; done
           curl -fsS http://localhost:4173/ >/dev/null
           curl -fsS http://localhost:8000/up >/dev/null
-          timeout 75s node tests/e2e/staff.mjs
-          timeout 75s node tests/e2e/patient-onboarding.mjs
-          timeout 240s node tests/e2e/consultation.mjs
+          case "$E2E_SUITE" in
+            staff|patient-onboarding) timeout 75s node "tests/e2e/$E2E_SUITE.mjs" ;;
+            consultation) timeout 240s node tests/e2e/consultation.mjs ;;
+            *) exit 1 ;;
+          esac
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.suite == 'consultation'
         with:
           name: synthetic-dashboard-screenshots
           path: /tmp/sinichi-browser/*.png
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
+        if: matrix.suite == 'feature'
         with:
           name: composer-lock
           path: backend/composer.lock
