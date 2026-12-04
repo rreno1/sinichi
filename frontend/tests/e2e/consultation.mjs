@@ -113,12 +113,46 @@ try{
     const billed=await api(patient,'/encounters/'+id+'/billing');
     assert.equal(billed.invoice.status,'demo_paid');
     assert.equal(billed.invoice.amount_centavos,30000);
+    await doctor.locator('[data-history-refresh]').click();
+    await doctor.getByRole('button',{name:'Review consultation #'+id,exact:true}).click();
+    const archived=doctor.locator('[data-history-detail]');
+    await archived.getByRole('heading',{name:'Original attested record'}).waitFor();
+    await archived.getByText('patient_summary: Synthetic patient_summary',{exact:true}).waitFor();
+
+    const referral=archived.locator('[data-document-form]');
+    await referral.locator('[name=kind]').selectOption('referral');
+    await referral.locator('[name=destination]').fill('Synthetic fixture facility');
+    await referral.locator('[name=reason]').fill('Synthetic document test only.');
+    await referral.locator('[name=instructions]').fill('No actual medical instructions.');
+    await referral.locator('[name=urgency]').selectOption('routine');
+    await referral.locator('[name=password]').fill(password);
+    await referral.locator('[name=confirmed]').check();
+    const documentSaved=doctor.waitForResponse(response =>
+        new URL(response.url()).pathname==='/api/doctor/encounters/'+id+'/documents'
+        && response.request().method()==='POST'
+    );
+    await referral.getByRole('button',{name:'Attest document preview'}).click();
+    assert.equal((await documentSaved).status(),201);
+    await archived.locator('[data-document-list]').getByText('SYNTHETIC — NOT VALID FOR MEDICAL USE',{exact:true}).waitFor();
+
+    const amend=archived.locator('[data-amendment-form]');
+    await amend.locator('[name=field]').selectOption('patient_summary');
+    await amend.locator('[name=correction]').fill('Synthetic appended summary correction.');
+    await amend.locator('[name=reason]').fill('Synthetic record history test.');
+    await amend.locator('[name=password]').fill(password);
+    await amend.locator('[name=confirmed]').check();
+    await amend.getByRole('button',{name:'Append amendment'}).click();
+    await archived.locator('[data-amendment-list]').getByText('Correction: Synthetic appended summary correction.',{exact:true}).waitFor();
+    assert.equal(await archived.getByText('patient_summary: Synthetic patient_summary',{exact:true}).count(),1);
     await patient.getByRole('button',{name:'Consultation consent / summary'}).click();
     await patient.getByText('Synthetic patient_summary',{exact:true}).waitFor();
+    const patientSummary=patient.locator('[data-clinical-summary]');
+    await patientSummary.getByText('SYNTHETIC — NOT VALID FOR MEDICAL USE',{exact:true}).waitFor();
+    await patientSummary.getByText(/Synthetic appended summary correction/).waitFor();
     await patient.locator('#logout').click();
     await patient.locator('#content [data-submit]').waitFor();
     assert.equal(await patient.locator('#content').getByText('Synthetic patient_summary',{exact:true}).count(),0);
     await doctor.locator('#logout').click();
     await doctor.locator('#content [data-submit]').waitFor();
-    console.log('Authenticated two-browser consultation passed: MFA, matching, authorization, consent, fake WebRTC media, clinical attestation, simulated capture, summary, sign out.');
+    console.log('Authenticated two-browser consultation passed: MFA, matching, authorization, consent, fake WebRTC media, clinical attestation, simulated capture, synthetic referral and append-only summary correction, sign out.');
 }finally{await browser.close();}
