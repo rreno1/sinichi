@@ -50,8 +50,23 @@ async function mail(recipient, pattern) {
    await page.getByLabel('Password',{exact:true}).fill(pw);
    await page.getByRole('button',{name:'Sign in',exact:true}).click();
    await page.waitForURL('**/onboarding');
+   const stylesheet = /\/css\/account\.css(?:\?|$)/;
+   await page.route(stylesheet, async route => {
+     await new Promise(resolve => setTimeout(resolve, 450));
+     await route.continue();
+   });
    await page.reload();
    assert.equal(await page.locator('h1').textContent(),'About you');
+   await page.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length > 0);
+   const timing = await page.evaluate(() => ({
+     cssEnd: performance.getEntriesByType('resource').find(x => new URL(x.name).pathname.endsWith('/css/account.css'))?.responseEnd,
+     firstPaint: performance.getEntriesByName('first-contentful-paint')[0].startTime,
+   }));
+   assert.ok(timing.cssEnd >= 400, 'Slow CSS was not applied in the test');
+   assert.ok(timing.firstPaint + 8 >= timing.cssEnd, 'Content painted before its stylesheet finished');
+   assert.equal(await page.locator('[aria-current="step"]').innerText(), '1\nAbout you');
+   assert.equal(await page.locator('[data-account-menu]').evaluate(x => x.open), false);
+   await page.unroute(stylesheet);
    await page.getByLabel('Date of birth').fill('1990-05-11');
    await page.getByRole('button',{name:'Save draft'}).click();
    await page.waitForURL('**/onboarding/1');
@@ -70,10 +85,29 @@ async function mail(recipient, pattern) {
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
      assert.equal(await page.getByRole('button',{name:'See a Doctor Now'}).isDisabled(), true);
      assert.equal(await page.getByRole('button',{name:'Schedule a Doctor'}).isDisabled(), true);
+     const aligned = await page.evaluate(() => {
+       const nav = document.querySelector('.navbar').getBoundingClientRect();
+       const content = document.querySelector('main').getBoundingClientRect();
+       return Math.abs(nav.left - content.left) < 1 && Math.abs(nav.width - content.width) < 1;
+     });
+     assert.equal(aligned, true, 'The navbar and content should align');
    }
-   await page.getByRole('link',{name:'Your medical profile'}).click();
+   await page.setViewportSize({width:390,height:780});
+   const menu = page.getByLabel('Profile menu');
+   await menu.focus();
+   await page.keyboard.press('Enter');
+   await page.getByRole('link',{name:'Medical profile',exact:true}).waitFor();
+   await page.keyboard.press('Escape');
+   assert.equal(await page.locator('[data-account-menu]').evaluate(x => x.open), false);
+   assert.equal(await menu.evaluate(x => x === document.activeElement), true);
+   await menu.click();
+   await page.locator('#history-title').tap();
+   assert.equal(await page.locator('[data-account-menu]').evaluate(x => x.open), false);
+   await menu.click();
+   await page.getByRole('link',{name:'Medical profile',exact:true}).click();
    await page.waitForURL('**/profile');
    assert.equal(await page.getByText('Not sure',{exact:true}).count(),1);
+   await menu.click();
    await page.getByRole('button',{name:'Sign out'}).click();
    await page.waitForURL('**/login');
    await page.getByRole('link',{name:'Forgot password?'}).click();
@@ -89,6 +123,6 @@ async function mail(recipient, pattern) {
    await page.getByLabel('Password',{exact:true}).fill(next);
    await page.getByRole('button',{name:'Sign in',exact:true}).click();
    await page.waitForURL('**/dashboard');
-   console.log('Chromium verified: 4 widths and light/dark; real local SMTP registration and recovery; profile draft, review, dashboard, logout and new-password login.');
+   console.log('Chromium verified: 4 widths and light/dark; real local SMTP registration and recovery; profile draft, review, dashboard, slow-CSS paint order, keyboard menu, logout and new-password login.');
  } finally { await browser.close(); }
 })().catch(e=>{console.error(e); process.exitCode=1});

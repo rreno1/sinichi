@@ -4,25 +4,22 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#E6FFF7">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#04140F">
     <title>@yield('title') · Sinichi</title>
-    <link rel="stylesheet" href="{{ asset('css/account.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/account.css') }}?v={{ filemtime(public_path('css/account.css')) }}">
+    @auth
+        <script defer src="{{ asset('js/navigation.js') }}?v={{ filemtime(public_path('js/navigation.js')) }}"></script>
+    @endauth
 </head>
 <body>
     <a class="skip" href="#main">Skip to content</a>
-    <header class="site-header">
-        <a class="brand" href="{{ url('/') }}">Sinichi</a>
-        @auth
-            <form method="post" action="{{ route('logout') }}">
-                @csrf
-                <button class="quiet" type="submit">Sign out</button>
-            </form>
-        @endauth
-    </header>
+    @include('sinichi::shared.navigation')
     @if (config('pilot.synthetic_only'))
-        <aside class="pilot-notice" aria-label="Test preview notice">Test preview. Use fictional information only.</aside>
+        <aside class="frame pilot-notice" aria-label="Test preview notice">Test preview. Use fictional information only.</aside>
     @endif
-    <main class="@yield('shell', 'shell')" id="main">
-        <section class="card" aria-labelledby="page-title">
+    <main class="frame @yield('shell', 'shell--auth')" id="main" tabindex="-1">
+        <section class="@yield('surface', 'card auth-card')" aria-labelledby="page-title">
             @yield('intro')
             @if (session('status'))
                 <p class="status" role="status">{{ session('status') }}</p>
