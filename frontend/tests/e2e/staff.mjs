@@ -41,6 +41,40 @@ try {
             assert.equal(await page.locator('#error').isVisible(), false);
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
             console.log('Authenticated PHP workspace mounted:', role);
+            if (role === 'csr') {
+                const review = page.locator('[data-queue]').getByRole('button', { name: 'Review billing' });
+                await review.click();
+                const detail = page.locator('[data-detail]');
+                const form = detail.locator('[data-billing-form]');
+                await form.waitFor();
+                assert.match(await detail.locator('[data-billing-patient]').textContent(), /^Synthetic Billing Patient/);
+                await form.locator('[name=eligibility]').selectOption('confirmed');
+                assert.equal(await form.locator('[name=clinic_code]').inputValue(), '');
+                await form.locator('[name=clinic_code]').selectOption('BROWSER-SELECTED-CLINIC');
+                await form.locator('[name=prior]').fill('850.00');
+                await form.locator('[name=eligibility_reference]').fill('SYNTHETIC-CI-ONLY');
+                await form.locator('[name=confirmed]').check();
+                const saved = page.waitForResponse(response =>
+                    /\/api\/csr\/billing\/\d+$/.test(new URL(response.url()).pathname)
+                    && response.request().method() === 'PUT'
+                );
+                await form.getByRole('button', { name: 'Calculate and save draft' }).click();
+                const result = await saved;
+                assert.equal(result.status(), 200);
+                const { draft } = await result.json();
+                assert.equal(draft.estimated_charge_centavos, 5000);
+                assert.equal('eligibility_reference' in draft, false);
+                const estimate = detail.locator('[data-estimate]');
+                await estimate.getByText(/50\.00.*Not payable/).waitFor();
+                await page.locator('#workspace[aria-busy="false"]').waitFor();
+                await detail.getByRole('button', { name: 'Close case' }).click();
+                await review.click();
+                await form.waitFor();
+                assert.equal(await form.locator('[name=clinic_code]').inputValue(), 'BROWSER-SELECTED-CLINIC');
+                assert.equal(await form.locator('[name=prior]').inputValue(), '850.00');
+                console.log('CSR saved a non-payable synthetic estimate and reopened the same clinic and prior amount.');
+            }
+
             if (role === 'admin') {
                 const unlock = page.locator('[data-confirm-review]');
                 await unlock.locator('[name=password]').fill(password);

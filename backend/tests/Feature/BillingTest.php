@@ -23,6 +23,11 @@ it('enforces assignment ownership and computes an auditable draft on the server'
     $data=['version'=>0,'eligibility'=>'confirmed','clinic_code'=>$rule->clinic_code,'prior_copay_centavos'=>85000,'eligibility_reference'=>'DEMO','confirmed'=>true,'estimated_charge_centavos'=>999999];
     $this->putJson('/api/csr/billing/'.$e->id,$data)->assertOk()->assertJsonPath('draft.estimated_charge_centavos',5000)->assertJsonMissingPath('draft.eligibility_reference');
     $this->putJson('/api/csr/billing/'.$e->id,$data)->assertConflict();
+    $this->getJson('/api/csr/billing/'.$e->id)->assertOk()
+        ->assertJsonPath('draft_clinic.clinic_code',$rule->clinic_code)
+        ->assertJsonPath('draft_clinic.clinic_name',$rule->clinic_name)
+        ->assertJsonMissingPath('draft_clinic.partner_reference')
+        ->assertJsonMissingPath('draft.eligibility_reference');
     $this->actingAs($e->user)->getJson('/api/encounters/'.$e->id.'/billing')->assertOk()->assertJsonPath('is_payable',false)->assertJsonPath('draft.estimated_charge_centavos',5000);
     $this->actingAs(User::factory()->onboarded()->create())->getJson('/api/encounters/'.$e->id.'/billing')->assertNotFound();
 });

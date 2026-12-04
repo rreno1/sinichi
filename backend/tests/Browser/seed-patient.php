@@ -63,3 +63,33 @@ $verification->evidence()->create([
     'card' => fixtureJpeg('SYNTHETIC CARD FIXTURE', 180, 50),
     'selfie' => fixtureJpeg('SYNTHETIC SELFIE FIXTURE', 30, 160),
 ]);
+
+// Two synthetic clinic choices catch a UI that silently defaults to the first.
+$billingPatient = App\Models\User::factory()->patient()->onboarded()->create([
+    'name' => 'Synthetic Billing Patient',
+    'email' => 'browser-billing@sinichi.test',
+    'password' => $password,
+]);
+$coverage = App\Models\Coverage::factory()->create([
+    'user_id' => $billingPatient->id,
+    'verification_status' => 'verified',
+]);
+App\Models\IdentityVerification::factory()->approved()->create([
+    'user_id' => $billingPatient->id,
+    'coverage_id' => $coverage->id,
+]);
+$admin = App\Models\User::where('email', 'admin@sinichi.test')->firstOrFail();
+App\Models\BillingRule::factory()->create([
+    'clinic_code' => 'BROWSER-OTHER-CLINIC',
+    'clinic_name' => 'A Synthetic Clinic',
+    'created_by' => $admin->id,
+]);
+App\Models\BillingRule::factory()->create([
+    'clinic_code' => 'BROWSER-SELECTED-CLINIC',
+    'clinic_name' => 'Z Synthetic Clinic',
+    'created_by' => $admin->id,
+]);
+App\Models\Encounter::factory()->create([
+    'user_id' => $billingPatient->id,
+    'coverage_id' => $coverage->id,
+]);

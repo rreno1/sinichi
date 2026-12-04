@@ -27,7 +27,16 @@ export async function renderStaff(root,run){
         detail.querySelector('[data-billing-patient]').textContent=data.patient.name+' · Membership: '+(data.patient.member_number||'Unavailable');
         const form=detail.querySelector('form'),output=detail.querySelector('[data-estimate]'),draft=data.draft;
         let version=draft?.version||0;
-        for(const rule of data.rules){const option=element('option',rule.clinic_name+' ('+rule.clinic_code+')');option.value=rule.clinic_code;form.elements.clinic_code.append(option);}
+        const clinic=form.elements.clinic_code;
+        clinic.append(new Option('Select a partner clinic',''));
+        const choices=[...data.rules];
+        if(data.draft_clinic&&!choices.some(rule=>rule.clinic_code===data.draft_clinic.clinic_code)){
+            choices.push(data.draft_clinic);
+        }
+        for(const rule of choices){
+            clinic.append(new Option(rule.clinic_name+' ('+rule.clinic_code+')',rule.clinic_code));
+        }
+        clinic.value=data.draft_clinic?.clinic_code??'';
         form.elements.eligibility.value=draft?.eligibility||'unconfirmed';
         if(draft?.prior_copay_centavos!=null)form.elements.prior.value=(draft.prior_copay_centavos/100).toFixed(2);
         function sync(){const covered=form.elements.eligibility.value==='confirmed';detail.querySelector('[data-covered-fields]').hidden=!covered;for(const key of ['clinic_code','prior']){form.elements[key].disabled=!covered;form.elements[key].required=covered;}}

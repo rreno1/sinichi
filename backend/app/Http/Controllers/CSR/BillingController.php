@@ -20,7 +20,12 @@ class BillingController extends Controller {
         return DB::transaction(function()use($r,$id,$billing){
             $e=Encounter::whereKey($id)->where('csr_id',$r->user()->id)->where('service','telehealth')->whereNotNull('coverage_id')->whereIn('status',$this->allowed())->lockForUpdate()->firstOrFail();
             $billing->audit($e,$r->user()->id,'billing_viewed');
-            return response()->json(['id'=>$e->id,'status'=>$e->status,'patient'=>['name'=>$e->user->name,'member_number'=>$e->coverage?->member_number],'draft'=>$e->billingDraft,
+            $draft=$e->billingDraft;
+            $draftClinic=$draft?->billing_rule_id
+                ? $draft->rule()->first(['clinic_code','clinic_name'])
+                : null;
+            return response()->json(['id'=>$e->id,'status'=>$e->status,'patient'=>['name'=>$e->user->name,'member_number'=>$e->coverage?->member_number],'draft'=>$draft,
+                'draft_clinic'=>$draftClinic,
                 'rules'=>BillingRule::select('clinic_code','clinic_name')->distinct()->orderBy('clinic_name')->limit(100)->get()]);
         });
     }
