@@ -11,6 +11,8 @@ use App\Http\Controllers\Doctor\CredentialsController;
 use App\Http\Controllers\Doctor\DashboardController;
 use App\Http\Controllers\Doctor\OnboardingController;
 use App\Http\Controllers\Patient\MedicalProfileController;
+use App\Http\Controllers\Patient\PaymentMethodController;
+use App\Http\Controllers\Payments\XenditWebhookController;
 use App\Http\Middleware\RequireConsultationRehearsal;
 use App\Http\Middleware\RequireDoctorReviewEnvironment;
 use App\Http\Middleware\RequireVerifiedAdmin;
@@ -45,6 +47,13 @@ Route::middleware(['auth', 'auth.session'])->group(function (): void {
         Route::get('/dashboard', [MedicalProfileController::class, 'dashboard'])->name('dashboard');
         Route::get('/profile', [MedicalProfileController::class, 'profile'])->name('profile');
         Route::post('/profile/edit', [MedicalProfileController::class, 'edit'])->name('profile.edit');
+        if (! config('pilot.synthetic_only')) {
+            Route::get('/payment-methods', [PaymentMethodController::class, 'show'])->name('payment-methods');
+            Route::post('/payment-methods/start', [PaymentMethodController::class, 'start'])->middleware('throttle:5,10')->name('payment-methods.start');
+            Route::post('/payment-methods/refresh', [PaymentMethodController::class, 'refresh'])->middleware('throttle:15,1')->name('payment-methods.refresh');
+            Route::post('/payment-methods/skip', [PaymentMethodController::class, 'skip'])->name('payment-methods.skip');
+            Route::post('/payment-methods/remove', [PaymentMethodController::class, 'remove'])->middleware('throttle:5,10')->name('payment-methods.remove');
+        }
     });
 });
 
@@ -107,3 +116,5 @@ Route::prefix('consultations')->name('consultations.')->middleware([RequireConsu
     Route::post('/{consultation}/leave', [WorkflowController::class, 'leave'])->whereNumber('consultation')->name('leave');
     Route::get('/{consultation}/documents/{document}', [WorkflowController::class, 'viewDocument'])->whereNumber(['consultation', 'document'])->name('document.show');
 });
+
+Route::post('/webhooks/xendit', XenditWebhookController::class)->name('webhooks.xendit');
