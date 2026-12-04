@@ -50,13 +50,16 @@ class ConsultationWorkflow
         $wantsConsulting = $user->role === 'doctor' && DB::table('doctor_presence')->where('doctor_id', $user->id)->where('wants_consulting', true)->exists();
         $offer = $online ? $this->offer($user) : null;
 
-        return compact('history', 'active', 'online', 'wantsConsulting', 'offer');
+        $earningsMinor = $user->role === 'doctor' ? DB::table('doctor_earnings')->where('doctor_id', $user->id)->where('state', 'sandbox_pending_settlement')->sum('amount_minor') : 0;
+
+        return compact('history', 'active', 'online', 'wantsConsulting', 'offer', 'earningsMinor');
     }
 
     public function request(User $patient, string $concern, ?int $acceptedFee = null): int
     {
         return $this->transaction(function () use ($patient, $concern, $acceptedFee): int {
             $paid = app(\App\Services\Payments\PaidConsultations::class);
+            abort_if(config('xendit.paid_rehearsal') && ! $paid->enabled(), 503);
             $fee = $paid->enabled() ? $paid->fee() : 0;
             abort_unless($fee === 0 || $acceptedFee === $fee, 409);
             abort_unless($patient->role === 'patient' && $patient->email_verified_at !== null, 403);

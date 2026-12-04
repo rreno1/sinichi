@@ -10,7 +10,7 @@ ob_start();
 <div class="workspace-heading"><div>
     <p class="kicker"><?= $isDoctor ? 'Doctor workspace' : 'Patient workspace' ?></p>
     <h1 id="page-title"><?= $isDoctor ? 'Dashboard' : 'Consultations' ?></h1>
-    <p class="intro">Fictional workflow rehearsal only. No clinical care or money movement.</p>
+    <p class="intro">Fictional workflow rehearsal only. No clinical care or real money movement.</p>
 </div></div>
 <?php
 $introHtml = ob_get_clean();

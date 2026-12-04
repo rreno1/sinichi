@@ -63,9 +63,13 @@ class ConsultationPaymentLedger
 
             if ($status === 'AUTHORIZED' && $payment->state === 'awaiting_authorization') {
                 // Never dispatch an abandoned or changed consultation.
-                $state = $visit->status === 'awaiting_payment' ? 'authorized' : 'release_pending';
+                $expired = $payment->session_id && $visit->requested_at < now()->subMinutes(15)->toDateTimeString();
+                $state = $visit->status === 'awaiting_payment' && ! $expired ? 'authorized' : 'release_pending';
+                if ($expired && $visit->status === 'awaiting_payment') {
+                    DB::table('consultations')->where('id', $consultation)->update(['status' => 'expired', 'closed_at' => now(), 'updated_at' => now()]);
+                }
                 $this->update($consultation, [
-                    'payment_id' => $providerPaymentId, 'authorized_at' => now(), 'state' => $state,
+                    'payment_id' => $providerPaymentId, 'authorized_at' => now(), 'state' => $state, 'encrypted_checkout' => null,
                 ]);
                 if ($state === 'authorized') {
                     $fields = ['payment_status' => 'authorized', 'updated_at' => now()];

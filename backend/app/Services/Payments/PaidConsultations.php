@@ -38,6 +38,7 @@ class PaidConsultations
 
             return $this->client->checkoutUrl(Crypt::decryptString($existing->encrypted_checkout));
         }
+        abort_unless((int) config('xendit.doctor_fee_minor') <= (int) $visit->amount_minor, 409);
         $payment = $this->ledger->reserve($patient, $id, (int) $visit->amount_minor);
         DB::table('consultation_payments')->where('consultation_id', $id)->update([
             'doctor_fee_minor' => (int) config('xendit.doctor_fee_minor'),
