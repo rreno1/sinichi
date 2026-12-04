@@ -22,6 +22,11 @@ class SessionController extends Controller
         return $this->signIn($request, 'doctor');
     }
 
+    public function admin(Request $request): RedirectResponse
+    {
+        return $this->signIn($request, 'admin');
+    }
+
     private function signIn(Request $request, string $role): RedirectResponse
     {
         $data = $request->validate([
@@ -39,7 +44,11 @@ class SessionController extends Controller
         $request->session()->forget(['patient_registration', 'doctor_registration']);
         $request->session()->regenerate(true);
 
-        return to_route($role === 'doctor' ? 'doctor.dashboard' : 'onboarding');
+        return to_route(match ($role) {
+            'doctor' => 'doctor.dashboard',
+            'admin' => 'admin.doctors',
+            default => 'onboarding',
+        });
     }
 
     public function destroy(Request $request): RedirectResponse

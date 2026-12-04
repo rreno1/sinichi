@@ -27,3 +27,28 @@ does not enable consultations or collect real medical credentials.
   readiness), call disconnection, capture and payout separate.
 - No actual video, payment, PhilHealth, premium or scheduling integration in
   this change. Do not deploy to the production Hostinger account.
+
+## Credential review development slice
+
+Set SINICHI_DOCTOR_REVIEW=true only in a dedicated local or testing
+environment with fictional data. The routes reject production and the
+synthetic patient pilot. A trusted operator must provision a verified admin
+account through the database/console; there is no public admin signup.
+Review at /admin/login and /admin/doctors. Doctor invites still use the
+existing artisan command.
+
+Doctor applicants submit professional information and five required PDFs
+(diploma, PRC card, registration certificate, ID, CV), with optional
+good-standing and specialty evidence. Files are capped at 1 MB each, MIME
+and extension checked, encrypted in the database, and downloaded only by
+authorized reviewers. A keyed license digest prevents duplicate submissions.
+Review decisions require password reauthentication and explicit independent
+verification attestations for approval. This is not automated PRC verification.
+Email notifications contain no credentials or decision details.
+
+Approval unlocks a basic orientation acknowledgement, never consulting.
+The 12–24 hour target is operational, not automatic approval. Before using
+real evidence: implement admin/doctor MFA, malware scanning and quarantine,
+read-access audit logging, retention/deletion, backup/key management,
+resubmission and suspension, credential renewal, production mail and review
+policy. The orientation still needs actual device tests and payout setup.

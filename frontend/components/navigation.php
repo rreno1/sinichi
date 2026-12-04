@@ -1,5 +1,6 @@
 <?php $doctorAccount = auth()->user()?->role === 'doctor' && ! config('pilot.synthetic_only'); ?>
-<?php $dashboardRoute = $doctorAccount ? 'doctor.dashboard' : 'dashboard'; ?>
+<?php $adminAccount = auth()->user()?->role === 'admin'; ?>
+<?php $dashboardRoute = $adminAccount ? 'admin.doctors' : ($doctorAccount ? 'doctor.dashboard' : 'dashboard'); ?>
 <header class="frame site-header">
     <nav class="navbar" aria-label="Main navigation">
         <a class="brand" href="<?= e(auth()->check() ? route($dashboardRoute) : route('login')) ?>">
@@ -20,12 +21,12 @@
                     <div class="account-panel">
                         <div class="account-panel-heading">
                             <strong><?= e(auth()->user()->name) ?></strong>
-                            <span><?= e($doctorAccount ? 'Doctor account' : 'Patient account') ?></span>
+                            <span><?= e($adminAccount ? 'Administrator' : ($doctorAccount ? 'Doctor account' : 'Patient account')) ?></span>
                         </div>
                         <a class="menu-row menu-dashboard" href="<?= e(route($dashboardRoute)) ?>" <?php if (request()->routeIs($dashboardRoute)): ?> aria-current="page" <?php endif; ?>>
                             <?= view('sinichi::components.icon', ['icon' => 'dashboard'])->render() ?> Dashboard
                         </a>
-                        <?php if (! ($doctorAccount)): ?>
+                        <?php if (! $doctorAccount && ! $adminAccount): ?>
                         <a class="menu-row" href="<?= e(route('profile')) ?>" <?php if (request()->routeIs('profile')): ?> aria-current="page" <?php endif; ?>>
                             <?= view('sinichi::components.icon', ['icon' => 'user'])->render() ?> Medical profile
                         </a>

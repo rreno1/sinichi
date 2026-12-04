@@ -14,7 +14,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(prepend: [AccountResponseHeaders::class]);
-        $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->role === 'doctor' ? '/doctor/dashboard' : '/onboarding');
+        $middleware->redirectUsersTo(fn (Request $request) => match ($request->user()?->role) {
+            'doctor' => '/doctor/dashboard',
+            'admin' => '/admin/doctors',
+            default => '/onboarding',
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(['code', 'token', 'invitation_token']);

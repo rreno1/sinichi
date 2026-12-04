@@ -19,8 +19,31 @@ ob_start();
         <h2 class="section-title" id="application-title">Application status</h2>
         <div class="empty-row">
             <div>
-                <h3>Professional verification required</h3>
-                <p>Credential submission and administrative review are not available in this build. Do not send medical credentials through unsecured channels.</p>
+                <?php $reviewEnabled = config('pilot.doctor_review') && app()->environment('local', 'testing') && ! config('pilot.synthetic_only'); ?>
+                <?php if ($application->status === 'pending_review'): ?>
+                    <h3>Awaiting professional verification</h3>
+                    <p>Target review time: 12–24 hours after submission. We will email you when the status changes.</p>
+                <?php elseif ($application->status === 'approved'): ?>
+                    <h3>Application approved</h3>
+                    <?php if ($application->onboarded_at): ?>
+                        <p>Orientation completed. Consulting is not yet enabled.</p>
+                    <?php elseif ($reviewEnabled && $application->license_expires_on >= now()->toDateString()): ?>
+                        <a class="primary" href="<?= e(route('doctor.orientation')) ?>">Start orientation</a>
+                    <?php else: ?>
+                        <p>Contact the administrator for further instructions.</p>
+                    <?php endif; ?>
+                <?php elseif ($application->status === 'rejected'): ?>
+                    <h3>Application not approved</h3>
+                    <p>Contact the administrator for assistance.</p>
+                <?php else: ?>
+                    <h3>Professional verification required</h3>
+                    <?php if ($reviewEnabled): ?>
+                        <p>Development test only. Submit fictional evidence, never real credentials.</p>
+                        <a class="primary" href="<?= e(route('doctor.credentials')) ?>">Submit credentials</a>
+                    <?php else: ?>
+                        <p>Credential submission is not enabled in this environment.</p>
+                    <?php endif; ?>
+                <?php endif; ?>
             </div>
         </div>
     </section>

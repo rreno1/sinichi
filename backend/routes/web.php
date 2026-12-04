@@ -1,11 +1,17 @@
 <?php
 
+use App\Http\Controllers\Admin\DoctorReviewController;
 use App\Http\Controllers\Auth\DoctorRegistrationController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Controllers\Doctor\CredentialsController;
 use App\Http\Controllers\Doctor\DashboardController;
+use App\Http\Controllers\Doctor\OnboardingController;
 use App\Http\Controllers\Patient\MedicalProfileController;
+use App\Http\Middleware\RequireDoctorReviewEnvironment;
+use App\Http\Middleware\RequireVerifiedAdmin;
+use App\Http\Middleware\RequireVerifiedDoctor;
 use App\Http\Middleware\RequireVerifiedPatient;
 use Illuminate\Support\Facades\Route;
 
@@ -53,4 +59,26 @@ Route::prefix('doctor')->name('doctor.')->group(function (): void {
 
         Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'auth.session'])->name('dashboard');
     }
+});
+
+Route::middleware(RequireDoctorReviewEnvironment::class)->group(function (): void {
+    Route::middleware(['auth', 'auth.session', RequireVerifiedDoctor::class])->prefix('doctor')->name('doctor.')->group(function (): void {
+        Route::get('/credentials', [CredentialsController::class, 'show'])->name('credentials');
+        Route::post('/credentials', [CredentialsController::class, 'store'])->middleware('throttle:5,10,credentials:')->name('credentials.store');
+        Route::get('/orientation', [OnboardingController::class, 'show'])->name('orientation');
+        Route::post('/orientation', [OnboardingController::class, 'store'])->name('orientation.store');
+    });
+
+    Route::prefix('admin')->name('admin.')->group(function (): void {
+        Route::middleware('guest')->group(function (): void {
+            Route::view('/login', 'sinichi::admin.login')->name('login');
+            Route::post('/login', [SessionController::class, 'admin'])->middleware('throttle:account-login');
+        });
+        Route::middleware(['auth', 'auth.session', RequireVerifiedAdmin::class])->group(function (): void {
+            Route::get('/doctors', [DoctorReviewController::class, 'index'])->name('doctors');
+            Route::get('/doctors/{doctor}', [DoctorReviewController::class, 'show'])->whereNumber('doctor')->name('doctors.show');
+            Route::get('/doctors/{doctor}/evidence/{credential}', [DoctorReviewController::class, 'evidence'])->whereNumber(['doctor', 'credential'])->middleware('throttle:30,1')->name('doctors.evidence');
+            Route::post('/doctors/{doctor}/decision', [DoctorReviewController::class, 'decide'])->whereNumber('doctor')->middleware('throttle:5,1')->name('doctors.decide');
+        });
+    });
 });
