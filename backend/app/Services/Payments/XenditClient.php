@@ -16,7 +16,7 @@ class XenditClient
             && str_starts_with((string) config('xendit.secret_key'), 'xnd_development_')
             && filled(config('xendit.webhook_token')) && filled(config('xendit.business_id'))
             && is_array($origin) && ($origin['scheme'] ?? null) === 'https'
-            && isset($origin['host']) && ! isset($origin['user'], $origin['pass'])
+            && isset($origin['host']) && ! isset($origin['user']) && ! isset($origin['pass'])
             && ! isset($origin['query']) && ! isset($origin['fragment'])
             && in_array($origin['path'] ?? '', ['', '/'], true);
     }

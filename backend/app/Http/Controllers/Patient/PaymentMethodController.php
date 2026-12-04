@@ -9,6 +9,7 @@ use App\Services\Payments\XenditClient;
 use App\Services\Payments\XenditUnavailable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 class PaymentMethodController extends Controller
@@ -28,7 +29,10 @@ class PaymentMethodController extends Controller
     public function start(Request $request, PatientMedicalProfile $profiles, PatientPaymentMethods $methods): RedirectResponse
     {
         abort_unless($profiles->latest($request->user()), 403);
-        $request->validate(['consent' => ['accepted']]);
+        $validator = Validator::make($request->only('consent'), ['consent' => ['accepted']]);
+        if ($validator->fails()) {
+            return back()->withErrors($validator);
+        }
         try {
             return redirect()->away($methods->start($request->user()));
         } catch (XenditUnavailable) {
@@ -57,7 +61,10 @@ class PaymentMethodController extends Controller
 
     public function remove(Request $request, PatientPaymentMethods $methods): RedirectResponse
     {
-        $request->validate(['confirm_remove' => ['accepted']]);
+        $validator = Validator::make($request->only('confirm_remove'), ['confirm_remove' => ['accepted']]);
+        if ($validator->fails()) {
+            return back()->withErrors($validator);
+        }
         try {
             $methods->remove($request->user());
         } catch (XenditUnavailable) {

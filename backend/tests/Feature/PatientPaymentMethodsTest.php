@@ -120,3 +120,48 @@ it('prepares manual authorization and capture transport using centavos and issue
     Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/capture') && $r['capture_amount'] === 500.25);
     Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/cancel'));
 });
+
+it('removes a linked card only after provider confirmation and blocks other roles', function () {
+    xenditTestSettings();
+    $patient = paymentPatient();
+    DB::table('patient_payment_preferences')->insert([
+        'user_id' => $patient->id, 'state' => 'saved', 'reference' => 'test-removal',
+        'customer_id' => 'cust-test', 'encrypted_token' => Crypt::encryptString('pt-test'),
+        'network' => 'MASTERCARD', 'last_four' => '2222',
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $token = ['payment_token_id' => 'pt-test', 'business_id' => 'test-business', 'customer_id' => 'cust-test', 'status' => 'ACTIVE'];
+    Http::fake([
+        'https://api.xendit.co/v3/payment_tokens/pt-test/cancel' => Http::response(array_replace($token, ['status' => 'CANCELED'])),
+        'https://api.xendit.co/v3/payment_tokens/pt-test' => Http::response($token),
+    ]);
+    $doctor = User::factory()->create(['role' => 'doctor']);
+    $this->actingAs($doctor)->post('/payment-methods/remove', ['confirm_remove' => '1'])->assertForbidden();
+    $this->actingAs($patient)->post('/payment-methods/remove', ['confirm_remove' => '1'])->assertRedirect('/payment-methods');
+    $this->assertDatabaseHas('patient_payment_preferences', ['user_id' => $patient->id, 'state' => 'removed', 'encrypted_token' => null]);
+});
+
+it('rejects a token from another customer and does not activate unsupported card networks', function () {
+    xenditTestSettings();
+    $patient = paymentPatient();
+    $this->actingAs($patient);
+    DB::table('patient_payment_preferences')->insert([
+        'user_id' => $patient->id, 'state' => 'pending', 'reference' => 'reference-test',
+        'customer_id' => 'cust-test', 'session_id' => 'ps-test',
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $token = [
+        'payment_token_id' => 'pt-test', 'business_id' => 'test-business', 'customer_id' => 'cust-wrong',
+        'channel_code' => 'CARDS', 'country' => 'PH', 'currency' => 'PHP', 'status' => 'ACTIVE',
+        'channel_properties' => ['card_details' => ['network' => 'AMEX']],
+    ];
+    Http::fake([
+        'https://api.xendit.co/sessions/ps-test' => Http::response(saveSession('reference-test', 'COMPLETED')),
+        'https://api.xendit.co/v3/payment_tokens/pt-test' => Http::sequence()
+            ->push($token)->push(array_replace($token, ['customer_id' => 'cust-test'])),
+    ]);
+    $this->post('/payment-methods/refresh')->assertSessionHasErrors('payment');
+    $this->assertDatabaseHas('patient_payment_preferences', ['user_id' => $patient->id, 'state' => 'pending', 'encrypted_token' => null]);
+    $this->post('/payment-methods/refresh')->assertRedirect('/payment-methods');
+    $this->assertDatabaseHas('patient_payment_preferences', ['user_id' => $patient->id, 'state' => 'unsupported', 'network' => null]);
+});
