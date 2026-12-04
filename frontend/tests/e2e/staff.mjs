@@ -222,6 +222,7 @@ try {
 
                 await adminNav.getByRole('link', { name: 'Staff' }).click();
                 await page.locator('[data-review-workspace]').waitFor({ state: 'detached' });
+                await page.getByRole('region', { name: 'Staff' }).and(page.locator('[aria-busy="false"]')).waitFor();
                 assert.equal(await page.locator('[data-review-workspace]').count(), 0, 'Review evidence must not stay mounted outside Identity');
                 const email = 'staff-browser-' + randomUUID() + '@sinichi.test';
                 const invite = page.locator('[data-invite]');

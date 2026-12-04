@@ -148,6 +148,7 @@ async function renderAdmin(root,run,notice){
         const status=element('p','Loading '+sections[key].toLowerCase()+'…','text-sm text-slate-600');
         status.setAttribute('role','status');
         host.append(status,current);
+        current.hidden=true;
         current.inert=true;
         if(moveFocus){status.tabIndex=-1;status.focus({preventScroll:true});}
         const stillHere=()=>pane===current&&current.isConnected;
@@ -161,6 +162,7 @@ async function renderAdmin(root,run,notice){
                 if(stillHere())await renderFinance(current,run,notice);
             }
             if(!stillHere())return;
+            current.hidden=false;
             current.inert=false;
             if(moveFocus&&document.activeElement===status){
                 const heading=current.querySelector('h2')||current;
@@ -180,11 +182,13 @@ async function renderAdmin(root,run,notice){
             retry.type='button';
             retry.addEventListener('click',()=>void activate(key,true));
             current.append(message,retry);
+            current.hidden=false;
             current.inert=false;
             if(moveFocus&&document.activeElement===status)retry.focus({preventScroll:true});
         }finally{
             if(stillHere()){
                 status.remove();
+                current.hidden=false;
                 current.inert=false;
                 current.setAttribute('aria-busy','false');
             }
