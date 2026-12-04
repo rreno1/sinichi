@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 
 class ConsultationWorkflow
 {
-    public const ACTIVE = ['queued', 'matched', 'in_room', 'ready'];
+    public const ACTIVE = ['awaiting_payment', 'queued', 'matched', 'in_room', 'ready'];
 
     public const DOCUMENTS = [
         'prescription' => 'Prescription draft',
@@ -53,9 +53,12 @@ class ConsultationWorkflow
         return compact('history', 'active', 'online', 'wantsConsulting', 'offer');
     }
 
-    public function request(User $patient, string $concern): int
+    public function request(User $patient, string $concern, ?int $acceptedFee = null): int
     {
-        return $this->transaction(function () use ($patient, $concern): int {
+        return $this->transaction(function () use ($patient, $concern, $acceptedFee): int {
+            $paid = app(\App\Services\Payments\PaidConsultations::class);
+            $fee = $paid->enabled() ? $paid->fee() : 0;
+            abort_unless($fee === 0 || $acceptedFee === $fee, 409);
             abort_unless($patient->role === 'patient' && $patient->email_verified_at !== null, 403);
             $profile = PatientProfileVersion::where('user_id', $patient->id)->latest('id')->firstOrFail();
             abort_unless(! DB::table('consultations')->where('patient_id', $patient->id)->whereIn('status', self::ACTIVE)->exists(), 409);
@@ -63,11 +66,11 @@ class ConsultationWorkflow
                 'reference' => (string) Str::uuid(),
                 'patient_id' => $patient->id,
                 'profile_version_id' => $profile->id,
-                'status' => 'queued',
+                'status' => $fee ? 'awaiting_payment' : 'queued',
                 'encrypted_concern' => Crypt::encryptString($concern),
                 'requested_at' => now(),
-                'amount_minor' => 0,
-                'payment_status' => 'not_required',
+                'amount_minor' => $fee,
+                'payment_status' => $fee ? 'pending' : 'not_required',
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -113,6 +116,7 @@ class ConsultationWorkflow
 
         // No patient identity or medical data is exposed before assignment.
         return DB::table('consultations')->where('status', 'queued')->where('requested_at', '>=', now()->subMinutes(5))
+            ->whereIn('payment_status', ['not_required', 'authorized'])
             ->whereNotIn('id', DB::table('consultation_declines')->where('doctor_id', $doctor->id)->select('consultation_id'))
             ->orderBy('requested_at')->orderBy('id')->first(['id', 'reference', 'requested_at']);
     }
@@ -203,7 +207,8 @@ class ConsultationWorkflow
         $this->transaction(function () use ($patient, $id): void {
             $row = $this->participant($patient, $id);
             abort_unless($patient->role === 'patient' && $row->status === 'ready'
-                && $row->amount_minor === 0 && $row->payment_status === 'not_required', 409);
+                && (($row->amount_minor === 0 && $row->payment_status === 'not_required')
+                    || ($row->amount_minor > 0 && $row->payment_status === 'authorized' && app(\App\Services\Payments\PaidConsultations::class)->enabled())), 409);
             $this->change($id, ['status' => 'completed', 'completed_at' => now(), 'closed_at' => now()]);
             $this->event($id, $patient, 'completed');
         });
@@ -214,7 +219,7 @@ class ConsultationWorkflow
         $this->transaction(function () use ($user, $id): void {
             $row = $this->participant($user, $id);
             abort_unless(in_array($row->status, self::ACTIVE, true), 409);
-            $status = $row->status === 'queued' ? 'cancelled' : 'interrupted';
+            $status = in_array($row->status, ['queued', 'awaiting_payment'], true) ? 'cancelled' : 'interrupted';
             $this->change($id, ['status' => $status, 'closed_at' => now()]);
             $this->event($id, $user, $status);
         });
@@ -240,6 +245,12 @@ class ConsultationWorkflow
             DB::table('consultation_dispatch_lock')->where('id', 1)->lockForUpdate()->first();
             $expired = DB::table('consultations')->where('status', 'queued')->where('requested_at', '<', now()->subMinutes(5))->pluck('id');
             foreach ($expired as $id) {
+                $this->change($id, ['status' => 'expired', 'closed_at' => now()]);
+                $this->event($id, null, 'expired');
+            }
+
+            $awaiting = DB::table('consultations')->where('status', 'awaiting_payment')->where('requested_at', '<', now()->subMinutes(15))->pluck('id');
+            foreach ($awaiting as $id) {
                 $this->change($id, ['status' => 'expired', 'closed_at' => now()]);
                 $this->event($id, null, 'expired');
             }

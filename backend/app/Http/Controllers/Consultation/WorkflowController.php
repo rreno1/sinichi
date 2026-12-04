@@ -30,11 +30,12 @@ class WorkflowController extends Controller
             'privacy' => ['accepted'],
             'non_emergency' => ['accepted'],
             'fictional' => ['accepted'],
+            'accepted_fee' => ['nullable', 'integer', 'min:0', 'max:10000000'],
         ]);
         if ($validator->fails()) {
             return back()->withErrors($validator);
         }
-        $id = $workflow->request($request->user(), $validator->validated()['concern']);
+        $id = $workflow->request($request->user(), $validator->validated()['concern'], isset($validator->validated()['accepted_fee']) ? (int) $validator->validated()['accepted_fee'] : null);
 
         return to_route('consultations.show', $id);
     }
@@ -85,7 +86,9 @@ class WorkflowController extends Controller
             ? DB::table('consultation_documents')->where('consultation_id', $consultation)->whereNotIn('id', DB::table('consultation_documents')->whereNotNull('supersedes_id')->select('supersedes_id'))->orderBy('id')->get(['id', 'kind', 'version'])
             : collect();
 
-        return view('sinichi::consultations.room', compact('row', 'doctor', 'profile', 'notes', 'revision', 'concern', 'documents'));
+        $payment = DB::table('consultation_payments')->where('consultation_id', $consultation)->first(['state', 'amount_minor']);
+
+        return view('sinichi::consultations.room', compact('row', 'doctor', 'profile', 'notes', 'revision', 'concern', 'documents', 'payment'));
     }
 
     public function status(Request $request, ConsultationWorkflow $workflow, int $consultation): JsonResponse

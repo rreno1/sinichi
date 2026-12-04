@@ -43,8 +43,8 @@ async function fit(page) {
       await page.getByLabel('Join the fictional workspace rehearsal.').check();
       await page.getByRole('button',{name:'Join workspace'}).click();
     }
-    await doctor.getByRole('button',{name:'Connect video'}).waitFor({timeout:15000});
-    await patient.getByRole('button',{name:'Connect video'}).waitFor({timeout:15000});
+    await doctor.getByRole('button',{name:'Connect video',exact:true}).waitFor({timeout:15000});
+    await patient.getByRole('button',{name:'Connect video',exact:true}).waitFor({timeout:15000});
     await fit(doctor); await fit(patient);
     assert.equal(await doctor.locator('.room-layout').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),2);
     await doctor.setViewportSize({width:884,height:1104});

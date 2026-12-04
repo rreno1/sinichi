@@ -54,6 +54,7 @@ class ConsultationPaymentLedger
         // callback. No callback status or amount is accepted without GET.
         $provider = $this->client->payment($providerPaymentId);
         DB::transaction(function () use ($consultation, $provider, $providerPaymentId): void {
+            DB::table('consultation_dispatch_lock')->where('id', 1)->lockForUpdate()->first();
             $visit = DB::table('consultations')->where('id', $consultation)->lockForUpdate()->first();
             $payment = DB::table('consultation_payments')->where('consultation_id', $consultation)->lockForUpdate()->first();
             abort_unless($visit && $payment, 404);
@@ -67,7 +68,11 @@ class ConsultationPaymentLedger
                     'payment_id' => $providerPaymentId, 'authorized_at' => now(), 'state' => $state,
                 ]);
                 if ($state === 'authorized') {
-                    DB::table('consultations')->where('id', $consultation)->update(['payment_status' => 'authorized', 'updated_at' => now()]);
+                    $fields = ['payment_status' => 'authorized', 'updated_at' => now()];
+                    if ($payment->session_id && $payment->doctor_fee_minor && app(PaidConsultations::class)->enabled()) {
+                        $fields += ['status' => 'queued', 'requested_at' => now()];
+                    }
+                    DB::table('consultations')->where('id', $consultation)->update($fields);
                 }
 
                 return;
@@ -88,6 +93,13 @@ class ConsultationPaymentLedger
                 }
                 $this->update($consultation, ['state' => 'captured', 'captured_at' => $payment->captured_at ?? now()]);
                 DB::table('consultations')->where('id', $consultation)->update(['payment_status' => 'captured', 'updated_at' => now()]);
+                if ($payment->doctor_fee_minor && $visit->doctor_id && (int) $payment->doctor_fee_minor <= (int) $payment->amount_minor) {
+                    DB::table('doctor_earnings')->insertOrIgnore([
+                        'consultation_id' => $consultation, 'doctor_id' => $visit->doctor_id,
+                        'amount_minor' => $payment->doctor_fee_minor, 'currency' => 'PHP',
+                        'state' => 'sandbox_pending_settlement', 'created_at' => now(),
+                    ]);
+                }
 
                 return;
             }
@@ -97,7 +109,11 @@ class ConsultationPaymentLedger
                     'state' => $state, 'payment_id' => $providerPaymentId,
                     'released_at' => $state === 'released' ? now() : null,
                 ]);
-                DB::table('consultations')->where('id', $consultation)->update(['payment_status' => $state, 'updated_at' => now()]);
+                $fields = ['payment_status' => $state, 'updated_at' => now()];
+                if (in_array($visit->status, ['awaiting_payment', 'queued'], true)) {
+                    $fields += ['status' => 'cancelled', 'closed_at' => now()];
+                }
+                DB::table('consultations')->where('id', $consultation)->update($fields);
             }
         }, attempts: 3);
     }

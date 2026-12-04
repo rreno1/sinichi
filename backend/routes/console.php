@@ -3,6 +3,7 @@
 use App\Services\ConsultationVideo;
 use App\Services\ConsultationWorkflow;
 use App\Services\DoctorInvitations;
+use App\Services\Payments\PaidConsultations;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
@@ -44,3 +45,6 @@ Schedule::call(function (): void {
 
 Schedule::call(fn () => app(ConsultationVideo::class)->purge())
     ->name('purge-consultation-signaling')->everyMinute()->withoutOverlapping();
+
+Schedule::call(fn () => app(PaidConsultations::class)->sweep())
+    ->name('reconcile-paid-rehearsals')->everyMinute()->withoutOverlapping();

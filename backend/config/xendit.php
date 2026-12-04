@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'paid_rehearsal' => (bool) env('XENDIT_PAID_REHEARSAL', false),
+    'consultation_fee_minor' => (int) env('SINICHI_CONSULTATION_FEE_MINOR', 0),
+    'doctor_fee_minor' => (int) env('SINICHI_DOCTOR_FEE_MINOR', 0),
     'enabled' => (bool) env('XENDIT_ENABLED', false),
     'secret_key' => env('XENDIT_SECRET_KEY'),
     'webhook_token' => env('XENDIT_WEBHOOK_TOKEN'),

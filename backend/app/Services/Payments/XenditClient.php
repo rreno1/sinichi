@@ -90,8 +90,8 @@ class XenditClient
             'country' => 'PH',
             'customer' => $customer,
             'allowed_payment_channels' => ['CARDS'],
-            'success_return_url' => $this->returnUrl(),
-            'cancel_return_url' => $this->returnUrl(),
+            'success_return_url' => rtrim((string) config('xendit.return_origin'), '/').'/consultations',
+            'cancel_return_url' => rtrim((string) config('xendit.return_origin'), '/').'/consultations',
         ]);
     }
 

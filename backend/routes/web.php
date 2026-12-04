@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Consultation\ClinicalDocumentController;
+use App\Http\Controllers\Consultation\PaymentController;
 use App\Http\Controllers\Consultation\VideoController;
 use App\Http\Controllers\Consultation\WorkflowController;
 use App\Http\Controllers\Doctor\CredentialsController;
@@ -102,6 +103,8 @@ Route::prefix('consultations')->name('consultations.')->middleware([RequireConsu
     Route::get('/', [WorkflowController::class, 'index'])->name('index');
     Route::middleware(RequireVerifiedPatient::class)->group(function (): void {
         Route::post('/', [WorkflowController::class, 'request'])->middleware('throttle:5,10')->name('request');
+        Route::post('/{consultation}/payment', [PaymentController::class, 'start'])->whereNumber('consultation')->middleware('throttle:5,10,paid-start:')->name('payment.start');
+        Route::post('/{consultation}/payment/status', [PaymentController::class, 'refresh'])->whereNumber('consultation')->middleware('throttle:10,1,paid-check:')->name('payment.refresh');
         Route::post('/{consultation}/complete', [WorkflowController::class, 'complete'])->whereNumber('consultation')->name('complete');
     });
     Route::middleware(RequireVerifiedDoctor::class)->group(function (): void {

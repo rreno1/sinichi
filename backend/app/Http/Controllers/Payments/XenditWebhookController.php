@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Payments;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Payments\PatientPaymentMethods;
+use App\Services\Payments\PaidConsultations;
 use App\Services\Payments\XenditClient;
 use App\Services\Payments\XenditUnavailable;
 use Illuminate\Http\Request;
@@ -13,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class XenditWebhookController extends Controller
 {
-    public function __invoke(Request $request, XenditClient $client, PatientPaymentMethods $methods): Response
+    public function __invoke(Request $request, XenditClient $client, PatientPaymentMethods $methods, PaidConsultations $paid): Response
     {
         abort_unless($client->enabled(), 404);
         $expected = (string) config('xendit.webhook_token');
@@ -24,6 +25,19 @@ class XenditWebhookController extends Controller
         }
         $id = $request->input('data.payment_session_id');
         if (! is_string($id) || strlen($id) > 80) {
+            return response()->noContent();
+        }
+        $consultation = DB::table('consultation_payments')->where('session_id', $id)->first();
+        if ($consultation) {
+            if (! $paid->enabled()) {
+                return response()->noContent(503);
+            }
+            try {
+                $paid->reconcile($consultation->consultation_id);
+            } catch (XenditUnavailable|\Symfony\Component\HttpKernel\Exception\HttpException) {
+                return response()->noContent(503);
+            }
+
             return response()->noContent();
         }
         $row = DB::table('patient_payment_preferences')->where('session_id', $id)->first();

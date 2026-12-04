@@ -1,5 +1,7 @@
 <?php
 $isDoctor = auth()->user()->role === 'doctor';
+$paid = app(\App\Services\Payments\PaidConsultations::class);
+$fee = $paid->enabled() ? $paid->fee() : 0;
 $pageTitle = $isDoctor ? 'Doctor dashboard' : 'Consultations';
 $pageShell = 'shell--workspace';
 $pageSurface = 'workspace';
@@ -58,7 +60,9 @@ ob_start();
                 </div>
             </fieldset>
             <fieldset class="request-step" data-request-step><legend>3. Review and request</legend>
-                <div class="notice"><strong>Rehearsal fee: ₱0</strong><p>No card information is collected. No money will be charged.</p></div>
+                <div class="notice"><strong>Rehearsal fee: ₱<?= e(number_format($fee / 100, 2)) ?></strong>
+                <?php if ($fee): ?><p>Test mode only. Authorize the displayed amount on Xendit's secure checkout before joining the queue. Use test cards only.</p><?php else: ?><p>No card information is collected. No money will be charged.</p><?php endif; ?></div>
+                <input type="hidden" name="accepted_fee" value="<?= e($fee) ?>">
             </fieldset>
             <div class="actions"><button class="secondary" type="button" data-step-back hidden>Back</button><button class="primary" type="button" data-step-next hidden>Continue</button><button class="primary" type="submit" data-step-submit>Request rehearsal consultation</button></div>
         </form>
@@ -74,7 +78,7 @@ ob_start();
     <div class="actions"><?php if ($history->previousPageUrl()): ?><a class="secondary" href="<?= e($history->previousPageUrl()) ?>">Previous</a><?php endif; ?>
     <?php if ($history->nextPageUrl()): ?><a class="secondary" href="<?= e($history->nextPageUrl()) ?>">Next</a><?php endif; ?></div>
 </section>
-<?php if ($isDoctor): ?><section class="history panel"><h2>Earnings</h2><p>No earnings or payouts are created in the rehearsal.</p></section><?php endif; ?>
+<?php if ($isDoctor): ?><section class="history panel"><h2>Earnings</h2><?php if ($paid->enabled()): ?><p>Sandbox earnings pending settlement: ₱<?= e(number_format(($earningsMinor ?? 0) / 100, 2)) ?></p><p class="hint">Test accounting only. No actual payout.</p><?php else: ?><p>No earnings or payouts are created in the rehearsal.</p><?php endif; ?></section><?php endif; ?>
 <script defer src="<?= e(asset('js/consultations.js')) ?>"></script>
 <?php
 $contentHtml = ob_get_clean();
