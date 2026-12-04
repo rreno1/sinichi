@@ -1,0 +1,119 @@
+<?php
+
+use App\Models\PatientProfileVersion;
+use App\Models\User;
+use App\Services\ConsultationWorkflow;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+
+function rehearsalUsers(): array
+{
+    $patient = User::factory()->create();
+    PatientProfileVersion::create(['user_id' => $patient->id, 'payload' => ['birth_date' => '1990-01-01', 'conditions' => 'Fictional']]);
+    $doctor = User::factory()->create(['role' => 'doctor']);
+    DB::table('doctor_applications')->insert([
+        'user_id' => $doctor->id,
+        'status' => 'approved',
+        'license_expires_on' => now()->addYear()->toDateString(),
+        'onboarded_at' => now(),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    return [$patient, $doctor];
+}
+
+function rehearsalRequest(): array
+{
+    return [
+        'concern' => 'Fictional concern',
+        'internet' => '1',
+        'power' => '1',
+        'privacy' => '1',
+        'non_emergency' => '1',
+        'fictional' => '1',
+    ];
+}
+
+function enableRehearsal(): void
+{
+    config(['pilot.consultation_rehearsal' => true, 'pilot.doctor_review' => true]);
+}
+
+it('keeps the rehearsal off by default and blocks unready doctors', function () {
+    [$patient, $doctor] = rehearsalUsers();
+    $this->actingAs($patient)->get('/consultations')->assertNotFound();
+    enableRehearsal();
+    DB::table('doctor_applications')->where('user_id', $doctor->id)->update(['onboarded_at' => null]);
+    $this->actingAs($doctor)->post('/consultations/availability', ['online' => 1])->assertForbidden();
+});
+
+it('runs the fictional patient to doctor workflow without creating payment or earnings', function () {
+    enableRehearsal();
+    [$patient, $doctor] = rehearsalUsers();
+    $this->actingAs($patient)->get('/consultations')->assertOk()->assertSee('No card information');
+    $this->post('/consultations/request', rehearsalRequest())->assertRedirect();
+    $id = DB::table('consultations')->sole()->id;
+    $this->post('/consultations/request', rehearsalRequest())->assertStatus(409);
+    $this->get('/consultations/'.$id)->assertOk()->assertSee('Waiting for an available doctor');
+    $this->post('/consultations/'.$id.'/complete', ['confirm_completion' => '1'])->assertStatus(409);
+
+    $this->actingAs($doctor)->get('/consultations/'.$id)->assertNotFound();
+    $this->post('/consultations/availability', ['online' => 1])->assertRedirect('/consultations');
+    $this->get('/consultations')->assertOk()->assertSee('Incoming consultation request')->assertDontSee('Fictional concern');
+    $this->post('/consultations/'.$id.'/respond', ['accept' => 1])->assertRedirect('/consultations/'.$id);
+    $this->post('/consultations/'.$id.'/join', ['consent' => '1'])->assertRedirect();
+    $this->actingAs($patient)->post('/consultations/'.$id.'/join', ['consent' => '1'])->assertRedirect();
+    $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'in_room']);
+
+    $this->actingAs($doctor)->get('/consultations/'.$id)->assertOk()->assertSee('SOAP clinical notes');
+    $this->post('/consultations/'.$id.'/notes', [
+        'subjective' => 'Test symptoms', 'objective' => '', 'assessment' => 'Test assessment', 'plan' => 'Test plan', 'revision' => 0,
+    ])->assertRedirect();
+    $note = DB::table('consultation_notes')->sole();
+    expect($note->encrypted_payload)->not->toContain('Test assessment');
+    expect(Crypt::decryptString($note->encrypted_payload))->toContain('Test assessment');
+    $this->post('/consultations/'.$id.'/notes', [
+        'assessment' => 'Stale', 'plan' => 'Stale', 'revision' => 0,
+    ])->assertStatus(409);
+    $this->post('/consultations/'.$id.'/documents', ['kind' => 'summary', 'body' => 'Fictional summary'])->assertRedirect();
+    $document = DB::table('consultation_documents')->sole()->id;
+    $this->post('/consultations/'.$id.'/ready', ['reviewed' => '1'])->assertRedirect();
+    $this->post('/consultations/'.$id.'/complete', ['confirm_completion' => '1'])->assertForbidden();
+
+    $this->actingAs($patient)->get('/consultations/'.$id.'/documents/'.$document)->assertNotFound();
+    $this->post('/consultations/'.$id.'/complete', ['confirm_completion' => '1'])->assertRedirect();
+    $this->get('/consultations/'.$id.'/documents/'.$document)->assertOk()->assertSee('not for medical use');
+    $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'completed', 'amount_minor' => 0, 'payment_status' => 'not_required']);
+    $this->post('/consultations/'.$id.'/complete', ['confirm_completion' => '1'])->assertStatus(409);
+    $this->actingAs(User::factory()->create())->get('/consultations/'.$id)->assertNotFound();
+});
+
+it('excludes declined requests, prevents a second assignment and handles interruptions', function () {
+    enableRehearsal();
+    [$patient, $first] = rehearsalUsers();
+    [, $second] = rehearsalUsers();
+    $workflow = app(ConsultationWorkflow::class);
+    $workflow->availability($first, true);
+    $workflow->availability($second, true);
+    $id = $workflow->request($patient, 'Fictional');
+    $workflow->respond($first, $id, false);
+    expect($workflow->offer($first))->toBeNull();
+    $workflow->respond($second, $id, true);
+    $this->actingAs($first)->post('/consultations/'.$id.'/respond', ['accept' => 1])->assertStatus(409);
+    $workflow->leave($second, $id);
+    $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'interrupted', 'payment_status' => 'not_required']);
+});
+
+it('expires stale requests and presence leases', function () {
+    enableRehearsal();
+    [$patient, $doctor] = rehearsalUsers();
+    $workflow = app(ConsultationWorkflow::class);
+    $workflow->availability($doctor, true);
+    $id = $workflow->request($patient, 'Fictional');
+    $this->travel(46)->seconds();
+    expect($workflow->available($doctor))->toBeFalse();
+    $this->travel(5)->minutes();
+    $workflow->expire();
+    $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'expired']);
+});

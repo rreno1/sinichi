@@ -5,10 +5,12 @@ use App\Http\Controllers\Auth\DoctorRegistrationController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Controllers\Consultation\WorkflowController;
 use App\Http\Controllers\Doctor\CredentialsController;
 use App\Http\Controllers\Doctor\DashboardController;
 use App\Http\Controllers\Doctor\OnboardingController;
 use App\Http\Controllers\Patient\MedicalProfileController;
+use App\Http\Middleware\RequireConsultationRehearsal;
 use App\Http\Middleware\RequireDoctorReviewEnvironment;
 use App\Http\Middleware\RequireVerifiedAdmin;
 use App\Http\Middleware\RequireVerifiedDoctor;
@@ -81,4 +83,25 @@ Route::middleware(RequireDoctorReviewEnvironment::class)->group(function (): voi
             Route::post('/doctors/{doctor}/decision', [DoctorReviewController::class, 'decide'])->whereNumber('doctor')->middleware('throttle:5,1')->name('doctors.decide');
         });
     });
+});
+
+Route::prefix('consultations')->name('consultations.')->middleware([RequireConsultationRehearsal::class, 'auth', 'auth.session'])->group(function (): void {
+    Route::get('/', [WorkflowController::class, 'index'])->name('index');
+    Route::middleware(RequireVerifiedPatient::class)->group(function (): void {
+        Route::post('/request', [WorkflowController::class, 'request'])->middleware('throttle:5,10')->name('request');
+        Route::post('/{consultation}/complete', [WorkflowController::class, 'complete'])->whereNumber('consultation')->name('complete');
+    });
+    Route::middleware(RequireVerifiedDoctor::class)->group(function (): void {
+        Route::post('/availability', [WorkflowController::class, 'availability'])->name('availability');
+        Route::post('/heartbeat', [WorkflowController::class, 'heartbeat'])->middleware('throttle:30,1')->name('heartbeat');
+        Route::post('/{consultation}/respond', [WorkflowController::class, 'respond'])->whereNumber('consultation')->name('respond');
+        Route::post('/{consultation}/notes', [WorkflowController::class, 'notes'])->whereNumber('consultation')->name('notes');
+        Route::post('/{consultation}/documents', [WorkflowController::class, 'document'])->whereNumber('consultation')->name('document');
+        Route::post('/{consultation}/ready', [WorkflowController::class, 'ready'])->whereNumber('consultation')->name('ready');
+    });
+    Route::get('/{consultation}', [WorkflowController::class, 'show'])->whereNumber('consultation')->name('show');
+    Route::get('/{consultation}/status', [WorkflowController::class, 'status'])->whereNumber('consultation')->middleware('throttle:30,1')->name('status');
+    Route::post('/{consultation}/join', [WorkflowController::class, 'join'])->whereNumber('consultation')->name('join');
+    Route::post('/{consultation}/leave', [WorkflowController::class, 'leave'])->whereNumber('consultation')->name('leave');
+    Route::get('/{consultation}/documents/{document}', [WorkflowController::class, 'viewDocument'])->whereNumber(['consultation', 'document'])->name('document.show');
 });

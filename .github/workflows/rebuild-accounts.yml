@@ -49,7 +49,7 @@ jobs:
           cp assets/css/output.css ../backend/public/css/output.css
       - name: Lint native PHP views
         working-directory: frontend
-        run: find auth patients doctors admin components -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find auth patients doctors admin consultations components -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: composer install --prefer-dist --no-interaction
       - run: composer validate --strict
       - run: composer audit --locked

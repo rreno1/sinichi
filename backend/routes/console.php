@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\ConsultationWorkflow;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
@@ -39,3 +40,10 @@ Artisan::command('doctor:invite {email}', function (): int {
 
     return 0;
 })->purpose('Create a single-use, email-bound doctor registration invitation');
+
+Schedule::call(function (): void {
+    $workflow = app(ConsultationWorkflow::class);
+    if ($workflow->enabled()) {
+        $workflow->expire();
+    }
+})->everyMinute()->withoutOverlapping()->name('expire-consultation-rehearsals');

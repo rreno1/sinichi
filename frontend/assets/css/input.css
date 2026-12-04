@@ -4,3 +4,5 @@
 @source "../../doctors";
 @source "../../components";
 @tailwind utilities;
+@source "../../consultations";
+@source "../../admin";

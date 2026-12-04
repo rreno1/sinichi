@@ -26,7 +26,7 @@ ob_start();
                 <?php elseif ($application->status === 'approved'): ?>
                     <h3>Application approved</h3>
                     <?php if ($application->onboarded_at): ?>
-                        <p>Orientation completed. Consulting is not yet enabled.</p>
+                        <p>Orientation completed. Live consulting is not yet enabled.</p>
                     <?php elseif ($reviewEnabled && $application->license_expires_on >= now()->toDateString()): ?>
                         <a class="primary" href="<?= e(route('doctor.orientation')) ?>">Start orientation</a>
                     <?php else: ?>
@@ -49,8 +49,12 @@ ob_start();
     </section>
     <section class="history" aria-labelledby="availability-title">
         <h2 class="section-title" id="availability-title">Consulting</h2>
-        <p>Consultation access is locked until professional approval and onboarding are complete.</p>
-        <button class="primary" type="button" disabled>Start Consulting</button>
+        <?php if (app(\App\Services\ConsultationWorkflow::class)->enabled() && app(\App\Services\ConsultationWorkflow::class)->eligible(auth()->user())): ?>
+            <a class="primary" href="<?= e(route('consultations.index')) ?>">Open consulting rehearsal</a>
+        <?php else: ?>
+            <p>Consultation access is locked until professional approval, onboarding and provider readiness.</p>
+            <button class="primary" type="button" disabled>Start Consulting</button>
+        <?php endif; ?>
     </section>
 <?php
 $contentHtml = ob_get_clean();

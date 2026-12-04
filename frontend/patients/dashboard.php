@@ -21,10 +21,15 @@ ob_start();
             <section class="care-option care-option--featured" aria-labelledby="ondemand-title">
                 <span class="care-icon"><?= view('sinichi::components.icon', ['icon' => 'video'])->render() ?></span>
                 <h3 id="ondemand-title">On demand</h3>
+                <?php if (app(\App\Services\ConsultationWorkflow::class)->enabled()): ?>
+                    <p id="ondemand-info">Fictional no-charge rehearsal only.</p>
+                    <a class="primary care-action" href="<?= e(route('consultations.index')) ?>">See a Doctor Now</a>
+                <?php else: ?>
                 <p id="ondemand-info">Doctor matching isn’t available in this preview.</p>
                 <button class="primary care-action" type="button" disabled aria-describedby="ondemand-info">
                     See a Doctor Now <?= view('sinichi::components.icon', ['icon' => 'arrow'])->render() ?>
                 </button>
+                <?php endif; ?>
             </section>
             <section class="care-option" aria-labelledby="scheduled-title">
                 <span class="care-icon"><?= view('sinichi::components.icon', ['icon' => 'calendar'])->render() ?></span>
