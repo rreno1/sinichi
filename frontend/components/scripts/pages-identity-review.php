@@ -74,7 +74,7 @@ function renderIdentityReview(root,run,notice){
         const result=await api('/admin/identity/'+id);
         if(ticket!==epoch||!deadline)return;
         const getImage=async kind=>{
-            const response=await fetch('/api/admin/identity/'+id+'/image/'+kind,{credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:{Accept:'image/jpeg'}});
+            const response=await fetch(API_ORIGIN+'/api/admin/identity/'+encodeURIComponent(id)+'/image/'+kind,{credentials:'include',cache:'no-store',redirect:'error',signal:controller.signal,headers:{Accept:'image/jpeg'}});
             if(!response.ok||response.headers.get('Content-Type')?.split(';')[0]!=='image/jpeg')throw new Error('Evidence unavailable. Unlock again or refresh.');
             return response.blob();
         };

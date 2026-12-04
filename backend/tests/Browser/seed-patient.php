@@ -30,3 +30,36 @@ App\Models\User::factory()->patient()->create([
     'email' => 'browser-onboarding@sinichi.test',
     'password' => $password,
 ]);
+
+// Distinct fictional shapes exercise image decoding, not identity matching.
+function fixtureJpeg(string $label, int $red, int $blue): string
+{
+    $image = imagecreatetruecolor(320, 240);
+    imagefill($image, 0, 0, imagecolorallocate($image, $red, 70, $blue));
+    imagestring($image, 5, 20, 100, $label, imagecolorallocate($image, 255, 255, 255));
+
+    ob_start();
+    try {
+        if (! imagejpeg($image)) {
+            throw new RuntimeException('Could not render synthetic evidence fixture.');
+        }
+        return base64_encode(ob_get_contents());
+    } finally {
+        ob_end_clean();
+    }
+}
+
+$pending = App\Models\User::factory()->patient()->onboarded()->create([
+    'name' => 'Synthetic Evidence Patient',
+    'email' => 'browser-evidence@sinichi.test',
+    'password' => $password,
+]);
+$verification = App\Models\IdentityVerification::factory()->create([
+    'user_id' => $pending->id,
+    'coverage_id' => null,
+    'id_type' => 'national_id',
+]);
+$verification->evidence()->create([
+    'card' => fixtureJpeg('SYNTHETIC CARD FIXTURE', 180, 50),
+    'selfie' => fixtureJpeg('SYNTHETIC SELFIE FIXTURE', 30, 160),
+]);
