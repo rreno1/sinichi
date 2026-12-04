@@ -1,6 +1,6 @@
 // Synthetic-only authenticated browser exercise using two independent cookie jars.
 import { chromium } from 'playwright';
-import { createHmac } from 'node:crypto';
+import { totp } from './totp.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 const base=process.env.E2E_FRONTEND_ORIGIN || 'http://localhost:4173';
@@ -10,14 +10,6 @@ assert.ok(password && password.length>=12,'Synthetic DEMO_PASSWORD required');
 const browser=await chromium.launch({...(process.env.E2E_CHROMIUM_EXECUTABLE?{executablePath:process.env.E2E_CHROMIUM_EXECUTABLE}:{channel:'chrome'}),headless:true,args:['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
 const artifacts=process.env.E2E_ARTIFACTS||'/tmp/sinichi-browser';
 await mkdir(artifacts,{recursive:true});
-function totp(secret){
-    const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-    let value=0,bits=0;const bytes=[];
-    for(const char of secret.trim().toUpperCase().replace(/=+$/,'')){const digit=alphabet.indexOf(char);assert.ok(digit>=0);value=(value<<5)|digit;bits+=5;if(bits>=8){bits-=8;bytes.push((value>>bits)&255);}}
-    const counter=Buffer.alloc(8);counter.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)));
-    const digest=createHmac('sha1',Buffer.from(bytes)).update(counter).digest(),offset=digest.at(-1)&15;
-    return String((digest.readUInt32BE(offset)&0x7fffffff)%1000000).padStart(6,'0');
-}
 async function session(viewport){
     const context=await browser.newContext({viewport,permissions:['camera','microphone']});
     const page=await context.newPage();page.setDefaultTimeout(35000);
