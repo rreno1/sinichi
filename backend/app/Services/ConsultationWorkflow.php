@@ -73,8 +73,6 @@ class ConsultationWorkflow
                 'encrypted_concern' => Crypt::encryptString($concern),
                 'requested_at' => now(),
                 'amount_minor' => $fee,
-                'coverage_discount_minor' => 0,
-                'coverage_status' => 'not_applied',
                 'payment_status' => $fee ? 'pending' : 'not_required',
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -175,21 +173,6 @@ class ConsultationWorkflow
                 'encrypted_payload' => Crypt::encryptString(json_encode($payload, JSON_THROW_ON_ERROR)),
                 'revision' => $revision + 1,
                 'updated_at' => now(),
-            ]);
-        });
-    }
-
-    public function document(User $doctor, int $id, string $kind, string $body): int
-    {
-        return $this->transaction(function () use ($doctor, $id, $kind, $body): int {
-            $this->doctorInRoom($doctor, $id);
-            abort_unless(array_key_exists($kind, self::DOCUMENTS), 422);
-            abort_if(DB::table('consultation_documents')->where('consultation_id', $id)->count() >= 20, 422);
-            return DB::table('consultation_documents')->insertGetId([
-                'consultation_id' => $id,
-                'kind' => $kind,
-                'encrypted_payload' => Crypt::encryptString($body),
-                'created_at' => now(),
             ]);
         });
     }

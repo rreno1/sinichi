@@ -2,27 +2,9 @@
 
 use App\Models\PatientProfileVersion;
 use App\Models\User;
-use App\Services\ConsultationWorkflow;
 use App\Services\Payments\SettlementReview;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-
-it('offers optional coverage preferences only in the enabled rehearsal and never applies a discount', function () {
-    $patient = User::factory()->create();
-    PatientProfileVersion::create(['user_id' => $patient->id, 'payload' => ['birth_date' => '1990-01-01']]);
-    $this->actingAs($patient)->get('/coverage')->assertNotFound();
-    config(['pilot.coverage_preferences' => true, 'pilot.consultation_rehearsal' => true, 'pilot.doctor_review' => true]);
-    $this->get('/dashboard')->assertRedirect('/coverage');
-    $this->get('/coverage')->assertOk()->assertSee('Coverage is not yet available');
-    $this->post('/coverage', ['interested' => '1'])->assertRedirect('/dashboard');
-    $this->assertDatabaseHas('patient_coverage_preferences', ['user_id' => $patient->id, 'interested' => true]);
-    $this->get('/dashboard')->assertOk();
-    $id = app(ConsultationWorkflow::class)->request($patient, 'Fictional concern');
-    $this->assertDatabaseHas('consultations', ['id' => $id, 'coverage_discount_minor' => 0, 'coverage_status' => 'not_applied']);
-    $this->post('/coverage', ['interested' => '0'])->assertRedirect('/dashboard');
-    $this->assertDatabaseHas('patient_coverage_preferences', ['user_id' => $patient->id, 'interested' => false]);
-    $this->actingAs(User::factory()->create(['role' => 'doctor']))->get('/coverage')->assertForbidden();
-});
 
 it('records an audited sandbox review once without creating a payout or exposing other doctors earnings', function () {
     config(['pilot.consultation_rehearsal' => true, 'pilot.doctor_review' => true]);

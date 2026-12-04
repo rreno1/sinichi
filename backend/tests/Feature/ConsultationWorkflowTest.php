@@ -76,7 +76,11 @@ it('runs the fictional patient to doctor workflow without creating payment or ea
     $this->post('/consultations/'.$id.'/notes', [
         'assessment' => 'Stale', 'plan' => 'Stale', 'revision' => 0,
     ])->assertStatus(409);
-    $this->post('/consultations/'.$id.'/documents', ['kind' => 'summary', 'body' => 'Fictional summary'])->assertRedirect();
+    $this->post('/consultations/'.$id.'/documents', ['kind' => 'summary', 'body' => 'Fictional summary'])->assertNotFound();
+    $this->postJson('/consultations/'.$id.'/clinical-documents', [
+        'kind' => 'summary', 'fields' => array_fill_keys(array_keys(\App\Services\ClinicalDocuments::FIELDS['summary']), 'Fictional summary'),
+        'password' => 'password', 'reviewed' => '1',
+    ])->assertOk();
     $document = DB::table('consultation_documents')->sole()->id;
     $this->post('/consultations/'.$id.'/ready', ['reviewed' => '1'])->assertRedirect();
     $this->post('/consultations/'.$id.'/complete', ['confirm_completion' => '1'])->assertForbidden();

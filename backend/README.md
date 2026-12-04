@@ -39,11 +39,16 @@ Laravel's browser session, CSRF, session authentication, and explicit
 verified-patient authorization. Recovery uses a single-use Laravel broker
 token and invalidates database sessions when the password changes.
 
-The rebuild stores encrypted patient medical-profile versions and provides an
-invitation-only doctor account foundation. Credential uploads and clinical
-consulting are not enabled. No coverage, subscription, payment or consultation
-endpoints are exposed. Do not serve real patients before clinical and
-organizational release gates are signed off.
+The rebuild stores encrypted patient medical-profile versions and provides
+invitation-only doctor accounts. Credential review, consultation, video and
+payment workflows are gated development rehearsals. The MVP is self-pay only;
+no insurance enrollment, claims or deductions are available. Do not serve real
+patients before clinical and organizational release gates are signed off.
+For an existing dedicated rebuild database, back up first and use normal
+forward migrations. Migration 2026_12_05_001000 removes retired coverage
+preferences and unused discount columns while keeping settlement and payment
+records. It refuses unexpected nonzero legacy adjustments. Rolling back schema
+does not recover discarded test preferences.
 
 ## Repeat the browser smoke test
 

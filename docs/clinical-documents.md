@@ -14,6 +14,8 @@ and labeled superseded. The room shows latest versions, and the patient
 can see them after confirmed consultation completion. Both HTML and inline
 PDF views enforce participant access and create read audit entries.
 Earlier generic text drafts remain viewable as unsigned legacy drafts.
+New drafts must use the structured review endpoint; the old free-text creation
+route and service have been removed.
 
 Dompdf is installed through the pinned Composer dependency lock. PDF HTML
 comes from a fixed escaped template, with embedded PHP, JavaScript and

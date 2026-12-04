@@ -62,7 +62,7 @@ ob_start();
             <fieldset class="request-step" data-request-step><legend>3. Review and request</legend>
                 <div class="notice"><strong>Rehearsal fee: ₱<?= e(number_format($fee / 100, 2)) ?></strong>
                 <?php if ($fee): ?><p>Test mode only. Authorize the displayed amount on Xendit's secure checkout before joining the queue. Use test cards only.</p><?php else: ?><p>No card information is collected. No money will be charged.</p><?php endif; ?></div>
-                <p>PhilHealth deduction: ₱0.00 — no verified coverage is available. Self-pay amount: ₱<?= e(number_format($fee / 100, 2)) ?>.</p>
+                <p>Self-pay amount: ₱<?= e(number_format($fee / 100, 2)) ?>.</p>
                 <input type="hidden" name="accepted_fee" value="<?= e($fee) ?>">
             </fieldset>
             <div class="actions"><button class="secondary" type="button" data-step-back hidden>Back</button><button class="primary" type="button" data-step-next hidden>Continue</button><button class="primary" type="submit" data-step-submit>Request rehearsal consultation</button></div>

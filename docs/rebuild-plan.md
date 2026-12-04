@@ -12,12 +12,11 @@ clinical or billing behavior.
 | 3 | On-demand clinicians and dispatch | Credential approval, Go online, stale presence cleanup, and at most one accepted assignment |
 | 4 | Consultations and billing | Real processor holds, retries/cancellation, reconnection, patient-only completion, and interruption review |
 | 5 | History and issued documents | Billing modal, protected inline PDFs, document correction, audit and retention |
-| Later | Coverage and premium | Confirmed coverage arrangement and identity safeguards; real subscription and appointment booking before checkout |
+| Later | Premium and appointments | Real subscription and appointment booking before checkout |
 
-Email proof is not identity proof or benefit eligibility. Keep patient profile
-versions, coverage applications/evidence, and clinician credential decisions
-separate. Do not collect PhilHealth evidence or offer a deduction until the
-applicable coverage arrangement is confirmed. Verified on-demand doctors can go
+The MVP is self-pay only. Do not build insurance enrollment, benefit
+verification, claims or deductions. Email proof is not identity proof.
+Keep patient profile versions and clinician credential decisions separate. Verified on-demand doctors can go
 online without a shift; before assignment they see only the minimum information
 needed to accept. Emergencies do not enter matching.
 
@@ -30,7 +29,7 @@ action must not automatically charge a patient. An unresolved interruption goes
 to review without inventing a patient confirmation.
 
 Patients access their own records. Assigned doctors see required clinical data;
-coverage, finance and support have distinct permissions. Issued prescriptions,
+finance and support have distinct permissions. Issued prescriptions,
 certificates, referrals and lab requests are attributable to an encounter and
 corrected by superseding or voiding them. The patient sees billing in a modal
 and opens authorized PDFs in a separate tab.
@@ -50,7 +49,8 @@ last unlocked step and are not visible on the saved profile. Completing or
 updating the profile appends a new encrypted version; it never rewrites an
 older version. Profiles and draft input are not sent by email or returned by
 a public API. The dashboard has no real booking actions until those modules
-are connected. It does not collect coverage, payment or identity evidence.
+are connected. No insurance or patient identity evidence is collected. Optional card setup
+uses Xendit's hosted interface when the sandbox is enabled.
 
 Before releasing this module for real records, a clinical owner needs to
 review the fields and required entries, set age/guardian policy and review
@@ -63,7 +63,7 @@ versions, protection and recovery of encryption keys, and backup access.
 Use the reference palette: deep mint `#04140F` and `#0B3D2E` for anchors,
 `#2DD4A3` for primary actions and `#E6FFF7` for light tints. The semantic
 light/dark tokens in `backend/public/css/account.css` keep copy, focus, and
-controls legible. The shared Blade shell aligns the navigation and content
+controls legible. The shared native PHP shell aligns the navigation and content
 on one responsive frame. Use spacing and type to group content first;
 reserve raised or frosted surfaces for the navbar, profile menu and primary
 grouped actions. Use solid fallback surfaces where blur is unsupported.

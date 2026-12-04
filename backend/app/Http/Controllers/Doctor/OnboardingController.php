@@ -22,7 +22,7 @@ class OnboardingController extends Controller
         $request->validate(['orientation' => ['accepted'], 'privacy' => ['accepted'], 'completion' => ['accepted']]);
         abort_unless($this->eligible($request)->whereNull('onboarded_at')->update(['onboarded_at' => now(), 'updated_at' => now()]) === 1, 409);
 
-        return to_route('doctor.dashboard')->with('status', 'Orientation completed. Consulting will be enabled in a later release.');
+        return to_route('doctor.dashboard')->with('status', 'Orientation completed. Your dashboard shows the available consulting options.');
     }
 
     private function eligible(Request $request)

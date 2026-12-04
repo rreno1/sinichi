@@ -25,8 +25,8 @@ does not enable consultations or collect real medical credentials.
   matching until processor-confirmed authorization and safe cancellation are
   implemented. Keep clinical completion (patient confirmation after doctor
   readiness), call disconnection, capture and payout separate.
-- No actual video, payment, PhilHealth, premium or scheduling integration in
-  this change. Do not deploy to the production Hostinger account.
+- No actual video, payment, premium or scheduling integration in
+  this initial change. Do not deploy to the production Hostinger account.
 
 ## Credential review development slice
 

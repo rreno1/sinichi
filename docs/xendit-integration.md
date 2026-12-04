@@ -4,9 +4,8 @@
 
 Hosted SAVE session and payment method management are wired to the patient
 onboarding flow. The transport for manual card authorization (saved or new
-card), status lookup, capture and cancellation is prepared. There is no public
-charge route and no live capture or doctor payout trigger. The existing
-consultation rehearsal is zero-charge. Do not remove its production gates.
+card), status lookup, capture and cancellation is prepared. Live capture and doctor payouts remain disabled. The separate gated paid
+sandbox workflow is described in paid-rehearsal.md. Do not remove its production gates.
 
 ## Configuration
 
@@ -49,12 +48,12 @@ cancellation or expiry.
 
 ## Before connecting real consultation charges
 
-A persistent ConsultationPaymentLedger now reserves a fee snapshot, binds
-provider request/customer/payment IDs, verifies amount and authorization via
-GET, claims capture only after doctor readiness and patient completion, and
-claims release for closed sessions. It is intentionally not wired to public
-routes or scheduling yet. Wire this ledger into the consultation request,
-queue and background reconciliation before enabling paid consultations.
+The ConsultationPaymentLedger reserves a fee snapshot, binds provider IDs,
+verifies authorization via GET, claims capture only after doctor readiness and
+patient completion, and claims release for closed sessions. Hosted new-card
+checkout and reconciliation are connected in the explicitly gated sandbox.
+Saved-card authorization transport remains prepared but not yet connected to
+the consultation UI. Actual provider contract tests are still required.
 Require explicit per-consultation approval, handle 3DS redirects, confirm
 provider payment status, customer, currency, amount and manual capture.
 Only a successfully completed consultation with patient confirmation and

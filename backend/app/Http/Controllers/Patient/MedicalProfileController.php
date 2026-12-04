@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Patient;
 
 use App\Http\Controllers\Controller;
 use App\Services\ConsultationWorkflow;
-use App\Services\CoveragePreferences;
 use App\Services\PatientMedicalProfile;
 use App\Services\Payments\PatientPaymentMethods;
 use Illuminate\Http\RedirectResponse;
@@ -46,7 +45,7 @@ class MedicalProfileController extends Controller
         $input += array_fill_keys(array_keys($fields), null);
         $result = $profiles->submit($request->user(), $step, $revision, $intent, $input);
         if ($result['kind'] === 'finished') {
-            $destination = app(CoveragePreferences::class)->needsOnboarding($request->user()) ? 'coverage' : (app(PatientPaymentMethods::class)->needsOnboarding($request->user()) ? 'payment-methods' : 'dashboard');
+            $destination = app(PatientPaymentMethods::class)->needsOnboarding($request->user()) ? 'payment-methods' : 'dashboard';
 
             return to_route($destination)->with('status', 'Your medical profile is saved.');
         }
@@ -92,9 +91,6 @@ class MedicalProfileController extends Controller
     {
         if (! $profiles->latest($request->user())) {
             return to_route('onboarding');
-        }
-        if (app(CoveragePreferences::class)->needsOnboarding($request->user())) {
-            return to_route('coverage');
         }
         if (app(PatientPaymentMethods::class)->needsOnboarding($request->user())) {
             return to_route('payment-methods');

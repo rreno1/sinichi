@@ -14,7 +14,6 @@ use App\Http\Controllers\Consultation\WorkflowController;
 use App\Http\Controllers\Doctor\CredentialsController;
 use App\Http\Controllers\Doctor\DashboardController;
 use App\Http\Controllers\Doctor\OnboardingController;
-use App\Http\Controllers\Patient\CoverageController;
 use App\Http\Controllers\Patient\MedicalProfileController;
 use App\Http\Controllers\Patient\PaymentMethodController;
 use App\Http\Controllers\Payments\XenditWebhookController;
@@ -53,8 +52,6 @@ Route::middleware(['auth', 'auth.session'])->group(function (): void {
         Route::get('/profile', [MedicalProfileController::class, 'profile'])->name('profile');
         Route::post('/profile/edit', [MedicalProfileController::class, 'edit'])->name('profile.edit');
         if (! config('pilot.synthetic_only')) {
-            Route::get('/coverage', [CoverageController::class, 'show'])->name('coverage');
-            Route::post('/coverage', [CoverageController::class, 'save'])->middleware('throttle:10,1,coverage:')->name('coverage.save');
             Route::get('/payment-methods', [PaymentMethodController::class, 'show'])->name('payment-methods');
             Route::post('/payment-methods/start', [PaymentMethodController::class, 'start'])->middleware('throttle:5,10')->name('payment-methods.start');
             Route::post('/payment-methods/refresh', [PaymentMethodController::class, 'refresh'])->middleware('throttle:15,1')->name('payment-methods.refresh');
@@ -118,7 +115,6 @@ Route::prefix('consultations')->name('consultations.')->middleware([RequireConsu
         Route::post('/heartbeat', [WorkflowController::class, 'heartbeat'])->middleware('throttle:30,1')->name('heartbeat');
         Route::post('/{consultation}/respond', [WorkflowController::class, 'respond'])->whereNumber('consultation')->name('respond');
         Route::post('/{consultation}/notes', [WorkflowController::class, 'notes'])->whereNumber('consultation')->name('notes');
-        Route::post('/{consultation}/documents', [WorkflowController::class, 'document'])->whereNumber('consultation')->name('document');
         Route::post('/{consultation}/clinical-documents', [ClinicalDocumentController::class, 'store'])->whereNumber('consultation')->middleware('throttle:10,1,clinical-document:')->name('clinical-document.store');
         Route::post('/{consultation}/ready', [WorkflowController::class, 'ready'])->whereNumber('consultation')->name('ready');
     });

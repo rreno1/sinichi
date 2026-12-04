@@ -132,27 +132,6 @@ class WorkflowController extends Controller
         return back()->with('status', 'Clinical draft saved.');
     }
 
-    public function document(Request $request, ConsultationWorkflow $workflow, int $consultation): RedirectResponse|JsonResponse
-    {
-        $validator = Validator::make($request->all(), [
-            'kind' => ['required', 'in:'.implode(',', array_keys(ConsultationWorkflow::DOCUMENTS))],
-            'body' => ['required', 'string', 'max:4000'],
-        ]);
-        if ($validator->fails()) {
-            if ($request->expectsJson()) {
-                return response()->json(['message' => 'Check the required fields and try again.'], 422);
-            }
-
-            return back()->withErrors($validator);
-        }
-        $document = $workflow->document($request->user(), $consultation, $validator->validated()['kind'], $validator->validated()['body']);
-        if ($request->expectsJson()) {
-            return response()->json(['message' => 'Document draft saved.', 'url' => route('consultations.document.show', [$consultation, $document]), 'label' => ConsultationWorkflow::DOCUMENTS[$validator->validated()['kind']]]);
-        }
-
-        return back()->with('status', 'Document draft saved.');
-    }
-
     public function viewDocument(Request $request, ClinicalDocuments $documents, int $consultation, int $document): View
     {
         return view('sinichi::consultations.document', $documents->read($request->user(), $consultation, $document, 'viewed'));

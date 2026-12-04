@@ -6,10 +6,10 @@ not a frontend framework. Desktop auth split layout; tablet/foldable/phone
 centered forms. Input labels, native checkboxes, password visibility, explicit
 loading state and reduced motion support. Current onboarding steps and server
 validation are unchanged. Optional saved-card page has clearer consent,
-skip and security messaging. No payment or insurance benefit is fabricated.
+skip and security messaging. No payment is fabricated; the MVP is self-pay.
 
 Approved, oriented doctors see a single dashboard with availability, current
-request, consultation history and earnings placeholder. Foreground requests
+request, consultation history and earnings summaries. Foreground requests
 show a native dialog, with inline fallback. Patient request becomes a
 three-step progressive enhancement (concern, readiness, fee review). Patient
 completion adds a native confirmation dialog while preserving backend checks.

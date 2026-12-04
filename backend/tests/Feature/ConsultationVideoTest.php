@@ -90,7 +90,10 @@ it('returns updated clinical revisions and document links without a page navigat
     $this->actingAs($doctor)->postJson("/consultations/$id/notes", [
         'assessment' => 'Fictional assessment', 'plan' => 'Fictional plan', 'revision' => 0,
     ])->assertOk()->assertJsonPath('revision', 1);
-    $this->postJson("/consultations/$id/documents", ['kind' => 'summary', 'body' => 'Fictional draft'])
+    $this->postJson("/consultations/$id/clinical-documents", [
+        'kind' => 'summary', 'fields' => array_fill_keys(array_keys(\App\Services\ClinicalDocuments::FIELDS['summary']), 'Fictional draft'),
+        'password' => 'password', 'reviewed' => '1',
+    ])
         ->assertOk()->assertJsonPath('label', ConsultationWorkflow::DOCUMENTS['summary']);
     $this->postJson("/consultations/$id/ready", ['reviewed' => true])->assertOk()->assertJsonPath('status', 'ready');
     $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'ready']);
