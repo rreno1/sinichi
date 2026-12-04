@@ -49,8 +49,12 @@ cancellation or expiry.
 
 ## Before connecting real consultation charges
 
-Implement a persistent payment-attempt ledger with unique provider references,
-fee snapshots and server-side authorization verification before queueing.
+A persistent ConsultationPaymentLedger now reserves a fee snapshot, binds
+provider request/customer/payment IDs, verifies amount and authorization via
+GET, claims capture only after doctor readiness and patient completion, and
+claims release for closed sessions. It is intentionally not wired to public
+routes or scheduling yet. Wire this ledger into the consultation request,
+queue and background reconciliation before enabling paid consultations.
 Require explicit per-consultation approval, handle 3DS redirects, confirm
 provider payment status, customer, currency, amount and manual capture.
 Only a successfully completed consultation with patient confirmation and
