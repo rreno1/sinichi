@@ -54,6 +54,7 @@ $pending = App\Models\User::factory()->patient()->onboarded()->create([
     'email' => 'browser-evidence@sinichi.test',
     'password' => $password,
 ]);
+App\Models\PatientHealthProfile::factory()->create(['user_id' => $pending->id]);
 $verification = App\Models\IdentityVerification::factory()->create([
     'user_id' => $pending->id,
     'coverage_id' => null,
