@@ -117,6 +117,9 @@ try {
             }
 
             if (role === 'admin') {
+                const adminNav = page.getByRole('navigation', { name: 'Administration sections' });
+                assert.equal(await page.locator('[data-finance-invoices]').count(), 0, 'Finance must not render on the Staff section');
+                await adminNav.getByRole('link', { name: 'Billing' }).click();
                 const invoices = page.locator('[data-finance-invoices]');
                 const earnings = page.locator('[data-finance-earnings]');
                 const unpaid = invoices.locator('li').filter({ hasText: 'philhealth · unpaid' });
@@ -135,6 +138,8 @@ try {
                 }
                 assert.ok(await invoices.locator('form textarea[name=reason]').evaluate(el => el.required));
                 console.log('Admin saw synthetic refund and payout confirmations; neither was submitted.');
+                await adminNav.getByRole('link', { name: 'Identity' }).click();
+                assert.ok(page.url().endsWith('#identity'));
                 const unlock = page.locator('[data-confirm-review]');
                 const row = page.locator('[data-review-list] li').filter({ hasText: 'Synthetic Evidence Patient' });
                 const membershipUrl = /\/api\/admin\/identity\/memberships\?page=1$/;
@@ -215,6 +220,8 @@ try {
                 }
                 console.log('Synthetic resubmission cleared evidence from review and persisted for the patient.');
 
+                await adminNav.getByRole('link', { name: 'Staff' }).click();
+                assert.equal(await page.locator('[data-review-workspace]').count(), 0, 'Review evidence must not stay mounted outside Identity');
                 const email = 'staff-browser-' + randomUUID() + '@sinichi.test';
                 const invite = page.locator('[data-invite]');
                 await invite.locator('[name=name]').fill('Synthetic Staff Invitation');

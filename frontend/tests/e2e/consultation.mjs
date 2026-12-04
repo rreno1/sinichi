@@ -57,12 +57,13 @@ try{
     await doctor.route('**/api/doctor/completed-encounters*',holdHistory);
     await doctor.getByRole('button',{name:'Confirm authenticator'}).click();
     try {
-        await doctor.locator('[data-online]').waitFor();
-        await doctor.locator('#workspace[aria-busy="true"] #content[inert]').waitFor({state:'attached'});
+        await doctor.locator('#workspace[aria-busy="true"] #workspace-loading').waitFor();
+        assert.equal(await doctor.locator('#welcome').count(),0,'An authenticated workspace must not flash the public hero');
+        assert.equal(await doctor.locator('#content').isVisible(),false,'Controls must not appear before initial workspace requests finish');
     } finally {
         releaseHistory();
     }
-    await doctor.locator('#workspace[aria-busy="false"] #content:not([inert])').waitFor({state:'attached'});
+    await doctor.locator('#workspace[aria-busy="false"] #content [data-online]').waitFor();
     await doctor.unroute('**/api/doctor/completed-encounters*',holdHistory);
     assert.equal((await api(doctor,'/security/status')).mfa_satisfied,true);
     const availability = doctor.waitForResponse(response =>
