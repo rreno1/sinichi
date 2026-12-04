@@ -10,17 +10,19 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/login');
 
 Route::middleware('guest')->group(function (): void {
-    Route::view('/register', 'sinichi::auth.register')->name('register');
-    Route::post('/register', [RegistrationController::class, 'store'])->middleware('throttle:8,10,register:')->block(15, 5);
-    Route::get('/verify-email', [RegistrationController::class, 'show'])->name('verify.show');
-    Route::post('/verify-email', [RegistrationController::class, 'confirm'])->name('verify.confirm')->middleware('throttle:20,10,verify:')->block();
-    Route::post('/verify-email/resend', [RegistrationController::class, 'resend'])->name('verify.resend')->middleware('throttle:10,10,resend:')->block(15, 5);
     Route::view('/login', 'sinichi::auth.login')->name('login');
     Route::post('/login', [SessionController::class, 'store'])->middleware('throttle:account-login');
-    Route::view('/forgot-password', 'sinichi::auth.forgot')->name('password.request');
-    Route::post('/forgot-password', [PasswordController::class, 'send'])->name('password.email')->middleware('throttle:account-recovery');
-    Route::get('/reset-password/{token}', [PasswordController::class, 'edit'])->name('password.reset');
-    Route::post('/reset-password', [PasswordController::class, 'reset'])->name('password.update')->middleware('throttle:12,10,reset:');
+    if (! config('pilot.synthetic_only')) {
+        Route::view('/register', 'sinichi::auth.register')->name('register');
+        Route::post('/register', [RegistrationController::class, 'store'])->middleware('throttle:8,10,register:')->block(15, 5);
+        Route::get('/verify-email', [RegistrationController::class, 'show'])->name('verify.show');
+        Route::post('/verify-email', [RegistrationController::class, 'confirm'])->name('verify.confirm')->middleware('throttle:20,10,verify:')->block();
+        Route::post('/verify-email/resend', [RegistrationController::class, 'resend'])->name('verify.resend')->middleware('throttle:10,10,resend:')->block(15, 5);
+        Route::view('/forgot-password', 'sinichi::auth.forgot')->name('password.request');
+        Route::post('/forgot-password', [PasswordController::class, 'send'])->name('password.email')->middleware('throttle:account-recovery');
+        Route::get('/reset-password/{token}', [PasswordController::class, 'edit'])->name('password.reset');
+        Route::post('/reset-password', [PasswordController::class, 'reset'])->name('password.update')->middleware('throttle:12,10,reset:');
+    }
 });
 
 Route::middleware(['auth', 'auth.session'])->group(function (): void {

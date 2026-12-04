@@ -51,3 +51,11 @@ database and a loopback SMTP sink. Run `bash tests/Browser/run.sh` from this
 directory with `aiosmtpd` available to Python and Playwright 1.57 available to
 Node. Install its Chromium browser or set `SINICHI_CHROMIUM` to a local Chromium
 binary. The harness never uses the production mailbox, database, or preview URL.
+
+## Isolated synthetic preview
+
+Set `SINICHI_SYNTHETIC_PILOT=true` only in a separate test deployment so public
+registration, verification and reset routes are not registered, and every
+page warns against entering real information. Use a new application key,
+database and a manually provisioned synthetic patient. Authenticated access
+is still required. Do not point this mode at shared staging or patient data.

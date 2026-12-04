@@ -11,5 +11,7 @@
         <div><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
         <button class="primary" type="submit">Sign in</button>
     </form>
+    @unless (config('pilot.synthetic_only'))
     <p class="links"><a href="{{ route('password.request') }}">Forgot password?</a> <a href="{{ route('register') }}">Create an account</a></p>
+    @endunless
 @endsection

@@ -18,6 +18,9 @@
             </form>
         @endauth
     </header>
+    @if (config('pilot.synthetic_only'))
+        <aside class="pilot-notice" aria-label="Test preview notice">Test preview. Use fictional information only.</aside>
+    @endif
     <main class="@yield('shell', 'shell')" id="main">
         <section class="card" aria-labelledby="page-title">
             @yield('intro')

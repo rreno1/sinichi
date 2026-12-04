@@ -114,3 +114,10 @@ select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(-
 .profile-summary dd { margin-inline-start: 0; color: var(--muted); white-space: pre-wrap; }
 .service-cards .primary { margin-block-start: .9rem; }
 .primary:disabled { background: var(--base); color: var(--muted); border: 1px solid var(--line); cursor: default; filter: none; }
+
+.pilot-notice {
+    width: min(100% - 2rem, 58rem);
+    margin: 0 auto; padding: .65rem 1rem;
+    border-radius: .75rem; color: var(--muted); background: var(--surface);
+    text-align: center;
+}

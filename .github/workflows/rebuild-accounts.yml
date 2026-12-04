@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   accounts:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       mysql:
         image: mysql:8.4
@@ -48,6 +48,15 @@ jobs:
       - run: vendor/bin/pint --test --dirty
       - run: php artisan route:list && php artisan view:cache
       - run: php artisan test
+      - name: Check synthetic pilot route isolation
+        run: |
+          SINICHI_SYNTHETIC_PILOT=true php artisan route:list --json | python -c '
+          import json, sys
+          routes = {(r["method"], r["uri"]) for r in json.load(sys.stdin)}
+          assert ("POST", "login") in routes
+          assert ("GET|HEAD", "dashboard") in routes
+          assert not any("register" in uri or "verify-email" in uri or "password" in uri for _, uri in routes)
+          '
       - name: Test on MySQL 8.4
         run: php artisan test
         env:
