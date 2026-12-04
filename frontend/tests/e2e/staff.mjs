@@ -98,7 +98,7 @@ try {
                 assert.equal(await form.locator('[name=prior]').inputValue(), '850.00');
                 console.log('CSR saved a non-payable synthetic estimate and reopened the same clinic and prior amount.');
                 const confirmCharge = detail.getByRole('button', { name: 'Confirm covered charge before consultation' });
-                const finalization = detail.locator('form').filter({ has: confirmCharge });
+                const finalization = detail.locator('form').filter({ has: page.getByRole('button', { name: 'Confirm covered charge before consultation', exact: true }) });
                 await finalization.locator('[name=password]').fill(password);
                 await finalization.locator('[name=confirmed]').check();
                 const finalized = page.waitForResponse(response =>
@@ -128,7 +128,7 @@ try {
                 ]) {
                     const button = list.getByRole('button', { name: action, exact: true });
                     await button.waitFor();
-                    const preview = list.locator('form').filter({ has: button });
+                    const preview = list.locator('form').filter({ has: page.getByRole('button', { name: action, exact: true }) });
                     assert.equal(await preview.locator('[name=password]').inputValue(), '');
                     assert.ok(await preview.locator('[name=password]').evaluate(el => el.required));
                     assert.ok(await preview.locator('[name=confirmed]').evaluate(el => el.required && !el.checked));
