@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Controllers\Patient\MedicalProfileController;
 use App\Http\Middleware\RequireVerifiedPatient;
 use Illuminate\Support\Facades\Route;
 
@@ -24,5 +25,12 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware(['auth', 'auth.session'])->group(function (): void {
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
-    Route::view('/onboarding', 'sinichi::patient.onboarding')->middleware(RequireVerifiedPatient::class)->name('onboarding');
+    Route::middleware(RequireVerifiedPatient::class)->group(function (): void {
+        Route::get('/onboarding', [MedicalProfileController::class, 'show'])->name('onboarding');
+        Route::get('/onboarding/{step}', [MedicalProfileController::class, 'show'])->where('step', '[1-3]')->name('onboarding.step');
+        Route::post('/onboarding/{step}', [MedicalProfileController::class, 'save'])->where('step', '[1-3]')->name('onboarding.save');
+        Route::get('/dashboard', [MedicalProfileController::class, 'dashboard'])->name('dashboard');
+        Route::get('/profile', [MedicalProfileController::class, 'profile'])->name('profile');
+        Route::post('/profile/edit', [MedicalProfileController::class, 'edit'])->name('profile.edit');
+    });
 });

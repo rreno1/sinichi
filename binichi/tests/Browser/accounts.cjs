@@ -51,7 +51,29 @@ async function mail(recipient, pattern) {
    await page.getByRole('button',{name:'Sign in',exact:true}).click();
    await page.waitForURL('**/onboarding');
    await page.reload();
-   assert.equal(await page.locator('h1').textContent(),'Your email is verified');
+   assert.equal(await page.locator('h1').textContent(),'About you');
+   await page.getByLabel('Date of birth').fill('1990-05-11');
+   await page.getByRole('button',{name:'Save draft'}).click();
+   await page.waitForURL('**/onboarding/1');
+   await page.reload();
+   assert.equal(await page.getByLabel('Date of birth').inputValue(),'1990-05-11');
+   await page.getByRole('button',{name:'Continue',exact:true}).click();
+   await page.waitForURL('**/onboarding/2');
+   await page.getByLabel('Known allergies').fill('Not sure');
+   await page.getByRole('button',{name:'Continue',exact:true}).click();
+   await page.waitForURL('**/onboarding/3');
+   assert.equal(await page.getByText('Not sure',{exact:true}).count(),1);
+   await page.getByRole('button',{name:'Save profile'}).click();
+   await page.waitForURL('**/dashboard');
+   for (const width of [320,390,768,1440]) {
+     await page.setViewportSize({width,height:780});
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
+     assert.equal(await page.getByRole('button',{name:'See a Doctor Now'}).isDisabled(), true);
+     assert.equal(await page.getByRole('button',{name:'Schedule a Doctor'}).isDisabled(), true);
+   }
+   await page.getByRole('link',{name:'Your medical profile'}).click();
+   await page.waitForURL('**/profile');
+   assert.equal(await page.getByText('Not sure',{exact:true}).count(),1);
    await page.getByRole('button',{name:'Sign out'}).click();
    await page.waitForURL('**/login');
    await page.getByRole('link',{name:'Forgot password?'}).click();
@@ -66,7 +88,7 @@ async function mail(recipient, pattern) {
    await page.getByLabel('Email address').fill(email);
    await page.getByLabel('Password',{exact:true}).fill(next);
    await page.getByRole('button',{name:'Sign in',exact:true}).click();
-   await page.waitForURL('**/onboarding');
-   console.log('Chromium verified: 4 widths and light/dark; real local SMTP registration and recovery; refresh, logout and new-password login.');
+   await page.waitForURL('**/dashboard');
+   console.log('Chromium verified: 4 widths and light/dark; real local SMTP registration and recovery; profile draft, review, dashboard, logout and new-password login.');
  } finally { await browser.close(); }
 })().catch(e=>{console.error(e); process.exitCode=1});

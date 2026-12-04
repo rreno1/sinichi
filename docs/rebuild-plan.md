@@ -41,3 +41,18 @@ Schedule a Doctor visible but disabled until premium is ready, and Consultation
 History below them. Before using real data, complete clinical workflows, privacy
 and retention review, provider and processor verification, and operational
 readiness testing.
+
+### Patient profile implementation notes
+
+The patient workflow is About you → Medical history → Review. Optional data
+is labeled, and blank, None and Not sure are distinct. Drafts resume at the
+last unlocked step and are not visible on the saved profile. Completing or
+updating the profile appends a new encrypted version; it never rewrites an
+older version. Profiles and draft input are not sent by email or returned by
+a public API. The dashboard has no real booking actions until those modules
+are connected. It does not collect coverage, payment or identity evidence.
+
+Before releasing this module for real records, a clinical owner needs to
+review the fields and required entries, set age/guardian policy and review
+the privacy notice. Agree on retention and deletion for drafts and clinical
+versions, protection and recovery of encryption keys, and backup access.

@@ -80,3 +80,37 @@ button { font: inherit; cursor: pointer; min-block-size: 2.75rem; font-weight: 6
 .errors ul { padding-inline-start: 1.2rem; }
 .skip { position: absolute; top: .5rem; left: 1rem; transform: translateY(-200%); background: var(--input); z-index: 1; padding: .5rem; }
 .skip:focus { transform: none; }
+
+.shell--workspace { width: min(100% - 2rem, 58rem); }
+.kicker { margin: 0 0 .4rem; color: var(--muted); font-size: .9rem; font-weight: 650; }
+.steps {
+    display: flex; flex-wrap: wrap; gap: .35rem 1.1rem;
+    list-style: none; margin: 1rem 0 0; padding: 0; color: var(--muted);
+}
+.steps [aria-current="step"] { color: var(--ink); font-weight: 750; }
+.steps a, .inline-link { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
+.profile-columns, .service-cards { display: grid; gap: 1rem; min-inline-size: 0; }
+@media (min-width: 38rem) {
+    .profile-columns, .service-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .workspace-heading { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
+}
+select, textarea {
+    display: block; width: 100%; min-block-size: 2.85rem; padding: .58rem .72rem;
+    border: 1px solid var(--line); border-radius: .72rem; background: var(--input); color: var(--ink); font: inherit;
+}
+textarea { resize: vertical; min-block-size: 5rem; }
+select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--error); }
+.contact-fields { min-inline-size: 0; margin: .5rem 0 0; padding: 0; border: 0; }
+.contact-fields legend { font-weight: 680; margin-block-end: .6rem; }
+.form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; margin-block-start: 1rem; }
+.profile-section {
+    margin-block-start: 1.1rem; padding: clamp(.9rem, 4vw, 1.35rem);
+    border-radius: 1rem; background: color-mix(in srgb, var(--base) 62%, transparent);
+}
+.profile-section h2 { margin: 0; font-size: 1.1rem; }
+.profile-summary { display: grid; gap: .7rem 1.25rem; margin-block-end: 0; }
+@media (min-width: 38rem) { .profile-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.profile-summary dt { font-weight: 650; }
+.profile-summary dd { margin-inline-start: 0; color: var(--muted); white-space: pre-wrap; }
+.service-cards .primary { margin-block-start: .9rem; }
+.primary:disabled { background: var(--base); color: var(--muted); border: 1px solid var(--line); cursor: default; filter: none; }

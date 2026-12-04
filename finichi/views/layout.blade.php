@@ -18,7 +18,7 @@
             </form>
         @endauth
     </header>
-    <main class="shell" id="main">
+    <main class="@yield('shell', 'shell')" id="main">
         <section class="card" aria-labelledby="page-title">
             @yield('intro')
             @if (session('status'))

@@ -46,7 +46,7 @@ it('does not create a patient until the mailbox code is confirmed, then requires
     $this->post('/verify-email', ['code' => $code])->assertRedirect('/register');
 
     $this->post('/login', ['email' => $data['email'], 'password' => $data['password']])->assertRedirect('/onboarding');
-    $this->get('/onboarding')->assertOk()->assertSee('Your email is verified')
+    $this->get('/onboarding')->assertOk()->assertSee('About you')
         ->assertHeader('Cache-Control', 'no-store, private')->assertHeader('Referrer-Policy', 'no-referrer');
     $this->post('/logout')->assertRedirect('/login');
     $this->assertGuest();
