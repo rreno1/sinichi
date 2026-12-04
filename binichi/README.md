@@ -43,3 +43,11 @@ This module does not collect clinical information. No physician, admin, coverage
 subscription, payment, or consultation endpoints are exposed. Do not use this
 branch to serve patients before the later clinical and organizational release
 gates are signed off.
+
+## Repeat the browser smoke test
+
+The CI workflow runs the full browser journey against a fresh local SQLite
+database and a loopback SMTP sink. Run `bash tests/Browser/run.sh` from this
+directory with `aiosmtpd` available to Python and Playwright 1.57 available to
+Node. Install its Chromium browser or set `SINICHI_CHROMIUM` to a local Chromium
+binary. The harness never uses the production mailbox, database, or preview URL.

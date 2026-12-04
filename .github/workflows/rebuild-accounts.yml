@@ -1,5 +1,6 @@
 name: Sinichi rebuild accounts
 on:
+  workflow_dispatch:
   push:
     branches: ['rebuild/**']
   pull_request:
@@ -34,6 +35,12 @@ jobs:
           php-version: '8.4'
           extensions: mbstring, dom, pdo_mysql, pdo_sqlite
           tools: composer:v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
       - run: composer install --prefer-dist --no-interaction
       - run: composer validate --strict
       - run: composer audit --locked
@@ -50,3 +57,9 @@ jobs:
           DB_DATABASE: sinichi_rebuild_test
           DB_USERNAME: sinichi_test
           DB_PASSWORD: ci-only-test
+      - name: Account journey in Chromium with local SMTP
+        run: |
+          python -m pip install aiosmtpd==1.4.6
+          npm install --prefix "$RUNNER_TEMP/sinichi-browser" playwright@1.57.0
+          "$RUNNER_TEMP/sinichi-browser/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/sinichi-browser/node_modules" bash tests/Browser/run.sh
