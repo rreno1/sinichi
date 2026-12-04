@@ -4,6 +4,7 @@ use App\Http\Middleware\AccountResponseHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -13,9 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(prepend: [AccountResponseHeaders::class]);
-        $middleware->redirectUsersTo('/onboarding');
+        $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->role === 'doctor' ? '/doctor/dashboard' : '/onboarding');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['code', 'token']);
+        $exceptions->dontFlash(['code', 'token', 'invitation_token']);
     })
     ->create();
