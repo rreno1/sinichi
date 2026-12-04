@@ -221,6 +221,7 @@ try {
                 console.log('Synthetic resubmission cleared evidence from review and persisted for the patient.');
 
                 await adminNav.getByRole('link', { name: 'Staff' }).click();
+                await page.locator('[data-review-workspace]').waitFor({ state: 'detached' });
                 assert.equal(await page.locator('[data-review-workspace]').count(), 0, 'Review evidence must not stay mounted outside Identity');
                 const email = 'staff-browser-' + randomUUID() + '@sinichi.test';
                 const invite = page.locator('[data-invite]');

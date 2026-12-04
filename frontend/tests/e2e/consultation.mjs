@@ -47,9 +47,11 @@ try{
     const secret=await doctor.locator('#content .font-mono').textContent();
     await doctor.locator('#content input[name=code]').fill(totp(secret));
     // Hold the real history response to exercise the initial-render race.
-    let releaseHistory;
+    let releaseHistory, observeHistory;
+    const historyRequested = new Promise(resolve => { observeHistory = resolve; });
     const historyGate = new Promise(resolve => { releaseHistory = resolve; });
     const holdHistory = async route => {
+        observeHistory();
         const response = await route.fetch();
         await historyGate;
         await route.fulfill({response});
@@ -57,6 +59,7 @@ try{
     await doctor.route('**/api/doctor/completed-encounters*',holdHistory);
     await doctor.getByRole('button',{name:'Confirm authenticator'}).click();
     try {
+        await Promise.race([historyRequested, doctor.waitForResponse('**/api/doctor/completed-encounters*', {timeout:20000})]);
         await doctor.locator('#workspace[aria-busy="true"] #workspace-loading').waitFor();
         assert.equal(await doctor.locator('#welcome').count(),0,'An authenticated workspace must not flash the public hero');
         assert.equal(await doctor.locator('#content').isVisible(),false,'Controls must not appear before initial workspace requests finish');
