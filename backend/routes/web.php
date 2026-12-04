@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DoctorInvitationController;
 use App\Http\Controllers\Admin\DoctorReviewController;
+use App\Http\Controllers\Admin\SettlementController;
 use App\Http\Controllers\Auth\DoctorRegistrationController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\RegistrationController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Consultation\WorkflowController;
 use App\Http\Controllers\Doctor\CredentialsController;
 use App\Http\Controllers\Doctor\DashboardController;
 use App\Http\Controllers\Doctor\OnboardingController;
+use App\Http\Controllers\Patient\CoverageController;
 use App\Http\Controllers\Patient\MedicalProfileController;
 use App\Http\Controllers\Patient\PaymentMethodController;
 use App\Http\Controllers\Payments\XenditWebhookController;
@@ -51,6 +53,8 @@ Route::middleware(['auth', 'auth.session'])->group(function (): void {
         Route::get('/profile', [MedicalProfileController::class, 'profile'])->name('profile');
         Route::post('/profile/edit', [MedicalProfileController::class, 'edit'])->name('profile.edit');
         if (! config('pilot.synthetic_only')) {
+            Route::get('/coverage', [CoverageController::class, 'show'])->name('coverage');
+            Route::post('/coverage', [CoverageController::class, 'save'])->middleware('throttle:10,1,coverage:')->name('coverage.save');
             Route::get('/payment-methods', [PaymentMethodController::class, 'show'])->name('payment-methods');
             Route::post('/payment-methods/start', [PaymentMethodController::class, 'start'])->middleware('throttle:5,10')->name('payment-methods.start');
             Route::post('/payment-methods/refresh', [PaymentMethodController::class, 'refresh'])->middleware('throttle:15,1')->name('payment-methods.refresh');
@@ -91,6 +95,8 @@ Route::middleware(RequireDoctorReviewEnvironment::class)->group(function (): voi
         });
         Route::middleware(['auth', 'auth.session', RequireVerifiedAdmin::class])->group(function (): void {
             Route::get('/doctors', [DoctorReviewController::class, 'index'])->name('doctors');
+            Route::get('/settlements', [SettlementController::class, 'index'])->name('settlements');
+            Route::post('/settlements/{consultation}', [SettlementController::class, 'review'])->whereNumber('consultation')->middleware('throttle:5,1,settlement-review:')->name('settlements.review');
             Route::post('/doctor-invitations', [DoctorInvitationController::class, 'store'])->middleware('throttle:5,10')->name('doctor-invitations.store');
             Route::get('/doctors/{doctor}', [DoctorReviewController::class, 'show'])->whereNumber('doctor')->name('doctors.show');
             Route::get('/doctors/{doctor}/evidence/{credential}', [DoctorReviewController::class, 'evidence'])->whereNumber(['doctor', 'credential'])->middleware('throttle:30,1')->name('doctors.evidence');

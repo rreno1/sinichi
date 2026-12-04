@@ -22,7 +22,7 @@ ob_start();
                 <span class="care-icon"><?= view('sinichi::components.icon', ['icon' => 'video'])->render() ?></span>
                 <h3 id="ondemand-title">On demand</h3>
                 <?php if (app(\App\Services\ConsultationWorkflow::class)->enabled()): ?>
-                    <p id="ondemand-info">Fictional no-charge rehearsal only.</p>
+                    <p id="ondemand-info"><?= app(\App\Services\Payments\PaidConsultations::class)->enabled() ? 'Fictional sandbox checkout only.' : 'Fictional no-charge rehearsal only.' ?></p>
                     <a class="primary care-action" href="<?= e(route('consultations.index')) ?>">See a Doctor Now</a>
                 <?php else: ?>
                 <p id="ondemand-info">Doctor matching isn’t available in this preview.</p>

@@ -100,7 +100,7 @@ ob_start();
         </form>
     </section>
 <?php elseif (! $doctor && ($row->status === 'ready' || $videoEnabled)): ?>
-    <form data-confirm-completion data-patient-complete <?= $row->status !== 'ready' ? 'hidden' : '' ?> class="fields" method="post" action="<?= e(route('consultations.complete', $row->id)) ?>"><?= csrf_field() ?>
+    <form data-confirm-completion data-paid-rehearsal="<?= $row->amount_minor ? '1' : '0' ?>" data-patient-complete <?= $row->status !== 'ready' ? 'hidden' : '' ?> class="fields" method="post" action="<?= e(route('consultations.complete', $row->id)) ?>"><?= csrf_field() ?>
         <label><input type="checkbox" name="confirm_completion" value="1" required> I confirm that the fictional rehearsal is complete. <?= $row->amount_minor ? 'The authorized sandbox payment will be submitted for capture.' : 'No payment will be made.' ?></label>
         <button class="primary" type="submit">End Consultation</button>
     </form>
@@ -108,7 +108,7 @@ ob_start();
 <?php if ($documents->isNotEmpty() || ($videoEnabled && $doctor)): ?><section class="history panel" data-document-list><h2>Document drafts — not valid medical documents</h2>
     <?php foreach ($documents as $document): ?><p><a target="_blank" rel="noopener" href="<?= e(route('consultations.document.show', [$row->id, $document->id])) ?>"><?= e(\App\Services\ConsultationWorkflow::DOCUMENTS[$document->kind]) ?> · v<?= e($document->version) ?></a> · <a target="_blank" rel="noopener" href="<?= e(route('consultations.document.pdf', [$row->id, $document->id])) ?>">Open PDF</a></p><?php endforeach; ?>
 </section><?php endif; ?>
-<?php if ($row->status === 'completed'): ?><section class="panel"><h2>Billing</h2><?php if ($row->amount_minor): ?><p>Sandbox billing: ₱<?= e(number_format($row->amount_minor / 100, 2)) ?> · <?= e(str_replace('_', ' ', $row->payment_status)) ?></p><p>No real money or payout.</p><?php else: ?><p>Billing: ₱0. No charge or payout occurred.</p><?php endif; ?></section><?php endif; ?>
+<?php if ($row->status === 'completed'): ?><section class="panel"><h2>Billing</h2><?php if ($row->amount_minor): ?><p>Sandbox billing: ₱<?= e(number_format($row->amount_minor / 100, 2)) ?> · <?= e(str_replace('_', ' ', $row->payment_status)) ?></p><p>PhilHealth deduction: ₱<?= e(number_format($row->coverage_discount_minor / 100, 2)) ?>. No real money or payout.</p><?php else: ?><p>Billing: ₱0. No charge or payout occurred.</p><?php endif; ?></section><?php endif; ?>
 <?php if (in_array($row->status, \App\Services\ConsultationWorkflow::ACTIVE, true)): ?>
     <form class="fields" method="post" action="<?= e(route('consultations.leave', $row->id)) ?>"><?= csrf_field() ?>
         <label><input type="checkbox" name="confirm_leave" value="1" required> I understand leaving is not successful completion.</label>

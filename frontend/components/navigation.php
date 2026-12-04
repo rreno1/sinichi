@@ -32,6 +32,7 @@
                         </a>
                         <?php if (! config('pilot.synthetic_only')): ?>
                             <a class="menu-row" href="<?= e(route('payment-methods')) ?>">Payment methods</a>
+                            <?php if (app(\App\Services\CoveragePreferences::class)->enabled()): ?><a class="menu-row" href="<?= e(route('coverage')) ?>">PhilHealth preferences</a><?php endif; ?>
                         <?php endif; ?>
                         <?php endif; ?>
                         <form method="post" action="<?= e(route('logout')) ?>">

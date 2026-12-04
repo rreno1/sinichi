@@ -50,9 +50,9 @@ class ConsultationWorkflow
         $wantsConsulting = $user->role === 'doctor' && DB::table('doctor_presence')->where('doctor_id', $user->id)->where('wants_consulting', true)->exists();
         $offer = $online ? $this->offer($user) : null;
 
-        $earningsMinor = $user->role === 'doctor' ? DB::table('doctor_earnings')->where('doctor_id', $user->id)->where('state', 'sandbox_pending_settlement')->sum('amount_minor') : 0;
+        $earnings = $user->role === 'doctor' ? app(\App\Services\Payments\SettlementReview::class)->summary($user) : [];
 
-        return compact('history', 'active', 'online', 'wantsConsulting', 'offer', 'earningsMinor');
+        return compact('history', 'active', 'online', 'wantsConsulting', 'offer', 'earnings');
     }
 
     public function request(User $patient, string $concern, ?int $acceptedFee = null): int
@@ -73,6 +73,8 @@ class ConsultationWorkflow
                 'encrypted_concern' => Crypt::encryptString($concern),
                 'requested_at' => now(),
                 'amount_minor' => $fee,
+                'coverage_discount_minor' => 0,
+                'coverage_status' => 'not_applied',
                 'payment_status' => $fee ? 'pending' : 'not_required',
                 'created_at' => now(),
                 'updated_at' => now(),

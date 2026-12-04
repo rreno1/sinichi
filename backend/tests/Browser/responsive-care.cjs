@@ -52,8 +52,8 @@ async function fit(page) {
     await doctor.getByRole('tab',{name:'Profile'}).click();
     await doctor.getByRole('tabpanel',{name:'Profile'}).waitFor();
     await doctor.getByRole('tab',{name:'Notes'}).click();
-    await doctor.getByLabel('Assessment',{exact:true}).fill('Fictional assessment');
-    await doctor.getByLabel('Plan',{exact:true}).fill('Fictional plan');
+    await doctor.locator('#clinical-notes').getByLabel('Assessment',{exact:true}).fill('Fictional assessment');
+    await doctor.locator('#clinical-notes').getByLabel('Plan',{exact:true}).fill('Fictional plan');
     await doctor.getByRole('button',{name:'Save clinical draft'}).click();
     await doctor.getByText('Clinical draft saved.',{exact:true}).waitFor();
     await doctor.getByRole('tab',{name:'Documents'}).click();
