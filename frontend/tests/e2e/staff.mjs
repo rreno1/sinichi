@@ -121,6 +121,41 @@ try {
                 assert.equal(await detail.locator('img[src]').count(), 0);
                 console.log('Admin opened two synthetic evidence previews and cleared both on lock.');
 
+                await unlock.locator('[name=password]').fill(password);
+                await unlock.getByRole('button').click();
+                await page.locator('#workspace[aria-busy="false"]', { has: row }).waitFor();
+                await row.getByRole('button', { name: 'Review', exact: true }).click();
+                const decision = detail.locator('[data-review-decision]');
+                await decision.locator('[name=decision]').selectOption('resubmit');
+                await decision.locator('[name=reason]').selectOption('unreadable');
+                const savedDecision = page.waitForResponse(response =>
+                    /\/api\/admin\/identity\/\d+\/decision$/.test(new URL(response.url()).pathname)
+                    && response.request().method() === 'POST'
+                );
+                await decision.getByRole('button', { name: 'Save decision' }).click();
+                assert.ok((await savedDecision).ok(), 'Synthetic resubmission decision should succeed');
+                await detail.waitFor({ state: 'hidden' });
+                await row.waitFor({ state: 'detached' });
+                assert.equal(await detail.locator('img[src]').count(), 0);
+
+                const evidenceContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+                try {
+                    const evidencePatient = await evidenceContext.newPage();
+                    evidencePatient.setDefaultTimeout(20000);
+                    await evidencePatient.goto(origin);
+                    const signIn = evidencePatient.locator('#content');
+                    await signIn.locator('[name=email]').fill('browser-evidence@sinichi.test');
+                    await signIn.locator('[name=password]').fill(password);
+                    await signIn.locator('[data-submit]').click();
+                    const status = evidencePatient.getByText('Please correct your details or retake images: unreadable', { exact: true });
+                    await status.waitFor();
+                    await evidencePatient.reload();
+                    await status.waitFor();
+                } finally {
+                    await evidenceContext.close();
+                }
+                console.log('Synthetic resubmission cleared evidence from review and persisted for the patient.');
+
                 const email = 'staff-browser-' + randomUUID() + '@sinichi.test';
                 const invite = page.locator('[data-invite]');
                 await invite.locator('[name=name]').fill('Synthetic Staff Invitation');
