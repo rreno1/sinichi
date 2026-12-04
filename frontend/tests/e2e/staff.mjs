@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { totp } from './totp.mjs';
+import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright';
 
 const origin = process.env.E2E_FRONTEND_ORIGIN || 'http://localhost:4173';
@@ -68,6 +69,50 @@ try {
                 await detail.waitFor({ state: 'hidden' });
                 assert.equal(await detail.locator('img[src]').count(), 0);
                 console.log('Admin opened two synthetic evidence previews and cleared both on lock.');
+
+                const email = 'staff-browser-' + randomUUID() + '@sinichi.test';
+                const invite = page.locator('[data-invite]');
+                await invite.locator('[name=name]').fill('Synthetic Staff Invitation');
+                await invite.locator('[name=email]').fill(email);
+                await invite.locator('[name=role]').selectOption('csr');
+                const issued = page.waitForResponse(response =>
+                    new URL(response.url()).pathname === '/api/admin/staff' && response.request().method() === 'POST'
+                );
+                await invite.getByRole('button', { name: 'Create invitation' }).click();
+                assert.equal((await issued).status(), 201);
+                const invitation = page.locator('[data-invitation]');
+                const visibleCode = invitation.locator('[data-code]');
+                await invitation.waitFor();
+                const code = (await visibleCode.textContent()).trim();
+                assert.ok(/^[a-f0-9]{64}$/.test(code), 'Expected a synthetic invitation code');
+                await invitation.locator('[data-dismiss]').click();
+                assert.equal(await visibleCode.textContent(), '');
+
+                const fresh = await browser.newContext({ viewport: { width: 390, height: 844 } });
+                try {
+                    const activatePage = await fresh.newPage();
+                    activatePage.setDefaultTimeout(20000);
+                    await activatePage.goto(origin);
+                    await activatePage.getByRole('button', { name: 'Activate staff account' }).click();
+                    const activation = activatePage.locator('#content form');
+                    await activation.locator('[name=email]').fill(email);
+                    await activation.locator('[name=code]').fill(code);
+                    await activation.locator('[name=password]').fill(password);
+                    await activation.locator('[name=password_confirmation]').fill(password);
+                    const activated = activatePage.waitForResponse(response =>
+                        new URL(response.url()).pathname === '/api/activate' && response.request().method() === 'POST'
+                    );
+                    await activation.getByRole('button', { name: 'Activate account' }).click();
+                    const result = await activated;
+                    assert.equal(result.status(), 200);
+                    assert.equal((await result.json()).user.role, 'csr');
+                    await activatePage.getByRole('heading', { name: 'Verify email', exact: true }).waitFor();
+                    assert.equal(await activatePage.locator('#content [data-queue]').count(), 0);
+                } finally {
+                    await fresh.close();
+                }
+                console.log('Synthetic CSR invitation activated; email verification still required.');
+
             }
         } finally {
             await context.close();
