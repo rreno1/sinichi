@@ -43,6 +43,18 @@ ob_start();
     </section>
     <section class="history" aria-labelledby="history-title">
         <h2 class="section-title" id="history-title">Consultation History</h2>
+        <?php foreach ($history ?? [] as $visit): ?>
+            <div class="empty-row">
+                <div>
+                    <h3><?= e($visit->doctor_name ?? 'Consultation request') ?></h3>
+                    <p><?= e($visit->requested_at) ?> · <?= e(str_replace('_', ' ', $visit->status)) ?></p>
+                    <a href="<?= e(route('consultations.show', $visit->id)) ?>"><?= $visit->status === 'completed' ? 'View billing and document drafts' : 'View consultation' ?></a>
+                </div>
+            </div>
+        <?php endforeach; ?>
+        <?php if (($history ?? collect())->isNotEmpty()): ?>
+            <p><a href="<?= e(route('consultations.index')) ?>">View all consultations</a></p>
+        <?php else: ?>
         <div class="empty-row">
             <span class="care-icon"><?= view('sinichi::components.icon', ['icon' => 'history'])->render() ?></span>
             <div>
@@ -50,6 +62,7 @@ ob_start();
                 <p>Visit summaries and documents will appear here after your consultations.</p>
             </div>
         </div>
+        <?php endif; ?>
     </section>
 <?php
 $contentHtml = ob_get_clean();

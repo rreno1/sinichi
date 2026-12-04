@@ -78,5 +78,6 @@ it('serves private inline PDF drafts only to authorized participants and only af
     expect($response->getContent())->toStartWith('%PDF-');
     $this->assertDatabaseHas('consultation_document_access', ['actor_id' => $patient->id, 'document_id' => $document->id, 'action' => 'pdf_viewed']);
     $this->get("/consultations/$id/documents/$document->id")->assertOk()->assertSee('not for medical use');
+    $this->get('/dashboard')->assertOk()->assertSee('View billing and document drafts')->assertSee($doctor->name);
     $this->actingAs($doctor)->postJson("/consultations/$id/clinical-documents", clinicalDraftPayload())->assertConflict();
 });

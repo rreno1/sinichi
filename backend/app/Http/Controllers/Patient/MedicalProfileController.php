@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Patient;
 
 use App\Http\Controllers\Controller;
+use App\Services\ConsultationWorkflow;
 use App\Services\PatientMedicalProfile;
 use App\Services\Payments\PatientPaymentMethods;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\MessageBag;
 use Illuminate\View\View;
 
@@ -94,7 +96,13 @@ class MedicalProfileController extends Controller
             return to_route('payment-methods');
         }
 
-        return view('sinichi::patients.dashboard');
+        $history = app(ConsultationWorkflow::class)->enabled()
+            ? DB::table('consultations')->leftJoin('users', 'users.id', '=', 'consultations.doctor_id')
+                ->where('consultations.patient_id', $request->user()->id)->orderByDesc('consultations.id')
+                ->limit(5)->get(['consultations.id', 'consultations.reference', 'consultations.status', 'consultations.requested_at', 'users.name as doctor_name'])
+            : collect();
+
+        return view('sinichi::patients.dashboard', compact('history'));
     }
 
     private function wizard(int $step, string $revision, #[\SensitiveParameter] array $data): View
