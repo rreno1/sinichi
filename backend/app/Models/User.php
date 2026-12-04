@@ -21,9 +21,18 @@ class User extends Authenticatable
         if (!in_array($this->role,self::STAFF_ROLES,true)) return false;
         return $this->staffProfile()->exists();
     }
+    public function requiresStaffMfa(): bool {
+        if (!in_array($this->role,self::STAFF_ROLES,true)) return false;
+
+        // This exception belongs only to the password-protected team sandbox.
+        // Neither a request host header nor an environment name alone enables it.
+        return !(app()->environment('local')
+            && config('app.url') === 'https://deft-gray-finch-93.hostingersite.com'
+            && str_ends_with(strtolower($this->email), '@sinichi.test'));
+    }
     public function accountSummary(): array {
         return ['id'=>$this->id,'name'=>$this->name,'email'=>$this->email,'role'=>$this->role,
-            'account_status'=>$this->account_status,'onboarding_complete'=>$this->onboardingComplete(),'email_verified'=>(bool)$this->email_verified_at,'mfa_required'=>in_array($this->role,self::STAFF_ROLES,true),'mfa_enrolled'=>(bool)$this->mfa_enabled_at];
+            'account_status'=>$this->account_status,'onboarding_complete'=>$this->onboardingComplete(),'email_verified'=>(bool)$this->email_verified_at,'mfa_required'=>$this->requiresStaffMfa(),'mfa_enrolled'=>$this->requiresStaffMfa()&&(bool)$this->mfa_enabled_at];
     }
     public function identityVerification(){return $this->hasOne(IdentityVerification::class);}
     public function identityApproved():bool{return $this->identityVerification()->where('status','approved')->exists();}

@@ -36,7 +36,7 @@ class AccountSecurityController extends Controller{
     }
     public function enroll(Request $r){
         $r->validate(['password'=>'required|string|current_password:web']);
-        $u=$r->user();abort_unless($u->email_verified_at&&in_array($u->role,User::STAFF_ROLES,true)&&!$u->mfa_enabled_at,409,'Enrollment unavailable.');
+        $u=$r->user();abort_unless($u->email_verified_at&&$u->requiresStaffMfa()&&!$u->mfa_enabled_at,409,'Enrollment unavailable.');
         $otp=TOTP::create();
         $r->session()->put(['mfa_pending_secret'=>$otp->getSecret(),'mfa_pending_until'=>now()->addMinutes(10)->timestamp,'mfa_pending_user'=>$u->id]);
         return response()->json(['secret'=>$otp->getSecret(),'issuer'=>'Sinichi','account'=>$u->email,'period'=>30,'digits'=>6]);
@@ -52,7 +52,7 @@ class AccountSecurityController extends Controller{
         $d=$r->validate(['code'=>'required|string|regex:/^[0-9]{6}$/D']);
         $result=DB::transaction(function()use($r,$d){
             $u=User::whereKey($r->user()->id)->lockForUpdate()->firstOrFail();
-            abort_unless($u->email_verified_at&&in_array($u->role,User::STAFF_ROLES,true),403);
+            abort_unless($u->email_verified_at&&$u->requiresStaffMfa(),403);
             $enrolling=!$u->mfa_enabled_at;
             $secret=$u->mfa_secret;
             if($enrolling){
