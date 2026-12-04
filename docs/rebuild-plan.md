@@ -56,3 +56,22 @@ Before releasing this module for real records, a clinical owner needs to
 review the fields and required entries, set age/guardian policy and review
 the privacy notice. Agree on retention and deletion for drafts and clinical
 versions, protection and recovery of encryption keys, and backup access.
+
+
+### Mint UI baseline
+
+Use the reference palette: deep mint `#04140F` and `#0B3D2E` for anchors,
+`#2DD4A3` for primary actions and `#E6FFF7` for light tints. The semantic
+light/dark tokens in `binichi/public/css/account.css` keep copy, focus, and
+controls legible. The shared Blade shell aligns the navigation and content
+on one responsive frame. Use spacing and type to group content first;
+reserve raised or frosted surfaces for the navbar, profile menu and primary
+grouped actions. Use solid fallback surfaces where blur is unsupported.
+
+Avoid first-paint flicker: render account state, permissions and open/closed
+control state on the server, supply the versioned stylesheet in the head, use native
+system fonts and prefer CSS media queries over client-side theme rewrites.
+Do not mount sensitive page content until the backend has authenticated
+the request. Keep enhancements small and preserve keyboard behavior without
+them. Deploy both public CSS and JavaScript. The Chromium smoke tests cover
+the delayed stylesheet, page refresh, menu dismissal and alignment.

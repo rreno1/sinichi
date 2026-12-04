@@ -1,8 +1,9 @@
 @extends('sinichi::layout')
 @section('title', 'Medical profile')
-@section('shell', 'shell shell--workspace')
+@section('shell', 'shell--workspace')
+@section('surface', 'workspace wizard')
 @section('intro')
-    <p class="kicker">Medical profile · Step {{ $step }} of 3</p>
+    <p class="kicker">Medical profile <span aria-hidden="true">·</span> Step {{ $step }} of {{ count($steps) }}</p>
     <h1 id="page-title">{{ $steps[$step] }}</h1>
     <p class="intro">
         @if ($step === 1)
@@ -17,9 +18,12 @@
         @foreach ($steps as $number => $title)
             <li @if ($number === $step) aria-current="step" @endif>
                 @if ($number < $step)
-                    <a href="{{ route('onboarding.step', $number) }}">{{ $number }}. {{ $title }}</a>
+                    <a class="step-item" href="{{ route('onboarding.step', $number) }}">
+                        <span class="step-number" aria-hidden="true">@include('sinichi::shared.icon', ['icon' => 'check'])</span>
+                        <span>{{ $title }}</span>
+                    </a>
                 @else
-                    {{ $number }}. {{ $title }}
+                    <span class="step-item"><span class="step-number" aria-hidden="true">{{ $number }}</span><span>{{ $title }}</span></span>
                 @endif
             </li>
         @endforeach
@@ -96,7 +100,7 @@
             @if ($step === 3)
                 <button class="primary" name="intent" value="finish" type="submit">Save profile</button>
             @else
-                <button class="primary" name="intent" value="continue" type="submit">Continue</button>
+                <button class="primary" name="intent" value="continue" type="submit">Continue @include('sinichi::shared.icon', ['icon' => 'arrow'])</button>
                 <button class="quiet" name="intent" value="save" type="submit" formnovalidate>Save draft</button>
             @endif
         </div>
