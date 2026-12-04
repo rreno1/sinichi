@@ -13,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trimStrings(except: ['sdp']);
         $middleware->validateCsrfTokens(except: ['webhooks/xendit']);
         $middleware->web(prepend: [AccountResponseHeaders::class]);
         $middleware->redirectUsersTo(fn (Request $request) => match ($request->user()?->role) {
@@ -22,6 +23,6 @@ return Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['code', 'token', 'invitation_token']);
+        $exceptions->dontFlash(['code', 'token', 'invitation_token', 'client', 'sdp']);
     })
     ->create();
