@@ -7,7 +7,7 @@ const base=process.env.E2E_FRONTEND_ORIGIN || 'http://localhost:4173';
 const apiOrigin=process.env.E2E_API_ORIGIN || base;
 const password=process.env.DEMO_PASSWORD;
 assert.ok(password && password.length>=12,'Synthetic DEMO_PASSWORD required');
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
+const browser=await chromium.launch({...(process.env.E2E_CHROMIUM_EXECUTABLE?{executablePath:process.env.E2E_CHROMIUM_EXECUTABLE}:{channel:'chrome'}),headless:true,args:['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
 const artifacts=process.env.E2E_ARTIFACTS||'/tmp/sinichi-browser';
 await mkdir(artifacts,{recursive:true});
 function totp(secret){
@@ -23,7 +23,10 @@ async function session(viewport){
     const page=await context.newPage();page.setDefaultTimeout(35000);
     page.on('dialog',d=>void d.accept());
     // Record only endpoint paths and statuses, never credentials, tokens, or response bodies.
-    page.on('response',response=>{const url=new URL(response.url());if(url.pathname.startsWith('/api/')||url.pathname==='/sanctum/csrf-cookie')console.log('browser HTTP',response.request().method(),url.pathname,response.status());});
+    page.on('response',response=>{const url=new URL(response.url());if(url.pathname.startsWith('/api/')||url.pathname==='/sanctum/csrf-cookie')console.log('browser HTTP',response.request().method(),url.pathname,response.status());
+        if(response.status()===422&&url.pathname.endsWith('/sync')){
+            void response.json().then(data=>console.log('video validation fields',Object.keys(data.errors||{}),data.message==='Invalid signaling state.'?'invalid signaling state':'')).catch(()=>{});
+        }});
     return {context,page};
 }
 async function signIn(page,email){
@@ -51,15 +54,36 @@ try{
     await doctor.getByRole('button',{name:'Generate setup key'}).click();
     const secret=await doctor.locator('#content .font-mono').textContent();
     await doctor.locator('#content input[name=code]').fill(totp(secret));
+    // Hold the real history response to exercise the initial-render race.
+    let releaseHistory;
+    const historyGate = new Promise(resolve => { releaseHistory = resolve; });
+    const holdHistory = async route => {
+        const response = await route.fetch();
+        await historyGate;
+        await route.fulfill({response});
+    };
+    await doctor.route('**/api/doctor/completed-encounters*',holdHistory);
     await doctor.getByRole('button',{name:'Confirm authenticator'}).click();
-    await doctor.locator('[data-online]').waitFor();
+    try {
+        await doctor.locator('[data-online]').waitFor();
+        await doctor.locator('#workspace[aria-busy="true"] #content[inert]').waitFor({state:'attached'});
+    } finally {
+        releaseHistory();
+    }
+    await doctor.locator('#workspace[aria-busy="false"] #content:not([inert])').waitFor({state:'attached'});
+    await doctor.unroute('**/api/doctor/completed-encounters*',holdHistory);
     assert.equal((await api(doctor,'/security/status')).mfa_satisfied,true);
+    const availability = doctor.waitForResponse(response =>
+        new URL(response.url()).pathname === '/api/doctor/availability' &&
+        response.request().method() === 'PUT'
+    );
     await doctor.locator('[data-online]').click();
+    assert.equal((await availability).status(),200,'Doctor can go online after workspace initialization');
     await doctor.getByText('Online during scheduled shift',{exact:true}).waitFor();
     await noOverflow(doctor);
     await doctor.screenshot({path:artifacts+'/doctor-dashboard.png',fullPage:true});
     await signIn(patient,'patient@sinichi.test');
-    await patient.locator('[data-form=encounter]').waitFor();
+    await patient.locator('#workspace[aria-busy="false"] [data-form=encounter]').waitFor();
     await patient.locator('[data-form=encounter] select[name=coverage_id]').selectOption('');
     await patient.locator('[data-form=encounter] textarea[name=concern]').fill('Synthetic browser consultation only.');
     await patient.locator('[data-form=encounter] input[name=accept_price]').check();

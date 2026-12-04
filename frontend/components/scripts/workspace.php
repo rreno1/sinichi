@@ -34,7 +34,14 @@ async function show(user){
         if(!security.user.email_verified||(security.user.mfa_required&&!security.mfa_satisfied)){if(pageRole!=='guest'){location.replace('/auth/login.php');return;}account.hidden=true;renderPageSecurity(root,security,run,show,notice);return;}
     }
     if (pageRole !== user.role) { location.replace(rolePaths[user.role]); return; }
-    await renderRoleWorkspace(user);
+    // New role controls are mounted before their initial requests finish. Keep
+    // them out of the focus and click order until their handlers are ready.
+    root.inert = true;
+    try {
+        await renderRoleWorkspace(user);
+    } finally {
+        root.inert = false;
+    }
 }
 async function run(action){
     if(busy)return;

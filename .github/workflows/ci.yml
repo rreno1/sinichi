@@ -42,7 +42,7 @@ jobs:
           extensions: pdo_mysql, mbstring, dom, curl, gd
           tools: composer:v2
       - run: |
-          if [ -f composer.lock ]; then composer install --no-interaction --prefer-dist; else composer update --with-all-dependencies --no-interaction --prefer-dist; fi
+          composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
       - run: find app database/migrations routes -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: php artisan route:list --path=api
@@ -77,8 +77,7 @@ jobs:
           php artisan schedule:work > /tmp/sinichi-scheduler.log 2>&1 &
           scheduler=$!
           cd ../frontend
-          if [ -f package-lock.json ]; then npm ci --include=optional; else npm install --include=optional; fi
-          npm install --no-save --package-lock=false playwright@1.56.1
+          npm ci --include=optional
           npm run css:build
           php -S localhost:4173 -t . > /tmp/sinichi-php-frontend.log 2>&1 &
           frontend=$!
@@ -104,11 +103,14 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: |
-          if [ -f package-lock.json ]; then npm ci --include=optional; else npm install --include=optional; fi
+          npm ci --include=optional
       - run: npm test
       - run: npm run build
       - name: Compile PHP frontend Tailwind and lint pages
@@ -120,27 +122,25 @@ jobs:
             node --input-type=module -e 'import fs from "node:fs";const s=fs.readFileSync("/tmp/sinichi-page.html","utf8");const m=s.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/);if(!m)process.exit(1);fs.writeFileSync("/tmp/sinichi-page.js",m[1]);'
             node --check /tmp/sinichi-page.js
           done
-          node -e 'const s=require("node:fs").readFileSync("assets/css/output.css").toString("base64");for(let i=0;i<s.length;i+=3000)console.log("SINICHI_CSS_CHUNK_"+String(i/3000).padStart(4,"0")+":"+s.slice(i,i+3000));'
+          git diff --exit-code -- assets/css/output.css
       - uses: actions/upload-artifact@v4
         with:
           name: php-frontend-css
           path: frontend/assets/css/output.css
-      - name: Browser smoke check (guest desktop and mobile)
+      - name: PHP browser smoke check (guest desktop and mobile)
+        env:
+          SINICHI_API_URL: http://localhost:8000
         run: |
-          node -e 'require("node:http").createServer((req,res)=>{res.writeHead(401,{"Content-Type":"application/json"});res.end(JSON.stringify({message:"Unauthenticated."}));}).listen(8000,"localhost")' &
+          node tests/e2e/guest-api.mjs > /tmp/sinichi-guest-api.log 2>&1 &
           stub=$!
-          npm run preview -- --host localhost > /tmp/sinichi-preview.log 2>&1 &
+          php -S localhost:4173 -t . > /tmp/sinichi-php-guest.log 2>&1 &
           server=$!
           trap 'kill "$server" "$stub" 2>/dev/null || true' EXIT
-          for i in $(seq 1 30); do curl -fsS http://localhost:4173/ >/dev/null && break; sleep 1; done
-          for size in 1440,900 390,844; do
-            google-chrome --headless --no-sandbox --disable-dev-shm-usage --window-size="$size" --virtual-time-budget=5000 --dump-dom http://localhost:4173/ > /tmp/sinichi-browser.html
-            grep -q 'data-form="auth"' /tmp/sinichi-browser.html
-            grep -q 'data-session="guest"' /tmp/sinichi-browser.html
-            # Verify the mounted form, not the inert template.
-            grep -q 'id="content".*' /tmp/sinichi-browser.html
-            node -e 'const s=require("node:fs").readFileSync("/tmp/sinichi-browser.html","utf8").split("<template")[0]; if(!/data-form="auth"/.test(s))process.exit(1)'
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:4173/ >/dev/null 2>&1 && [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/me)" = 401 ] && break
+            sleep 1
           done
+          node tests/e2e/guest.mjs
       - run: npm audit --audit-level=high
       - uses: actions/upload-artifact@v4
         with:

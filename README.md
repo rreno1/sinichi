@@ -4,10 +4,10 @@ Development prototype only. Do not use actual patient information, provide actua
 
 ## Setup
 - PHP 8.4+ with PDO MySQL and GD, Composer, MySQL 8.4 (InnoDB), Node 22.12+ (Node 24 recommended).
-- In backend/: run composer update --with-all-dependencies (initial lock regeneration), copy .env.example to .env, provision the dedicated MySQL database and restricted database user (see docs/mysql.md), set DB_PASSWORD, run php artisan key:generate and php artisan migrate, then php artisan serve.
-- In frontend/: run npm install and npm run dev. Frontend uses HTML, Tailwind CSS and vanilla JavaScript. Vite only builds assets and proxies API and CSRF calls to Laravel.
+- In backend/: run composer install (use the committed lockfile), copy .env.example to .env, provision the dedicated MySQL database and restricted database user (see docs/mysql.md), set DB_PASSWORD, run php artisan key:generate and php artisan migrate, then php artisan serve.
+- In frontend/: run npm ci, then npm run css:build when changing styles. Serve the PHP frontend through Herd as described in frontend/README.md. The legacy Vite preview remains available temporarily for parity checks.
 - Verify with php artisan test in backend against the dedicated sinichi_test MySQL database and npm run build in frontend.
-- Commit both generated lockfiles after successful resolution and testing; do not deploy unlocked dependencies.
+- Commit both lockfiles when dependencies change. CI installs the locked versions; do not deploy unlocked dependencies.
 
 ## Scope
 Patient sign-in and basic onboarding, reusable unverified insurance profiles, request creation, CSR queue and atomic assignment, billing queue endpoints. No external insurance verification, actual calls, actual scheduling, claims processing or doctor consultation yet. Development-only demo staff accounts can be seeded. Production staff provisioning is not yet implemented.

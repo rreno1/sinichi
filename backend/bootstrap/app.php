@@ -17,7 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'identity.verified'=>\App\Http\Middleware\EnsureIdentityVerified::class,
         ]);
         $middleware->api(prepend:[\App\Http\Middleware\PrototypeBoundary::class,\App\Http\Middleware\RequestSize::class],append:[\App\Http\Middleware\NoStore::class]);
-        $middleware->trimStrings(except:['password','password_confirmation','current_password','token','code']);
+        // Preserve WebRTC SDP line delimiters exactly as received.
+        $middleware->trimStrings(except:['password','password_confirmation','current_password','token','code','sdp']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(['password','password_confirmation','current_password','token','code','card','selfie','member_number','sdp','subjective','objective','assessment','plan','patient_summary','correction','eligibility_reference','partner_reference']);
