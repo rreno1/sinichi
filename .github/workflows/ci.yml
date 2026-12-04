@@ -65,19 +65,27 @@ jobs:
           DEMO_PASSWORD: ci-synthetic-demo-only-2026
           SANCTUM_STATEFUL_DOMAINS: localhost:4173
           FRONTEND_ORIGIN: http://localhost:4173
+          E2E_FRONTEND_ORIGIN: http://localhost:4173
+          E2E_API_ORIGIN: http://localhost:8000
+          SINICHI_API_URL: http://localhost:8000
+          SESSION_SECURE_COOKIE: 'false' # Loopback-only synthetic HTTP CI.
         run: |
           php artisan migrate:fresh --force
           php artisan db:seed --force
           php artisan serve --host=localhost --port=8000 > /tmp/sinichi-api.log 2>&1 &
           backend=$!
+          php artisan schedule:work > /tmp/sinichi-scheduler.log 2>&1 &
+          scheduler=$!
           cd ../frontend
-          npm install --include=optional
+          if [ -f package-lock.json ]; then npm ci --include=optional; else npm install --include=optional; fi
           npm install --no-save --package-lock=false playwright@1.56.1
-          npm run build
-          npm run preview -- --host localhost > /tmp/sinichi-preview-e2e.log 2>&1 &
+          npm run css:build
+          php -S localhost:4173 -t . > /tmp/sinichi-php-frontend.log 2>&1 &
           frontend=$!
-          trap 'kill "$backend" "$frontend" 2>/dev/null || true' EXIT
+          trap 'kill "$backend" "$frontend" "$scheduler" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://localhost:4173/ >/dev/null && curl -fsS http://localhost:8000/up >/dev/null && break; sleep 1; done
+          curl -fsS http://localhost:4173/ >/dev/null
+          curl -fsS http://localhost:8000/up >/dev/null
           timeout 240s node tests/e2e/consultation.mjs
       - uses: actions/upload-artifact@v4
         if: always()

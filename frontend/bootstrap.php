@@ -14,7 +14,7 @@ $scriptNonce = base64_encode(random_bytes(24));
 header('Cache-Control: no-store, private');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
-header('Referrer-Policy: same-origin');
+header('Referrer-Policy: strict-origin-when-cross-origin');
 header('Permissions-Policy: camera=(self), microphone=(self), geolocation=()');
 header_remove('X-Powered-By');
 header("Content-Security-Policy: default-src 'self'; script-src 'nonce-".$scriptNonce."'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' ".$apiOrigin."; object-src 'none'; frame-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");

@@ -3,7 +3,8 @@ import { chromium } from 'playwright';
 import { createHmac } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-const base='http://localhost:4173';
+const base=process.env.E2E_FRONTEND_ORIGIN || 'http://localhost:4173';
+const apiOrigin=process.env.E2E_API_ORIGIN || base;
 const password=process.env.DEMO_PASSWORD;
 assert.ok(password && password.length>=12,'Synthetic DEMO_PASSWORD required');
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
@@ -21,16 +22,20 @@ async function session(viewport){
     const context=await browser.newContext({viewport,permissions:['camera','microphone']});
     const page=await context.newPage();page.setDefaultTimeout(35000);
     page.on('dialog',d=>void d.accept());
+    // Record only endpoint paths and statuses, never credentials, tokens, or response bodies.
+    page.on('response',response=>{const url=new URL(response.url());if(url.pathname.startsWith('/api/')||url.pathname==='/sanctum/csrf-cookie')console.log('browser HTTP',response.request().method(),url.pathname,response.status());});
     return {context,page};
 }
 async function signIn(page,email){
     await page.goto(base);
     await page.locator('#content input[name=email]').fill(email);
     await page.locator('#content input[name=password]').fill(password);
+    const login=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/login'&&r.request().method()==='POST');
     await page.locator('#content [data-submit]').click();
+    assert.equal((await login).status(),200,'Browser login must succeed');
 }
 async function api(page,path){
-    const response=await page.request.get(base+'/api'+path,{headers:{Accept:'application/json',Referer:base+'/'}});
+    const response=await page.request.get(apiOrigin+'/api'+path,{headers:{Accept:'application/json',Referer:base+'/',Origin:base}});
     assert.equal(response.status(),200,path);
     return response.json();
 }
