@@ -2,23 +2,37 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        //
-    }
-
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        //
+        $this->loadViewsFrom(base_path('../finichi/views'), 'sinichi');
+
+        RateLimiter::for('account-login', fn (Request $request) => [
+            Limit::perMinute(30)->by('ip:'.$request->ip()),
+            Limit::perMinute(8)->by($this->emailKey($request).':'.$request->ip()),
+        ]);
+        RateLimiter::for('account-recovery', fn (Request $request) => [
+            Limit::perMinutes(10, 12)->by('ip:'.$request->ip()),
+            Limit::perMinutes(10, 3)->by($this->emailKey($request).':'.$request->ip()),
+        ]);
+
+        ResetPassword::createUrlUsing(fn (User $user, string $token) => rtrim(config('app.url'), '/')
+            .route('password.reset', ['token' => $token, 'email' => $user->email], absolute: false));
+    }
+
+    private function emailKey(Request $request): string
+    {
+        $email = $request->input('email');
+
+        return hash('sha256', is_string($email) ? Str::lower(trim($email)) : '');
     }
 }

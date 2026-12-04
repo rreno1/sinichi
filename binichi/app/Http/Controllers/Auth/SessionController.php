@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Rules\PasswordByteLimit;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+
+class SessionController extends Controller
+{
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'string', 'email:rfc', 'max:254'],
+            'password' => ['bail', 'required', 'string', new PasswordByteLimit],
+        ]);
+        $accepted = Auth::attemptWhen(
+            ['email' => Str::lower($data['email']), 'password' => $data['password'], 'role' => 'patient'],
+            fn (User $user) => $user->email_verified_at !== null,
+        );
+        if (! $accepted) {
+            return back()->withErrors(['email' => 'Sign-in failed. Check your email and password and verify your email if you just registered.'])
+                ->withInput(['email' => $data['email']]);
+        }
+        $request->session()->forget('patient_registration');
+        $request->session()->regenerate(true);
+
+        return to_route('onboarding');
+    }
+
+    public function destroy(Request $request): RedirectResponse
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return to_route('login');
+    }
+}

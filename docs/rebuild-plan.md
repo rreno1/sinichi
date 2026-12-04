@@ -1,0 +1,43 @@
+# Sinichi MVP rebuild
+
+Keep Laravel/MySQL and the original binichi/finichi organization. Rebuild on
+a separate branch and empty database. Leave main and the Hostinger deployment
+untouched until a separate release decision. Do not seed dummy users or simulate
+clinical or billing behavior.
+
+| Order | Module | Acceptance gate |
+| --- | --- | --- |
+| 1 | Patient accounts | Email-code verification, verified-only sign-in, recovery, and actual sender delivery |
+| 2 | Onboarding and dashboard | Clinician-reviewed profile fields, resumable steps, least-data access, and self-pay entry |
+| 3 | On-demand clinicians and dispatch | Credential approval, Go online, stale presence cleanup, and at most one accepted assignment |
+| 4 | Consultations and billing | Real processor holds, retries/cancellation, reconnection, patient-only completion, and interruption review |
+| 5 | History and issued documents | Billing modal, protected inline PDFs, document correction, audit and retention |
+| Later | Coverage and premium | Confirmed coverage arrangement and identity safeguards; real subscription and appointment booking before checkout |
+
+Email proof is not identity proof or benefit eligibility. Keep patient profile
+versions, coverage applications/evidence, and clinician credential decisions
+separate. Do not collect PhilHealth evidence or offer a deduction until the
+applicable coverage arrangement is confirmed. Verified on-demand doctors can go
+online without a shift; before assignment they see only the minimum information
+needed to accept. Emergencies do not enter matching.
+
+A request refers to a saved price, readiness acknowledgement, consent, offers
+and at most one accepted assignment. An encounter references the assignment
+and relevant profile version. Processor-confirmed payment states (hold, capture,
+release, refund) are separate from clinical state and use idempotent operations.
+Patients explicitly confirm completion. A disconnect, browser close, or doctor
+action must not automatically charge a patient. An unresolved interruption goes
+to review without inventing a patient confirmation.
+
+Patients access their own records. Assigned doctors see required clinical data;
+coverage, finance and support have distinct permissions. Issued prescriptions,
+certificates, referrals and lab requests are attributable to an encounter and
+corrected by superseding or voiding them. The patient sees billing in a modal
+and opens authorized PDFs in a separate tab.
+
+Use a shared responsive shell, frosted surfaces, rounded dialogs, visible focus,
+clear errors, and predictable mobile forms. Keep See a Doctor Now primary,
+Schedule a Doctor visible but disabled until premium is ready, and Consultation
+History below them. Before using real data, complete clinical workflows, privacy
+and retention review, provider and processor verification, and operational
+readiness testing.
