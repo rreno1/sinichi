@@ -62,7 +62,9 @@
         closeLocal();
         status(text);
         if (notify && wasActive) {
+            startButton.disabled = true;
             try { await post('disconnect'); } catch { /* Lease expires if delivery fails. */ }
+            finally { startButton.disabled = false; }
         }
     }
     function newPeer() {

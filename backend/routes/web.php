@@ -111,11 +111,11 @@ Route::prefix('consultations')->name('consultations.')->middleware([RequireConsu
         Route::post('/{consultation}/documents', [WorkflowController::class, 'document'])->whereNumber('consultation')->name('document');
         Route::post('/{consultation}/ready', [WorkflowController::class, 'ready'])->whereNumber('consultation')->name('ready');
     });
-    Route::prefix('/{consultation}/video')->whereNumber('consultation')->name('video.')->group(function (): void {
-        Route::post('/connect', [VideoController::class, 'connect'])->middleware('throttle:10,1')->name('connect');
-        Route::post('/poll', [VideoController::class, 'poll'])->middleware('throttle:45,1')->name('poll');
-        Route::post('/signal', [VideoController::class, 'signal'])->middleware('throttle:20,1')->name('signal');
-        Route::post('/disconnect', [VideoController::class, 'disconnect'])->middleware('throttle:10,1')->name('disconnect');
+    Route::prefix('/{consultation}/video')->where(['consultation' => '[0-9]+'])->name('video.')->group(function (): void {
+        Route::post('/connect', [VideoController::class, 'connect'])->middleware('throttle:10,1,video-connect:')->name('connect');
+        Route::post('/poll', [VideoController::class, 'poll'])->middleware('throttle:45,1,video-poll:')->name('poll');
+        Route::post('/signal', [VideoController::class, 'signal'])->middleware('throttle:20,1,video-signal:')->name('signal');
+        Route::post('/disconnect', [VideoController::class, 'disconnect'])->middleware('throttle:10,1,video-disconnect:')->name('disconnect');
     });
     Route::get('/{consultation}', [WorkflowController::class, 'show'])->whereNumber('consultation')->name('show');
     Route::get('/{consultation}/status', [WorkflowController::class, 'status'])->whereNumber('consultation')->middleware('throttle:30,1')->name('status');
