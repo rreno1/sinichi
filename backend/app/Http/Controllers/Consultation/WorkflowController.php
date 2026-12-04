@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Consultation;
 
 use App\Http\Controllers\Controller;
 use App\Models\PatientProfileVersion;
+use App\Services\ClinicalDocuments;
 use App\Services\ConsultationWorkflow;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -94,7 +95,7 @@ class WorkflowController extends Controller
             }
         }
         $documents = ($doctor || $row->status === 'completed')
-            ? DB::table('consultation_documents')->where('consultation_id', $consultation)->orderBy('id')->get(['id', 'kind'])
+            ? DB::table('consultation_documents')->where('consultation_id', $consultation)->whereNotIn('id', DB::table('consultation_documents')->whereNotNull('supersedes_id')->select('supersedes_id'))->orderBy('id')->get(['id', 'kind', 'version'])
             : collect();
 
         return view('sinichi::consultations.room', compact('row', 'doctor', 'profile', 'notes', 'revision', 'concern', 'documents'));
@@ -162,15 +163,9 @@ class WorkflowController extends Controller
         return back()->with('status', 'Document draft saved.');
     }
 
-    public function viewDocument(Request $request, ConsultationWorkflow $workflow, int $consultation, int $document): View
+    public function viewDocument(Request $request, ClinicalDocuments $documents, int $consultation, int $document): View
     {
-        $row = $workflow->participant($request->user(), $consultation);
-        abort_unless($request->user()->role === 'doctor' || $row->status === 'completed', 404);
-        $draft = DB::table('consultation_documents')->where('consultation_id', $consultation)->where('id', $document)->first();
-        abort_unless($draft, 404);
-        $body = Crypt::decryptString($draft->encrypted_payload);
-
-        return view('sinichi::consultations.document', compact('row', 'draft', 'body'));
+        return view('sinichi::consultations.document', $documents->read($request->user(), $consultation, $document, 'viewed'));
     }
 
     public function ready(Request $request, ConsultationWorkflow $workflow, int $consultation): RedirectResponse|JsonResponse

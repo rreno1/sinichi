@@ -62,11 +62,13 @@ ob_start();
         </form>
     </section>
     <section class="care"><h2>Medical document drafts</h2>
-        <form class="fields" data-live-save="document" method="post" action="<?= e(route('consultations.document', $row->id)) ?>"><?= csrf_field() ?>
-            <label for="kind">Document type</label><select id="kind" name="kind"><?php foreach (\App\Services\ConsultationWorkflow::DOCUMENTS as $key => $label): ?><option value="<?= e($key) ?>"><?= e($label) ?></option><?php endforeach; ?></select>
-            <label for="body">Fictional draft content</label><textarea id="body" name="body" maxlength="4000" required></textarea>
-            <button class="primary" type="submit">Save document draft</button>
-        </form>
+        <p>Choose a document type and complete the appropriate clinical fields. All documents are fictional test drafts.</p>
+        <?php foreach (\App\Services\ClinicalDocuments::FIELDS as $kind => $fields): ?>
+            <details class="clinical-document-form">
+                <summary><?= e(\App\Services\ConsultationWorkflow::DOCUMENTS[$kind]) ?></summary>
+                <?= view('sinichi::consultations.document-form', ['kind' => $kind, 'consultationId' => $row->id])->render() ?>
+            </details>
+        <?php endforeach; ?>
     </section>
     <section class="care"><h2>Completion</h2>
         <p>Explain your findings and recommendations, ask if the patient has further questions, then ask them to confirm End Consultation.</p>
@@ -82,7 +84,7 @@ ob_start();
     </form>
 <?php elseif ($doctor && $row->status === 'ready'): ?><p>Waiting for the patient to confirm completion.</p><?php endif; ?>
 <?php if ($documents->isNotEmpty() || ($videoEnabled && $doctor)): ?><section class="history" data-document-list><h2>Document drafts — not valid medical documents</h2>
-    <?php foreach ($documents as $document): ?><p><a target="_blank" rel="noopener" href="<?= e(route('consultations.document.show', [$row->id, $document->id])) ?>"><?= e(\App\Services\ConsultationWorkflow::DOCUMENTS[$document->kind]) ?></a></p><?php endforeach; ?>
+    <?php foreach ($documents as $document): ?><p><a target="_blank" rel="noopener" href="<?= e(route('consultations.document.show', [$row->id, $document->id])) ?>"><?= e(\App\Services\ConsultationWorkflow::DOCUMENTS[$document->kind]) ?> · v<?= e($document->version) ?></a></p><?php endforeach; ?>
 </section><?php endif; ?>
 <?php if ($row->status === 'completed'): ?><p>Billing: ₱0. No charge or payout occurred.</p><?php endif; ?>
 <?php if (in_array($row->status, \App\Services\ConsultationWorkflow::ACTIVE, true)): ?>

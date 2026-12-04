@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\DoctorRegistrationController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Controllers\Consultation\ClinicalDocumentController;
 use App\Http\Controllers\Consultation\VideoController;
 use App\Http\Controllers\Consultation\WorkflowController;
 use App\Http\Controllers\Doctor\CredentialsController;
@@ -109,6 +110,7 @@ Route::prefix('consultations')->name('consultations.')->middleware([RequireConsu
         Route::post('/{consultation}/respond', [WorkflowController::class, 'respond'])->whereNumber('consultation')->name('respond');
         Route::post('/{consultation}/notes', [WorkflowController::class, 'notes'])->whereNumber('consultation')->name('notes');
         Route::post('/{consultation}/documents', [WorkflowController::class, 'document'])->whereNumber('consultation')->name('document');
+        Route::post('/{consultation}/clinical-documents', [ClinicalDocumentController::class, 'store'])->whereNumber('consultation')->middleware('throttle:10,1,clinical-document:')->name('clinical-document.store');
         Route::post('/{consultation}/ready', [WorkflowController::class, 'ready'])->whereNumber('consultation')->name('ready');
     });
     Route::prefix('/{consultation}/video')->where(['consultation' => '[0-9]+'])->name('video.')->group(function (): void {
@@ -122,6 +124,7 @@ Route::prefix('consultations')->name('consultations.')->middleware([RequireConsu
     Route::post('/{consultation}/join', [WorkflowController::class, 'join'])->whereNumber('consultation')->name('join');
     Route::post('/{consultation}/leave', [WorkflowController::class, 'leave'])->whereNumber('consultation')->name('leave');
     Route::get('/{consultation}/documents/{document}', [WorkflowController::class, 'viewDocument'])->whereNumber(['consultation', 'document'])->name('document.show');
+    Route::get('/{consultation}/documents/{document}/pdf', [ClinicalDocumentController::class, 'pdf'])->whereNumber(['consultation', 'document'])->middleware('throttle:15,1,clinical-pdf:')->name('document.pdf');
 });
 
 Route::post('/webhooks/xendit', XenditWebhookController::class)->name('webhooks.xendit');

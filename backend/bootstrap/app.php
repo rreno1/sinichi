@@ -23,6 +23,6 @@ return Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['code', 'token', 'invitation_token', 'client', 'sdp']);
+        $exceptions->dontFlash(['code', 'token', 'invitation_token', 'client', 'sdp', 'fields', 'reason']);
     })
     ->create();
