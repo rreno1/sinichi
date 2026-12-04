@@ -75,7 +75,7 @@
    background: radial-gradient(ellipse at 12% 5%, #d9efed 0%, transparent 52%),
                radial-gradient(ellipse at 98% 10%, #e7edf9 0%, transparent 48%), #f2f5f9;
  }
- body[data-patient-ui] .app-header { @apply border-0 bg-white/65; backdrop-filter: blur(12px); }
+ body[data-patient-ui] .app-header { @apply relative z-30 border-0 bg-white/65; backdrop-filter: blur(12px); }
  body[data-patient-ui] .app-shell { @apply max-w-4xl px-4 py-6 sm:px-8; }
  body[data-patient-ui] .workspace-heading { @apply mb-4; }
  body[data-patient-ui] .workspace-heading .eyebrow { @apply hidden; }
