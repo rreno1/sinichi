@@ -8,7 +8,7 @@ are enabled.
 
 - `backend/`: Laravel/MySQL, controllers by role, models, services, middleware,
   migrations, tests and public entry point.
-- `frontend/views/`: current server-rendered pages by role and shared
+- `frontend/`: native PHP pages by role and shared
   presentation components, outside the web document root.
 - [Coding conventions](docs/coding-standards.md)
 - [Rebuild plan](docs/rebuild-plan.md)

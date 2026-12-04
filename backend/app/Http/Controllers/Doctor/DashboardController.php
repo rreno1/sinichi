@@ -16,6 +16,6 @@ class DashboardController extends Controller
         $application = DB::table('doctor_applications')->where('user_id', $request->user()->id)->first();
         abort_unless($application, 403);
 
-        return view('sinichi::doctor.dashboard', ['application' => $application]);
+        return view('sinichi::doctors.dashboard', ['application' => $application]);
     }
 }

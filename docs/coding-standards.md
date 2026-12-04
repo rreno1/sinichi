@@ -12,13 +12,12 @@ application data, deployment configuration or unrelated business code.
   shared business logic and explicit security boundaries.
 - backend/routes, database/migrations and tests: versioned routes, MySQL
   schema changes, regression tests and browser journeys.
-- frontend: feature-oriented presentation. Current Blade pages remain in
-  frontend/views until parity is proven. Shared layout and components stay
+- frontend: feature-oriented presentation. Native PHP pages live directly in frontend by role. Shared layout and components stay
   outside the document root during this transitional server-rendered phase.
 
 ## Target frontend (PESO pattern)
 
-Migrate incrementally to plain PHP pages under frontend/auth,
+Maintain plain PHP pages under frontend/auth,
 frontend/patients, frontend/doctors and frontend/admin; reusable PHP includes
 under frontend/components; local styles under frontend/assets/css/input.css,
 output.css and style.css. Keep HTML and Tailwind utility classes in the page

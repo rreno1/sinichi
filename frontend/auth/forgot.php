@@ -1,0 +1,19 @@
+<?php
+$pageTitle = 'Forgot password';
+ob_start();
+?>
+    <h1 id="page-title">Reset your password</h1>
+    <p class="intro">Enter your account email and check your inbox for the reset link.</p>
+<?php
+$introHtml = ob_get_clean();
+ob_start();
+?>
+    <form class="fields w-full" method="post" action="<?= e(route('password.email')) ?>">
+        <?= csrf_field() ?>
+        <div><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" value="<?= e(old('email')) ?>" required <?php if ($errors->has('email')): ?> aria-invalid="true" <?php endif; ?>></div>
+        <button class="primary" type="submit">Send reset link</button>
+    </form>
+    <p class="links"><a href="<?= e(route('login')) ?>">Back to sign in</a></p>
+<?php
+$contentHtml = ob_get_clean();
+require __DIR__.'/../components/layout.php';

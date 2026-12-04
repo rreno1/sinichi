@@ -1,0 +1,13 @@
+{
+  "name": "sinichi-frontend",
+  "private": true,
+  "scripts": {
+    "build": "tailwindcss -i ./assets/css/input.css -o ./assets/css/output.css",
+    "dev": "tailwindcss -i ./assets/css/input.css -o ./assets/css/output.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "prettier": "3.10.1",
+    "tailwindcss": "^4.3.5"
+  }
+}

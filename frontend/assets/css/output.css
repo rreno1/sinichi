@@ -1,0 +1,11 @@
+/*! tailwindcss v4.1.10 | MIT License | https://tailwindcss.com */
+.min-h-screen {
+  min-height: 100vh;
+}
+.w-full {
+  width: 100%;
+}
+.antialiased {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

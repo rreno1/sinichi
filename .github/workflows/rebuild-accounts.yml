@@ -41,6 +41,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Compile local Tailwind utilities
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          cp assets/css/output.css ../backend/public/css/output.css
+      - name: Lint native PHP views
+        working-directory: frontend
+        run: find auth patients doctors components -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: composer install --prefer-dist --no-interaction
       - run: composer validate --strict
       - run: composer audit --locked

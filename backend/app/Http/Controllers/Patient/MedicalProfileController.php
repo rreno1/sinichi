@@ -52,7 +52,7 @@ class MedicalProfileController extends Controller
             $draft = $profiles->draft($request->user());
             $display = array_filter($input, fn ($value) => is_string($value) || $value === null);
 
-            return response()->view('sinichi::patient.onboarding', $this->viewData(
+            return response()->view('sinichi::patients.onboarding', $this->viewData(
                 $step, $revision, array_replace($draft?->payload ?? [], $display), $result['errors']
             ), 422);
         }
@@ -68,7 +68,7 @@ class MedicalProfileController extends Controller
             return to_route('onboarding');
         }
 
-        return view('sinichi::patient.profile', [
+        return view('sinichi::patients.profile', [
             ...$this->viewData(PatientMedicalProfile::REVIEW, '', $published->payload),
             'savedAt' => $published->created_at,
             'hasDraft' => $profiles->draft($request->user()) !== null,
@@ -85,13 +85,13 @@ class MedicalProfileController extends Controller
     public function dashboard(Request $request, PatientMedicalProfile $profiles): View|RedirectResponse
     {
         return $profiles->latest($request->user())
-            ? view('sinichi::patient.dashboard')
+            ? view('sinichi::patients.dashboard')
             : to_route('onboarding');
     }
 
     private function wizard(int $step, string $revision, #[\SensitiveParameter] array $data): View
     {
-        return view('sinichi::patient.onboarding', $this->viewData($step, $revision, $data));
+        return view('sinichi::patients.onboarding', $this->viewData($step, $revision, $data));
     }
 
     private function viewData(int $step, string $revision, #[\SensitiveParameter] array $data, ?MessageBag $fieldErrors = null): array

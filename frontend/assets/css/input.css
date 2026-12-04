@@ -1,0 +1,6 @@
+/* Utility layer only; Sinichi theme remains the base, without preflight. */
+@source "../../auth";
+@source "../../patients";
+@source "../../doctors";
+@source "../../components";
+@tailwind utilities;

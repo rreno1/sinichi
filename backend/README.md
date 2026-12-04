@@ -8,7 +8,7 @@
    Retain the same application key between releases and use separate keys in
    each environment.
 3. Point the web document root at `backend/public` and deploy the sibling
-   `frontend/views` directory alongside it (not inside the document root).
+   `frontend` directory alongside it (not inside the document root).
    Use the canonical HTTPS URL for `APP_URL`, turn debug off, and retain the
    secure, HttpOnly, same-site session cookie. For a strictly local HTTP test
    only, use `SESSION_SECURE_COOKIE=false`. Do not copy it to a deployed host.

@@ -1,4 +1,4 @@
-@php
+<?php
     $paths = [
         'chevron' => 'm6 9 6 6 6-6',
         'arrow' => 'M4 12h15m-6-6 6 6-6 6',
@@ -11,7 +11,7 @@
         'calendar' => 'M4 5h16a1 1 0 0 1 1 1v14H3V6a1 1 0 0 1 1-1Zm3-2v4m10-4v4M3 10h18',
         'history' => 'M3 13a9 9 0 1 0 2-6L3 9m0-5v5h5m4-2v6l4 2',
     ];
-@endphp
+?>
 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-    <path d="{{ $paths[$icon] }}"></path>
+    <path d="<?= e($paths[$icon]) ?>"></path>
 </svg>
