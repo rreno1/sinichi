@@ -16,6 +16,32 @@ const browser = await chromium.launch({
 async function withPatient(action) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     try {
+        // A generated test pattern exercises capture and cleanup without a
+        // physical camera, a person, or anything resembling an actual ID.
+        await context.addInitScript(() => {
+            if (!navigator.mediaDevices) return;
+            navigator.mediaDevices.getUserMedia = async ({ video }) => {
+                const canvas = document.createElement('canvas');
+                canvas.width = 640;
+                canvas.height = 480;
+                const ctx = canvas.getContext('2d');
+                const card = video?.facingMode?.ideal === 'environment';
+                function paint() {
+                    ctx.fillStyle = card ? '#175c80' : '#873930';
+                    ctx.fillRect(0, 0, 640, 480);
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '28px sans-serif';
+                    ctx.fillText(card ? 'SYNTHETIC PATTERN A' : 'SYNTHETIC PATTERN B', 48, 240);
+                }
+                paint();
+                const stream = canvas.captureStream(10);
+                const timer = setInterval(() => {
+                    if (stream.getTracks().some(track => track.readyState === 'live')) paint();
+                    else clearInterval(timer);
+                }, 100);
+                return stream;
+            };
+        });
         const page = await context.newPage();
         page.setDefaultTimeout(20000);
         await page.goto(origin);
@@ -67,8 +93,25 @@ try {
         await page.reload();
         await page.getByRole('heading', { name: 'Identity verification', exact: true }).waitFor();
         assert.equal(await page.locator('#content [data-request]').count(), 0);
+        const capture = page.locator('[data-capture]');
+        for (const kind of ['card', 'selfie']) {
+            await capture.locator('[data-start-' + kind + ']').click();
+            await capture.getByRole('button', { name: 'Capture', exact: true }).click();
+            await capture.locator('[data-' + kind + '-preview]').waitFor();
+            assert.equal(await capture.locator('video').evaluate(video => video.srcObject), null);
+        }
+        await capture.locator('[name=acknowledgment]').check();
+        const pending = page.waitForResponse(result =>
+            new URL(result.url()).pathname === '/api/identity' && result.request().method() === 'POST'
+        );
+        await capture.getByRole('button', { name: 'Submit for review' }).click();
+        assert.equal((await pending).status(), 201);
+        await page.getByText('Submitted. Waiting for administrator review.', { exact: true }).waitFor();
+        await page.reload();
+        await page.getByText('Submitted. Waiting for administrator review.', { exact: true }).waitFor();
+        assert.equal(await page.locator('#content [data-request]').count(), 0);
     });
-    console.log('PHP patient browser checks passed: signup verification gate, profile, health profile, and persistent identity gate.');
+    console.log('PHP patient browser checks passed: signup verification gate, profile, health profile, synthetic capture, and persistent pending identity gate.');
 } finally {
     await browser.close();
 }
