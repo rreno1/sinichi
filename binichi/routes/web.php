@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Auth\DoctorRegistrationController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Controllers\Doctor\DashboardController;
 use App\Http\Controllers\Patient\MedicalProfileController;
 use App\Http\Middleware\RequireVerifiedPatient;
 use Illuminate\Support\Facades\Route;
@@ -35,4 +37,20 @@ Route::middleware(['auth', 'auth.session'])->group(function (): void {
         Route::get('/profile', [MedicalProfileController::class, 'profile'])->name('profile');
         Route::post('/profile/edit', [MedicalProfileController::class, 'edit'])->name('profile.edit');
     });
+});
+
+Route::prefix('doctor')->name('doctor.')->group(function (): void {
+    if (! config('pilot.synthetic_only')) {
+        Route::middleware('guest')->group(function (): void {
+            Route::view('/login', 'sinichi::auth.login', ['doctor' => true])->name('login');
+            Route::post('/login', [SessionController::class, 'doctor'])->middleware('throttle:account-login');
+            Route::view('/register', 'sinichi::auth.register', ['doctor' => true])->name('register');
+            Route::post('/register', [DoctorRegistrationController::class, 'store'])->middleware('throttle:8,10,doctor-register:')->block(15, 5);
+            Route::get('/verify-email', [DoctorRegistrationController::class, 'show'])->name('verify.show');
+            Route::post('/verify-email', [DoctorRegistrationController::class, 'confirm'])->name('verify.confirm')->middleware('throttle:20,10,doctor-verify:')->block();
+            Route::post('/verify-email/resend', [DoctorRegistrationController::class, 'resend'])->name('verify.resend')->middleware('throttle:10,10,doctor-resend:')->block(15, 5);
+        });
+
+        Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'auth.session'])->name('dashboard');
+    }
 });
