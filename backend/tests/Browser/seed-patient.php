@@ -31,6 +31,13 @@ App\Models\User::factory()->patient()->create([
     'password' => $password,
 ]);
 
+// Independent verified account for post-verification staff onboarding.
+App\Models\User::factory()->csr()->create([
+    'name' => 'Synthetic CSR Onboarding',
+    'email' => 'browser-csr-onboarding@sinichi.test',
+    'password' => $password,
+]);
+
 // Distinct fictional shapes exercise image decoding, not identity matching.
 function fixtureJpeg(string $label, int $red, int $blue): string
 {

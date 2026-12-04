@@ -16,7 +16,8 @@ const browser = await chromium.launch({
     args: ['--no-sandbox'],
 });
 try {
-    for (const [role, heading, viewport] of [
+    for (const [role, heading, viewport, onboarding = false] of [
+        ['csr', 'Complete staff onboarding', { width: 390, height: 844 }, true],
         ['csr', 'PhilHealth and billing queue', { width: 390, height: 844 }],
         ['admin', 'Staff management', { width: 1440, height: 900 }],
     ]) {
@@ -25,7 +26,8 @@ try {
             const page = await context.newPage();
             page.setDefaultTimeout(20000);
             await page.goto(origin);
-            await page.locator('#content input[name=email]').fill(role + '@sinichi.test');
+            const email = onboarding ? 'browser-csr-onboarding@sinichi.test' : role + '@sinichi.test';
+            await page.locator('#content input[name=email]').fill(email);
             await page.locator('#content input[name=password]').fill(password);
             await page.locator('#content [data-submit]').click();
             await page.getByRole('button', { name: 'Generate setup key' }).waitFor();
@@ -41,6 +43,28 @@ try {
             assert.equal(await page.locator('#error').isVisible(), false);
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
             console.log('Authenticated PHP workspace mounted:', role);
+            if (onboarding) {
+                assert.equal(await page.locator('[data-queue]').count(), 0);
+                const form = page.locator('#workspace form').filter({
+                    has: page.getByRole('button', { name: 'Complete onboarding', exact: true }),
+                });
+                await form.locator('[name=phone]').fill('00000000000');
+                await form.locator('[name=department]').fill('Synthetic test department');
+                assert.ok(await form.locator('[name=professional_registration]').isDisabled());
+                await form.locator('[name=acknowledgment]').check();
+                const saved = page.waitForResponse(response =>
+                    new URL(response.url()).pathname === '/api/staff/onboarding'
+                    && response.request().method() === 'POST'
+                );
+                await form.getByRole('button', { name: 'Complete onboarding', exact: true }).click();
+                assert.equal((await saved).status(), 201);
+                const billing = page.getByRole('heading', { name: 'PhilHealth and billing queue', exact: true });
+                await billing.waitFor();
+                await page.reload();
+                await billing.waitFor();
+                console.log('Verified synthetic CSR onboarding persists across reload.');
+                continue;
+            }
             if (role === 'csr') {
                 const review = page.locator('[data-queue]').getByRole('button', { name: 'Review billing' });
                 await review.click();
