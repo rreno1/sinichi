@@ -16,7 +16,7 @@ class ClinicalDocumentPdf
         $options->setIsPhpEnabled(false);
         $options->setIsJavascriptEnabled(false);
         $options->setDefaultFont('DejaVu Sans');
-        $options->setChroot(resource_path());
+        $options->setChroot(base_path('vendor/dompdf/dompdf'));
         $pdf = new Dompdf($options);
         $pdf->setPaper('A4');
         $pdf->loadHtml(view('sinichi::consultations.document-pdf', $data)->render(), 'UTF-8');
