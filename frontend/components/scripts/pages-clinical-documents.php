@@ -25,7 +25,18 @@ async function renderPatientDocuments(panel,id){
     const data=await api('/encounters/'+id+'/documents');
     if(!panel.isConnected)return;
     panel.replaceChildren(element('h3','Clinical document previews','font-semibold'),element('p','Not valid for medical use.','text-xs text-amber-900'));
-    const list=element('ul','','space-y-3');for(const doc of data.documents)list.append(documentCard(doc));
+    const list=element('ul','','space-y-3');
+    for(const doc of data.documents){
+        const card=documentCard(doc);
+        if(!doc.voided){
+            const link=element('a','View PDF in a new tab','mt-2 inline-flex min-h-11 items-center rounded-xl bg-teal-50 px-3 text-sm font-semibold text-teal-800');
+            link.href=API_ORIGIN+'/api/encounters/'+encodeURIComponent(id)+'/documents/'+encodeURIComponent(doc.id)+'/pdf';
+            link.target='_blank';
+            link.rel='noopener noreferrer';
+            card.append(link);
+        }
+        list.append(card);
+    }
     if(!data.documents.length)list.append(element('li','No document previews yet.','text-sm text-slate-500'));
     panel.append(list);
     for(const a of data.summary_amendments)panel.append(element('p','Summary correction · '+new Date(a.attested_at).toLocaleString()+': '+a.correction,'text-sm whitespace-pre-wrap break-words'));

@@ -11,7 +11,7 @@ if (! isset($scriptNonce)) {
 <title><?= frontendEscape($pageTitle) ?> | Sinichi</title>
 <?php require __DIR__.'/page-assets.php'; ?>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900" data-session="pending" data-team-preview="<?= $privateTeamPreview ? 'true' : 'false' ?>">
+<body class="min-h-screen bg-slate-50 text-slate-900" data-session="pending"<?= ! empty($patientNavigation) ? ' data-patient-ui' : '' ?> data-team-preview="<?= $privateTeamPreview ? 'true' : 'false' ?>">
 <a class="skip-link" href="#workspace">Skip to workspace</a>
 <?php require __DIR__.'/navbar.php'; ?>
 <main class="app-shell">

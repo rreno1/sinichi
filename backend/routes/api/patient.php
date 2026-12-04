@@ -7,12 +7,14 @@ use App\Http\Controllers\Patient\HealthProfileController;
 use App\Http\Controllers\Patient\ClinicalController as PatientClinicalController;
 use App\Http\Controllers\Patient\ClinicalDocumentController as PatientDocuments;
 use App\Http\Controllers\Patient\PaymentController;
+use App\Http\Controllers\Patient\ScheduledDoctorController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('role:patient')->group(function(){
     Route::get('/profile',[PatientController::class,'profile']);
     Route::put('/profile',[PatientController::class,'onboard']);
     Route::middleware('onboarded')->group(function(){
+        Route::get('/scheduled-doctors', ScheduledDoctorController::class)->middleware('identity.prototype');
         Route::post('/coverage',[CoverageController::class,'store']);
         Route::put('/coverage/{id}',[CoverageController::class,'update'])->whereNumber('id');
         Route::get('/identity',[IdentityController::class,'show'])->middleware('identity.prototype');

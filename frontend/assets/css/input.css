@@ -69,3 +69,49 @@
 @media (prefers-reduced-motion: reduce) {
  *, *::before, *::after { scroll-behavior: auto !important; }
 }
+
+@layer components {
+ body[data-patient-ui] {
+   background: radial-gradient(ellipse at 12% 5%, #d9efed 0%, transparent 52%),
+               radial-gradient(ellipse at 98% 10%, #e7edf9 0%, transparent 48%), #f2f5f9;
+ }
+ body[data-patient-ui] .app-header { @apply border-0 bg-white/65; backdrop-filter: blur(12px); }
+ body[data-patient-ui] .app-shell { @apply max-w-4xl px-4 py-6 sm:px-8; }
+ body[data-patient-ui] .workspace-heading { @apply mb-4; }
+ body[data-patient-ui] .workspace-heading .eyebrow { @apply hidden; }
+ body[data-patient-ui] .workspace-heading h1 { @apply mt-0 text-3xl sm:text-4xl; }
+ body[data-patient-ui] .patient-layout { @apply grid-cols-1; }
+ body[data-patient-ui] .patient-layout .consultation-panel { @apply col-span-1; }
+ body[data-patient-ui] .dashboard-card {
+   @apply rounded-3xl border-0 bg-white/70 p-4 sm:p-6;
+   box-shadow: 0 10px 30px #27465b0d, inset 0 1px 0 #ffffff9e;
+   backdrop-filter: blur(12px);
+ }
+ body[data-patient-ui] #patient-menu-toggle { @apply border-0 bg-transparent text-slate-900 hover:bg-white/80; }
+ body[data-patient-ui] .patient-actions { @apply grid grid-cols-[1fr_1fr] gap-2; }
+ body[data-patient-ui] .patient-actions button { @apply min-w-0 rounded-xl px-3 py-3 text-sm leading-snug; }
+ body[data-patient-ui] .secondary { @apply border-0 bg-white/75 hover:bg-white; }
+ body[data-patient-ui] .patient-availability { @apply mt-3 mb-0 rounded-xl border-0 bg-transparent p-0; }
+ body[data-patient-ui] .patient-availability a { @apply mt-1 inline-block; }
+ body[data-patient-ui] .patient-emergency { @apply my-3 text-xs leading-normal text-slate-600; }
+ body[data-patient-ui] .patient-subpanel { @apply mt-3 space-y-2 rounded-2xl bg-white/60 p-3; }
+ body[data-patient-ui] .patient-roster-item { @apply rounded-xl bg-white/70 p-3; }
+ body[data-patient-ui] .history-card h2 { @apply mb-0; }
+ body[data-patient-ui] .history-card > ul { @apply mt-3; }
+ body[data-patient-ui] .patient-history-item { @apply rounded-2xl bg-white/70 p-3 text-sm; }
+ body[data-patient-ui] .patient-history-actions { @apply flex flex-wrap gap-2; }
+ body[data-patient-ui] .patient-profile-grid { @apply grid items-start gap-4 md:grid-cols-2; }
+ body[data-patient-ui] #health-profile { @apply md:col-span-2; }
+ body[data-patient-ui] .patient-profile-details { @apply mb-4 grid gap-2; }
+ body[data-patient-ui] .patient-profile-details dt { @apply text-xs font-semibold text-slate-600; }
+ body[data-patient-ui] .patient-profile-details dd { @apply break-words text-sm; }
+ body[data-patient-ui]:has(.patient-dialog[open]) { @apply overflow-hidden; }
+ .patient-dialog {
+   @apply fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-3xl border-0 bg-slate-50 p-0 text-slate-900;
+   max-height: calc(100dvh - 2rem);
+   box-shadow: 0 24px 60px #12283d30;
+ }
+ .patient-dialog::backdrop { background: #13263e52; backdrop-filter: blur(5px); }
+ .patient-dialog-inner { @apply grid gap-1 p-4 sm:p-6; }
+ .patient-dialog-close { @apply grid size-11 place-items-center rounded-full bg-white p-0 text-2xl font-normal leading-none text-slate-800 hover:bg-slate-100; }
+}

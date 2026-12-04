@@ -11,7 +11,7 @@ const {renderAuth,renderReset,renderAccount} = module_pages_auth;
 const root=document.getElementById('content'),workspace=document.getElementById('workspace'),logout=document.getElementById('logout'),error=document.getElementById('error'),noticeBox=document.getElementById('notice');
 const account=document.getElementById('account'),loading=document.getElementById('workspace-loading');
 const welcome=document.getElementById('welcome'),heading=document.getElementById('workspace-heading'),roleLabel=document.getElementById('role-label');
-const roleInfo={patient:['Patient','Your care','Request care, manage your profile and review consultations.'],doctor:['Doctor','Clinical workspace','Manage availability and ongoing consultations.'],csr:['Customer service','Billing workspace','Review coverage and consultation charges.'],admin:['Administrator','Operations workspace','Manage staff, schedules, verification and finance.']};
+const roleInfo={patient:['Patient','Dashboard',''],doctor:['Doctor','Clinical workspace','Manage availability and ongoing consultations.'],csr:['Customer service','Billing workspace','Review coverage and consultation charges.'],admin:['Administrator','Operations workspace','Manage staff, schedules, verification and finance.']};
 let busy=false,currentUser=null;
 const hasResetLink=location.hash.startsWith('#reset?');
 const resetParams=hasResetLink&&document.body.dataset.teamPreview!=='true'?new URLSearchParams(location.hash.slice(7)):null;

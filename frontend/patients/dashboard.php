@@ -1,26 +1,28 @@
 <?php
 require_once __DIR__.'/../bootstrap.php';
-$pageTitle = 'Patient workspace';
+$patientNavigation = true;
+$pageTitle = ($_GET['view'] ?? '') === 'profile' ? 'Patient profile' : 'Patient dashboard';
 require __DIR__.'/../components/page-start.php';
 ?>
 
-<template id="account-template"><h2>Account security</h2><form><label>Current password<input name="current_password" type="password" required autocomplete="current-password"></label><label>New password<input name="password" type="password" required minlength="12" maxlength="255" autocomplete="new-password"></label><label>Confirm password<input name="password_confirmation" type="password" required minlength="12" maxlength="255" autocomplete="new-password"></label><button>Change password</button></form><button class="secondary mt-4" data-back>Back to workspace</button></template>
+<template id="account-template"><h2>Account security</h2><form><label>Current password<input name="current_password" type="password" required autocomplete="current-password"></label><label>New password<input name="password" type="password" required minlength="12" maxlength="255" autocomplete="new-password"></label><label>Confirm password<input name="password_confirmation" type="password" required minlength="12" maxlength="255" autocomplete="new-password"></label><button>Change password</button></form><button class="secondary mt-4" data-back>Back to dashboard</button></template>
 
 <template id="onboarding-template"><h2>Patient profile</h2><form data-form="onboard"><label>Date of birth<input type="date" name="birth_date" required></label><label>Contact number<input type="tel" name="phone" maxlength="30" required></label><label>Home address<textarea name="address" maxlength="500" required rows="2"></textarea></label><label class="flex items-start gap-2"><input class="mt-1" type="checkbox" name="consent" required> I understand this is a development prototype using synthetic data only.</label><button>Save profile</button></form></template>
 
 <template id="patient-template">
 <div class="patient-layout">
     <section class="dashboard-card care-card" id="care-request" aria-labelledby="care-request-heading">
-        <p class="eyebrow">Start here</p>
-        <h2 id="care-request-heading">Consult a doctor</h2>
-        <p class="preview-notice mb-4">For medical emergencies, seek emergency services immediately. This preview is not a medical service.</p>
-        <div class="availability" data-capacity data-state="loading">
-            <p data-capacity-message role="status">Checking doctor availability…</p>
-            <div class="mt-2 flex flex-wrap items-center gap-2">
-                <button class="secondary" type="button" data-refresh-availability>Check availability</button>
-                <a class="underline" href="#care-history" data-active-link hidden>Go to current consultation</a>
-            </div>
+        <h2 id="care-request-heading">See a doctor</h2>
+        <div class="patient-actions">
+            <button type="button" data-refresh-availability>Request a doctor</button>
+            <button type="button" class="secondary" data-scheduled-doctors aria-expanded="false" aria-controls="scheduled-doctors">Browse scheduled doctors</button>
         </div>
+        <div class="availability patient-availability" data-capacity data-state="loading">
+            <p data-capacity-message role="status">Checking doctor availability…</p>
+            <a class="underline" href="#care-history" data-active-link hidden>Go to current consultation</a>
+        </div>
+        <section id="scheduled-doctors" class="patient-subpanel" aria-label="Scheduled doctors" hidden></section>
+        <p class="patient-emergency">Not for emergencies. Seek emergency services immediately if you need urgent help.</p>
         <form data-form="encounter" hidden inert>
             <label>What would you like to discuss?<textarea name="concern" maxlength="2000" rows="3" required></textarea></label>
             <label>Current location<textarea name="current_location" maxlength="500" rows="2" required></textarea></label>
@@ -29,34 +31,45 @@ require __DIR__.'/../components/page-start.php';
                 <p data-price></p>
                 <label class="flex items-start gap-2"><input type="checkbox" name="accept_price"> I accept the displayed self-pay estimate. No payment is collected in this prototype.</label>
             </section>
-            <button data-request disabled>Find a doctor</button>
+            <button data-request disabled>Submit consultation request</button>
         </form>
     </section>
     <section class="dashboard-card history-card" id="care-history" tabindex="-1">
         <div class="flex items-center justify-between gap-3">
-            <h2>Consultation history</h2>
+            <h2>Consultation History</h2>
             <button class="secondary" type="button" data-refresh-requests>Refresh</button>
         </div>
         <ul data-encounters class="space-y-2"></ul>
+        <dialog data-billing-dialog class="patient-dialog" aria-label="Consultation billing">
+            <div class="patient-dialog-inner">
+                <div class="flex justify-end"><button type="button" data-close-billing class="patient-dialog-close" aria-label="Close billing">×</button></div>
+                <section data-billing-content></section>
+            </div>
+        </dialog>
     </section>
     <section data-patient-video hidden class="dashboard-card consultation-panel"></section>
     <section data-clinical-summary hidden class="dashboard-card space-y-2"></section>
-    <details class="dashboard-card">
-        <summary>Profile and coverage</summary>
-        <div class="mt-4 space-y-4">
-            <button class="secondary" type="button" data-edit-profile>Edit profile</button>
-            <section id="coverage">
-                <h2>PhilHealth</h2>
-                <p data-membership class="mb-3 text-sm text-slate-600"></p>
-                <form data-form="coverage">
-                    <label>Demo member reference<input name="member_number" maxlength="100" required></label>
-                    <button class="secondary">Register PhilHealth</button>
-                </form>
-            </section>
-            <section id="health-profile" data-health-profile></section>
-        </div>
-    </details>
 </div>
+</template>
+
+<template id="patient-profile-template">
+    <div class="patient-profile-grid">
+        <section class="dashboard-card">
+            <h2>Personal information</h2>
+            <dl class="patient-profile-details" data-profile-details></dl>
+            <button class="secondary" type="button" data-edit-profile>Edit profile</button>
+            <a href="/patients/dashboard.php" data-profile-verify hidden>Continue identity verification</a>
+        </section>
+        <section class="dashboard-card" id="coverage">
+            <h2>Coverage</h2>
+            <p data-membership class="mb-3 text-sm text-slate-600"></p>
+            <form data-form="coverage">
+                <label>Demo PhilHealth member reference<input name="member_number" maxlength="100" required></label>
+                <button class="secondary">Register PhilHealth membership</button>
+            </form>
+        </section>
+        <section id="health-profile" class="dashboard-card" data-health-profile></section>
+    </div>
 </template>
 
 <template id="identity-template"><div class="flex items-center justify-between gap-3"><h2>Identity verification</h2><button class="secondary" data-edit-profile>Edit profile</button></div><p class="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Use fictional demonstration identification and a test subject only. Do not capture real identification or patient data. For emergencies, seek immediate emergency assistance.</p><p data-identity-status class="mb-4 text-sm" role="status"></p><form data-membership-form><label>Demo PhilHealth membership reference<input name="member_number" required maxlength="100" autocomplete="off"></label><button>Save membership</button></form><section data-capture hidden><h3 class="mb-2 font-semibold">Capture two images</h3><p class="mb-3 text-sm text-slate-600">Capture all readable card details, then capture a separate selfie. No gallery picker is provided.</p><label>Government-issued ID type<select data-id-type><option value="national_id">National ID</option><option value="passport">Passport</option><option value="drivers_license">Driver’s license</option><option value="other_government">Other government ID (manual review)</option><option value="philhealth">PhilHealth ID</option></select></label><video data-camera playsinline muted class="aspect-video w-full rounded-lg bg-slate-900 object-contain" hidden></video><p data-camera-status class="my-2 text-sm" role="status"></p><div class="flex flex-wrap gap-2"><button type="button" class="secondary" data-start-card>Open card camera</button><button type="button" class="secondary" data-start-selfie>Open selfie camera</button><button type="button" data-snap disabled>Capture</button><button type="button" class="secondary" data-stop>Stop camera</button></div><div class="my-4 grid grid-cols-2 gap-3"><figure><img data-card-preview hidden alt="Captured demo card" class="aspect-video w-full rounded-lg object-contain"><figcaption class="text-xs">Card</figcaption></figure><figure><img data-selfie-preview hidden alt="Captured demo selfie" class="aspect-video w-full rounded-lg object-contain"><figcaption class="text-xs">Selfie</figcaption></figure></div><form data-submit-evidence><label class="flex items-start gap-2"><input name="acknowledgment" type="checkbox" required> I confirm these are synthetic demonstration images. They will be securely transmitted for manual review.</label><button data-evidence-submit disabled>Submit for review</button></form></section><button class="secondary mt-4" data-refresh-identity>Refresh status</button></template>
@@ -97,10 +110,21 @@ const {renderIdentity} = module_pages_identity;
 const {mount,formData,element} = module_shared_dom;
 async function renderPatient(root,run,notice){
     const data=await api('/profile');
+    const profileView=new URLSearchParams(location.search).get('view')==='profile';
+    const heading=document.getElementById('workspace-title');
+    const description=document.getElementById('workspace-subtitle');
+    heading.textContent=profileView?'Profile':'Dashboard';
+    description.textContent=profileView?'Manage your personal information, health profile and coverage.':'';
+    description.hidden=!profileView;
     function editProfile(){
         mount(root,'onboarding-template');
         const form=root.querySelector('form');
         for(const field of ['birth_date','phone','address'])form.elements[field].value=data.profile?.[field]||'';
+        if(data.profile?.address){
+            const back=element('a','Back to profile','mt-4 inline-block text-sm font-semibold text-teal-800 underline');
+            back.href='/patients/dashboard.php?view=profile';
+            form.after(back);
+        }
         form.addEventListener('submit',e=>{e.preventDefault();const values=formData(form);void run(async()=>{await api('/profile','PUT',{...values,consent:values.consent==='on'});await renderPatient(root,run,notice);});});
     }
     if(!data.profile?.address){editProfile();return;}
@@ -111,26 +135,69 @@ async function renderPatient(root,run,notice){
         return;
     }
     const identity=await api('/identity');
+    const membership=data.coverages[0];
+    if(profileView){
+        mount(root,'patient-profile-template');
+        const details=root.querySelector('[data-profile-details]');
+        for(const [label,value] of [['Date of birth',data.profile.birth_date],['Contact number',data.profile.phone],['Home address',data.profile.address]]){
+            const field=element('div');
+            field.append(element('dt',label),element('dd',value||'Not provided'));
+            details.append(field);
+        }
+        root.querySelector('[data-edit-profile]').addEventListener('click',editProfile);
+        root.querySelector('[data-profile-verify]').hidden=identity.verification?.status==='approved';
+        const coverage=root.querySelector('[data-form=coverage]');
+        coverage.hidden=Boolean(membership);
+        root.querySelector('[data-membership]').textContent=membership?(membership.verification_status==='verified'?'PhilHealth membership confirmed. Eligibility is reviewed for each consultation.':'PhilHealth membership pending review. Self-pay remains available.'):'No PhilHealth membership on file.';
+        coverage.addEventListener('submit',e=>{
+            e.preventDefault();const values=formData(coverage);
+            void run(async()=>{await api('/coverage','POST',{...values,payer:'philhealth'});await renderPatient(root,run,notice);});
+        });
+        await renderHealthProfile(root.querySelector('[data-health-profile]'),run,notice,null,health);
+        return;
+    }
     if(identity.verification?.status!=='approved'){
         renderIdentity(root,run,notice,data,identity.verification,editProfile,()=>renderPatient(root,run,notice));return;
     }
     mount(root,'patient-template');
-    root.querySelector('[data-edit-profile]').addEventListener('click',editProfile);
-    const request=root.querySelector('[data-form=encounter]'),coverage=root.querySelector('[data-form=coverage]'),list=root.querySelector('[data-encounters]'),capacity=root.querySelector('[data-capacity]');
+    const request=root.querySelector('[data-form=encounter]'),list=root.querySelector('[data-encounters]'),capacity=root.querySelector('[data-capacity]');
     request.elements.current_location.value=data.profile.address;
-    const billingPanel=element('section','','mt-4 space-y-2 rounded-lg border border-slate-200 p-4');billingPanel.hidden=true;list.after(billingPanel);
+    const billingDialog=root.querySelector('[data-billing-dialog]');
+    const billingPanel=billingDialog.querySelector('[data-billing-content]');
+    const closeBilling=billingDialog.querySelector('[data-close-billing]');
+    closeBilling.addEventListener('click',()=>billingDialog.close());
+    let pointerStartedOutside=false;
+    function outsideDialog(event){
+        const rect=billingDialog.getBoundingClientRect();
+        return event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom;
+    }
+    billingDialog.addEventListener('pointerdown',event=>{pointerStartedOutside=event.target===billingDialog&&outsideDialog(event);});
+    billingDialog.addEventListener('click',event=>{
+        if(pointerStartedOutside&&event.target===billingDialog&&outsideDialog(event))billingDialog.close();
+        pointerStartedOutside=false;
+    });
+    billingDialog.addEventListener('close',()=>billingPanel.replaceChildren());
+    async function showBilling(id){
+        billingDialog.setAttribute('aria-label','Billing for consultation #'+id);
+        billingPanel.replaceChildren(element('p','Loading consultation billing…','text-sm text-slate-600'));
+        if(!billingDialog.open)billingDialog.showModal();
+        closeBilling.disabled=false;
+        try{await renderPatientInvoice(billingPanel,id,run,notice);}
+        catch(e){if(billingDialog.open)billingPanel.replaceChildren(element('p','Could not open billing. Close this window and try again.','text-sm text-slate-600'));}
+        finally{if(!billingDialog.open)billingPanel.replaceChildren();}
+    }
     const summary=root.querySelector('[data-clinical-summary]'),video=root.querySelector('[data-patient-video]');
     function clearVideo(){video.dataset.encounter='';video.hidden=true;video.replaceChildren();}
-    const membership=data.coverages[0],{rate}=await api('/self-pay-quote');
+    const {rate}=await api('/self-pay-quote');
     const selfPay=root.querySelector('[data-self-pay]');
     const accept=request.elements.accept_price;
-    let available=false,active=false;
+    let available=false,active=false,wantsRequest=false;
     const statusMessage=capacity.querySelector('[data-capacity-message]');
     const activeLink=capacity.querySelector('[data-active-link]');
     root.querySelector('[data-price]').textContent=rate?'Self-pay estimate: '+money(rate.amount_centavos)+' · PhilHealth deduction: ₱0':'Self-pay fee not yet configured.';
     function sync(){
         const self=request.elements.coverage_id.value==='';
-        const canRequest=available&&!active;
+        const canRequest=available&&!active&&wantsRequest;
         selfPay.hidden=!self;
         accept.disabled=!self;
         accept.required=self;
@@ -146,8 +213,6 @@ async function renderPatient(root,run,notice){
     }
     request.elements.coverage_id.addEventListener('change',sync);accept.addEventListener('change',sync);
     if(membership?.verification_status==='verified'){const opt=element('option','PhilHealth · '+membership.verification_status);opt.value=membership.id;request.elements.coverage_id.append(opt);request.elements.coverage_id.value=String(membership.id);}
-    coverage.hidden=Boolean(membership);
-    root.querySelector('[data-membership]').textContent=membership?(membership.verification_status==='verified'?'Membership confirmed. Consultation-specific benefit eligibility is not yet confirmed.':'Membership pending manual review. Self-pay remains available.'):'No membership recorded. You can register later.';
     let pendingRefresh=null,lastHistory=null;
     const activeStatuses=new Set(['queued','offered','reserved','consulting']);
     function refresh(){
@@ -165,24 +230,25 @@ async function renderPatient(root,run,notice){
             if(signature!==lastHistory){
             const fragment=document.createDocumentFragment();
             for(const e of encounters){
-                const li=element('li','','rounded-lg border border-slate-200 p-3 text-sm');
+                const li=element('li','','patient-history-item');
                 const waiting=['queued','offered','reserved'].includes(e.status);
                 const label=({queued:'Waiting for doctor',offered:'Matching with a doctor',reserved:'Doctor reserved — confirm payment and join video',expired:'Request expired — no charge',cancelled:'Cancelled — authorization released',interrupted:'Interrupted — no capture'})[e.status]||e.status;
                 const top=element('div','','flex flex-wrap items-center justify-between gap-2');
                 top.append(element('strong','Consultation #'+e.id),element('span',new Date(e.created_at).toLocaleDateString(),'text-xs text-slate-500'));
-                li.append(top,element('p',label,'mt-2 text-slate-700'));
-                if(waiting){const button=element('button','Cancel request','secondary mt-2');button.addEventListener('click',()=>void run(async()=>{await api('/encounters/'+e.id+'/cancel','POST');if(pendingRefresh)await pendingRefresh;await refresh();notice('Request cancelled.');}));li.append(button);}
+                li.append(top,element('p',label,'mt-1 text-slate-700'));
+                const actions=element('div','','patient-history-actions');li.append(actions);
+                if(waiting){const button=element('button','Cancel request','secondary mt-2');button.addEventListener('click',()=>void run(async()=>{await api('/encounters/'+e.id+'/cancel','POST');if(pendingRefresh)await pendingRefresh;await refresh();notice('Request cancelled.');}));actions.append(button);}
                 if(e.status==='reserved'||['draft','finalized'].includes(e.billing_status)){
                     const billing=element('button',e.status==='reserved'?'Review and authorize payment':'View billing','secondary mt-2');
-                    billing.addEventListener('click',()=>void run(async()=>{billingPanel.hidden=false;await renderPatientInvoice(billingPanel,e.id,run,notice);}));
-                    li.append(billing);
+                    billing.addEventListener('click',()=>void run(()=>showBilling(e.id)));
+                    actions.append(billing);
                 }
                 if(['reserved','consulting'].includes(e.status)){
                     const enter=element('button','Open private video room','secondary mt-2');
                     enter.addEventListener('click',()=>void run(async()=>{
                         if(video.dataset.encounter===String(e.id))return;
                         const payment=await api('/encounters/'+e.id+'/billing');
-                        if(!payment.video_ready){billingPanel.hidden=false;await renderPatientInvoice(billingPanel,e.id,run,notice);notice('Confirm the consultation charge before joining.');return;}
+                        if(!payment.video_ready){await showBilling(e.id);return;}
                         const data=await api('/encounters/'+e.id+'/clinical');
                         if(!data.consented_at){
                             if(!window.confirm('This is a synthetic video consultation. No actual medical service, recording or payment occurs. Accept demo consultation consent?'))return;
@@ -190,7 +256,7 @@ async function renderPatient(root,run,notice){
                         }
                         clearVideo();video.dataset.encounter=String(e.id);renderVideoRoom(video,e.id,'patient');
                     }));
-                    li.append(enter);
+                    actions.append(enter);
                 }
                 if(['reserved','consulting','completed'].includes(e.status)){
                     const details=element('button','Consultation consent / summary','secondary mt-2');
@@ -211,7 +277,20 @@ async function renderPatient(root,run,notice){
                         }
                         const close=element('button','Close','secondary');close.addEventListener('click',()=>{summary.hidden=true;summary.replaceChildren();});summary.append(close);summary.hidden=false;
                     }));
-                    li.append(details);
+                    actions.append(details);
+                    if(e.status==='completed'){
+                        const documents=element('button','Medical documents','secondary mt-2');
+                        documents.addEventListener('click',()=>void run(async()=>{
+                            summary.hidden=false;
+                            summary.replaceChildren(element('p','Loading medical documents…','text-sm'));
+                            try{await renderPatientDocuments(summary,e.id);}
+                            catch(e){summary.replaceChildren(element('p',e.status===404?'No medical documents issued for this consultation.':'Could not load medical documents. Try again.','text-sm'));}
+                            const close=element('button','Close documents','secondary');
+                            close.addEventListener('click',()=>{summary.hidden=true;summary.replaceChildren();documents.focus();});summary.append(close);
+                            summary.tabIndex=-1;summary.focus();
+                        }));
+                        actions.append(documents);
+                    }
                 }
                 fragment.append(li);
             }
@@ -241,7 +320,33 @@ async function renderPatient(root,run,notice){
         if(list.isConnected)setTimeout(loop,active?4000:12000);
     }
     root.querySelector('[data-refresh-requests]').addEventListener('click',()=>void run(refresh));
-    root.querySelector('[data-refresh-availability]').addEventListener('click',()=>void run(refresh));
+    root.querySelector('[data-refresh-availability]').addEventListener('click',()=>void run(async()=>{
+        wantsRequest=true;
+        await refresh();
+        if(active){document.getElementById('care-history')?.focus();return;}
+        if(!request.hidden)request.elements.concern.focus();
+    }));
+    const browse=root.querySelector('[data-scheduled-doctors]'),roster=root.querySelector('#scheduled-doctors');
+    browse.addEventListener('click',()=>{
+        if(!roster.hidden){roster.hidden=true;browse.setAttribute('aria-expanded','false');return;}
+        void run(async()=>{
+            roster.hidden=false;browse.setAttribute('aria-expanded','true');
+            roster.replaceChildren(element('h3','Scheduled doctors','font-semibold'),element('p','Checking upcoming hours…','text-sm'));
+            try{
+                const {doctors}=await api('/scheduled-doctors');
+                if(!roster.isConnected)return;
+                roster.lastElementChild.textContent=doctors.length?'Upcoming Sinichi hours · Philippine time':'No upcoming hours are posted yet.';
+                const times=new Intl.DateTimeFormat('en-PH',{timeZone:'Asia/Manila',dateStyle:'medium',timeStyle:'short'});
+                const list=element('ul','','space-y-2');
+                for(const doctor of doctors){
+                    const item=element('li','','patient-roster-item');
+                    item.append(element('strong',doctor.name),element('p',times.formatRange(new Date(doctor.starts_at),new Date(doctor.ends_at)),'text-sm text-slate-600'));
+                    list.append(item);
+                }
+                roster.append(list,element('p','This list shows posted hours. It does not reserve an appointment.','text-xs text-slate-600'));
+            }catch(e){if(roster.isConnected)roster.lastElementChild.textContent='Could not load scheduled doctors. Close this list and try again.';}
+        });
+    });
     request.addEventListener('submit',e=>{
         e.preventDefault();
         if(request.querySelector('[data-request]').disabled)return;
@@ -250,17 +355,15 @@ async function renderPatient(root,run,notice){
             await api('/encounters','POST',{...values,service:'telehealth',coverage_id:values.coverage_id||null,self_pay_rate_id:values.coverage_id?null:rate?.id,accept_price:values.coverage_id?undefined:accept.checked});
             if(pendingRefresh)await pendingRefresh;
             if(!list.isConnected)return;
-            active=true;
+            active=true;wantsRequest=false;
             showAvailability('active','A consultation request is in progress.');
             await refresh();
             notice('Matching request created. No payment collected.');
         });
     });
-    coverage.addEventListener('submit',e=>{e.preventDefault();const values=formData(coverage);void run(async()=>{await api('/coverage','POST',{...values,payer:'philhealth'});await renderPatient(root,run,notice);});});
     await refresh();
     if(!list.isConnected)return;
     setTimeout(loop,active?4000:12000);
-    await renderHealthProfile(root.querySelector('[data-health-profile]'),run,notice,null,health);
 }
 return {renderPatient};
 })();

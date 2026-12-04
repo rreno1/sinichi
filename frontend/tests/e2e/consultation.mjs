@@ -79,6 +79,16 @@ try{
     await noOverflow(doctor);
     await doctor.screenshot({path:artifacts+'/doctor-dashboard.png',fullPage:true});
     await signIn(patient,'patient@sinichi.test');
+    await patient.getByRole('heading',{name:'Dashboard',exact:true}).waitFor();
+    await patient.getByRole('button',{name:'Patient menu'}).click();
+    await patient.getByRole('link',{name:'Profile',exact:true}).click();
+    await patient.getByRole('heading',{name:'Coverage',exact:true}).waitFor();
+    await patient.getByRole('button',{name:'Patient menu'}).click();
+    await patient.getByRole('link',{name:'Dashboard',exact:true}).click();
+    await patient.getByRole('button',{name:'Browse scheduled doctors'}).click();
+    await patient.getByRole('region',{name:'Scheduled doctors'}).getByText('Upcoming Sinichi hours · Philippine time').waitFor();
+    await patient.getByRole('button',{name:'Browse scheduled doctors'}).click();
+    await patient.getByRole('button',{name:'Request a doctor',exact:true}).click();
     await patient.locator('#workspace[aria-busy="false"] [data-form=encounter]').waitFor();
     await patient.locator('[data-form=encounter] select[name=coverage_id]').selectOption('');
     await patient.locator('[data-form=encounter] textarea[name=concern]').fill('Synthetic browser consultation only.');
@@ -88,6 +98,7 @@ try{
     await patient.locator('[data-request]').click();
     await doctor.locator('[data-accept]').click();
     await patient.getByRole('button',{name:'Review and authorize payment'}).click();
+    await patient.getByRole('dialog',{name:/Billing for consultation/}).waitFor();
     const checkout=patient.locator('#care-history form').filter({has:patient.locator('select[name=network]')});
     await checkout.locator('select[name=network]').selectOption('visa');
     await checkout.locator('input[name=password]').fill(password);
@@ -97,6 +108,8 @@ try{
     const history=await api(patient,'/care-status');
     const id=history.encounters.find(e=>e.status==='reserved').id;
     assert.equal((await api(patient,'/encounters/'+id+'/billing')).invoice.status,'demo_authorized');
+    await patient.getByRole('button',{name:'Close billing',exact:true}).click();
+    await patient.getByRole('dialog',{name:/Billing for consultation/}).waitFor({state:'hidden'});
     await patient.getByRole('button',{name:'Open private video room'}).click();
     await patient.locator('[data-join-call]').click();
     await doctor.locator('[data-join-call]').click();
@@ -154,6 +167,21 @@ try{
     const patientSummary=patient.locator('[data-clinical-summary]');
     await patientSummary.getByText('SYNTHETIC — NOT VALID FOR MEDICAL USE',{exact:true}).waitFor();
     await patientSummary.getByText(/Synthetic appended summary correction/).waitFor();
+    const viewPdf=patientSummary.getByRole('link',{name:'View PDF in a new tab'});
+    await viewPdf.waitFor();
+    assert.equal(await viewPdf.getAttribute('target'),'_blank');
+    assert.equal(await viewPdf.getAttribute('download'),null);
+    const pdfUrl=await viewPdf.getAttribute('href');
+    const pdf=await patient.context().request.get(pdfUrl,{headers:{Accept:'text/html,application/pdf'}});
+    assert.equal(pdf.status(),200);
+    assert.equal(pdf.headers()['content-type'],'application/pdf');
+    assert.match(pdf.headers()['content-disposition'],/^inline;/);
+    assert.match(pdf.headers()['cache-control'],/no-store/);
+    assert.equal((await pdf.body()).subarray(0,5).toString(),'%PDF-');
+    const outsider=await browser.newContext();
+    try{assert.equal((await outsider.request.get(pdfUrl,{headers:{Accept:'text/html,application/pdf'}})).status(),401);}
+    finally{await outsider.close();}
+    await patient.getByRole('button',{name:'Patient menu'}).click();
     await patient.locator('#logout').click();
     await patient.locator('#content [data-submit]').waitFor();
     assert.equal(await patient.locator('#content').getByText('Synthetic patient_summary',{exact:true}).count(),0);
@@ -161,3 +189,4 @@ try{
     await doctor.locator('#content [data-submit]').waitFor();
     console.log('Authenticated two-browser consultation passed: MFA, matching, authorization, consent, fake WebRTC media, clinical attestation, simulated capture, synthetic referral and append-only summary correction, sign out.');
 }finally{await browser.close();}
+
