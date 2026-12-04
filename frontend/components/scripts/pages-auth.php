@@ -12,7 +12,7 @@ function renderAuth(root,run,onLogin,notice=()=>{}){
     mount(root,'auth-template');
     const form=root.querySelector('form');
     let mode='login';
-    root.querySelector('[data-switch]').addEventListener('click',()=>{
+    root.querySelector('[data-switch]')?.addEventListener('click',()=>{
         mode=mode==='login'?'register':'login';
         const register=mode==='register';
         root.querySelector('[data-title]').textContent=register?'Create patient account':'Sign in';
@@ -22,7 +22,7 @@ function renderAuth(root,run,onLogin,notice=()=>{}){
         form.elements.password.autocomplete=register?'new-password':'current-password';
         form.elements.password.minLength=register?12:0;
     });
-    root.querySelector('[data-forgot]').addEventListener('click',()=>renderForgot(root,run,onLogin,notice));
+    root.querySelector('[data-forgot]')?.addEventListener('click',()=>renderForgot(root,run,onLogin,notice));
     root.querySelector('[data-activate]').addEventListener('click',()=>renderActivation(root,run,onLogin,notice));
     form.addEventListener('submit',e=>{e.preventDefault();const data=formData(form);void run(async()=>{const result=await api('/'+mode,'POST',data);await onLogin(result.user);});});
 }

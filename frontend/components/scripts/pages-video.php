@@ -80,22 +80,43 @@ function renderVideoRoom(panel,id,role){
             if(!e.status||e.status===409)restartRequested=true;
         }finally{polling=false;schedule();}
     }
+    function mediaRecovery(error) {
+        switch (error?.name) {
+            case 'NotAllowedError': case 'PermissionDeniedError':
+                return 'Allow camera and microphone access in your browser settings for Sinichi, then retry.';
+            case 'NotFoundError': case 'DevicesNotFoundError': case 'OverconstrainedError':
+                return 'A camera or microphone was not found. Connect or enable both, then retry.';
+            case 'NotReadableError': case 'TrackStartError': case 'AbortError':
+                return 'The camera or microphone could not start. Close other apps using them, then retry.';
+            case 'SecurityError':
+                return 'This browser is blocking camera and microphone access. Open the secure Sinichi link in a supported browser and retry.';
+            default:
+                return 'Camera and microphone are unavailable. Check browser permissions or try another device.';
+        }
+    }
     join.addEventListener('click',()=>void (async()=>{
         if(joining||joined||!valid())return;
         joining=true;join.disabled=true;status.textContent='Requesting camera and microphone…';
+        let openingMedia=true;
         try{
-            if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)throw new Error('A secure browser context with camera and microphone is required.');
+            if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){
+                stop('Open the secure Sinichi link in a browser with camera and microphone support, then retry.');return;
+            }
             token=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
             const acquired=await navigator.mediaDevices.getUserMedia({audio:true,video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:20,max:30}}});
             if(!valid()){acquired.getTracks().forEach(t=>t.stop());return;}
-            stream=acquired;local.srcObject=stream;
+            stream=acquired;local.srcObject=stream;openingMedia=false;
+            status.textContent='Joining the private room…';
             const data=await api(path+'/join','POST',{token});
             if(!valid()){clearMedia();return;}
             if(data.state==='ended'){stop('Call already ended.',true);return;}
             ice=data.ice;generation=data.generation;joined=true;failures=0;ending=false;restartRequested=false;
             join.hidden=true;mediaControls(true);mic.textContent='Mute mic';camera.textContent='Turn camera off';
             await process(data);schedule();
-        }catch(e){if(valid())stop(e.message||'Unable to join call. Check permissions and retry.');}
+        }catch(e){if(valid()){
+            const accessExpired=[401,403,419].includes(e.status);
+            stop(openingMedia?mediaRecovery(e):accessExpired?'Room access expired or is unavailable. Return to your workspace and check the consultation.':e.status===409?'The room is not ready. Check the consultation status, then retry.':'Could not connect to the room. Check your connection, then retry.');
+        }}
         finally{joining=false;if(valid()&&!joined)join.disabled=false;}
     })());
     mic.addEventListener('click',()=>{const tracks=stream?.getAudioTracks()||[];if(!tracks.length)return;const enable=!tracks[0].enabled;tracks.forEach(t=>t.enabled=enable);mic.textContent=enable?'Mute mic':'Unmute mic';});

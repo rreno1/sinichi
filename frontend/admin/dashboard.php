@@ -10,11 +10,11 @@ require __DIR__.'/../components/page-start.php';
 
 <template id="admin-template"><h2>Staff management</h2><p class="mb-4 text-sm text-slate-600">Create staff accounts and manage access. Public registration is patient-only.</p><form data-invite><label>Full name<input name="name" required maxlength="150"></label><label>Work email<input name="email" type="email" required maxlength="254"></label><label>Role<select name="role"><option value="csr">Customer service</option><option value="doctor">Doctor</option></select></label><button>Create invitation</button></form><section data-invitation class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm" hidden><h3 class="font-semibold">One-time activation code</h3><p class="my-2">Share privately with the intended staff member. This code expires after 24 hours and cannot be retrieved later.</p><p data-email class="font-medium"></p><code data-code class="my-2 block break-all rounded bg-white p-2"></code><p data-expiry></p><button class="secondary mt-2" data-dismiss>Dismiss code</button></section><hr><div class="flex items-center justify-between gap-3"><h2>Staff accounts</h2><button class="secondary" data-refresh>Refresh</button></div><ul class="space-y-3" data-staff></ul><div class="mt-4 flex items-center justify-between"><button class="secondary" data-prev>Previous</button><span data-page></span><button class="secondary" data-next>Next</button></div></template>
 
-<template id="schedule-template"><hr><h2>Doctor shifts</h2><p class="mb-3 text-sm text-slate-600">Schedule reviewed doctors. Set compensation per completed consultation (PHP); no payment is issued in this preview.</p><form data-shift><label>Doctor<select name="doctor_id" required></select></label><label>Shift start (local time)<input type="datetime-local" name="starts_at" required></label><label>Shift end (local time)<input type="datetime-local" name="ends_at" required></label><label>Fee per completed consultation (PHP)<input type="number" name="fee" min="0" max="100000" step="0.01" required></label><button>Schedule shift</button></form><h3 class="mt-6 font-semibold">Credential review</h3><ul data-doctors class="mt-2 space-y-2"></ul><h3 class="mt-6 font-semibold">Upcoming shifts</h3><ul data-shifts class="mt-2 space-y-2"></ul></template>
+<template id="schedule-template"><h2>Doctor shifts</h2><p class="mb-3 text-sm text-slate-600">Schedule reviewed doctors. Set compensation per completed consultation (PHP); no payment is issued in this preview.</p><form data-shift><label>Doctor<select name="doctor_id" required></select></label><label>Shift start (local time)<input type="datetime-local" name="starts_at" required></label><label>Shift end (local time)<input type="datetime-local" name="ends_at" required></label><label>Fee per completed consultation (PHP)<input type="number" name="fee" min="0" max="100000" step="0.01" required></label><button>Schedule shift</button></form><h3 class="mt-6 font-semibold">Credential review</h3><ul data-doctors class="mt-2 space-y-2"></ul><h3 class="mt-6 font-semibold">Upcoming shifts</h3><ul data-shifts class="mt-2 space-y-2"></ul></template>
 
-<template id="identity-admin-template"><hr><h2>Patient identity review</h2><p class="mb-3 text-sm text-slate-600">Restricted evidence access. Recent password confirmation is required for every five-minute review window.</p><form data-confirm-review><label>Current password<input name="password" type="password" required maxlength="255" autocomplete="current-password"></label><button>Unlock review for 5 minutes</button></form><section data-review-workspace hidden><div class="my-3 flex items-center justify-between"><p data-review-time class="text-sm text-slate-600" role="status"></p><button class="secondary" data-lock-review>Lock review</button></div><ul data-review-list class="space-y-2"></ul><div class="my-3 flex items-center justify-between"><button class="secondary" data-id-prev>Previous</button><span data-id-page></span><button class="secondary" data-id-next>Next</button></div><section data-review-detail hidden class="mt-4 space-y-3 border-t border-slate-200 pt-4"><h3 class="font-semibold">Patient evidence</h3><p data-review-patient class="break-words text-sm"></p><div class="grid grid-cols-2 gap-3"><img data-review-card alt="Submitted card" class="w-full rounded-lg border border-slate-200 object-contain"><img data-review-selfie alt="Submitted selfie" class="w-full rounded-lg border border-slate-200 object-contain"></div><form data-review-decision><label>Decision<select name="decision"><option value="resubmit">Request resubmission</option><option value="approved">Approve identity and membership</option></select></label><section data-approve-fields hidden class="space-y-3"><label class="flex items-start gap-2"><input type="checkbox" name="identity_confirmed"> Identity details and photo have been manually checked.</label><label data-membership-check class="flex items-start gap-2"><input type="checkbox" name="membership_confirmed"> Membership confirmed through authorized records.</label><label data-membership-reference>Membership verification reference<input name="membership_reference" maxlength="150" autocomplete="off"></label></section><label data-reason>Reason<select name="reason"><option value="unreadable">Unreadable capture</option><option value="details_mismatch">Details mismatch</option><option value="membership_unconfirmed">Membership unconfirmed</option><option value="additional_review">Additional review required</option></select></label><button data-review-submit disabled>Save decision</button></form></section></section></template>
+<template id="identity-admin-template"><h2>Patient identity review</h2><p class="mb-3 text-sm text-slate-600">Restricted evidence access. Recent password confirmation is required for every five-minute review window.</p><form data-confirm-review><label>Current password<input name="password" type="password" required maxlength="255" autocomplete="current-password"></label><button>Unlock review for 5 minutes</button></form><section data-review-workspace hidden><div class="my-3 flex items-center justify-between"><p data-review-time class="text-sm text-slate-600" role="status"></p><button class="secondary" data-lock-review>Lock review</button></div><ul data-review-list class="space-y-2"></ul><div class="my-3 flex items-center justify-between"><button class="secondary" data-id-prev>Previous</button><span data-id-page></span><button class="secondary" data-id-next>Next</button></div><section data-review-detail hidden class="mt-4 space-y-3 border-t border-slate-200 pt-4"><h3 class="font-semibold">Patient evidence</h3><p data-review-patient class="break-words text-sm"></p><div class="grid grid-cols-2 gap-3"><img data-review-card alt="Submitted card" class="w-full rounded-lg border border-slate-200 object-contain"><img data-review-selfie alt="Submitted selfie" class="w-full rounded-lg border border-slate-200 object-contain"></div><form data-review-decision><label>Decision<select name="decision"><option value="resubmit">Request resubmission</option><option value="approved">Approve identity and membership</option></select></label><section data-approve-fields hidden class="space-y-3"><label class="flex items-start gap-2"><input type="checkbox" name="identity_confirmed"> Identity details and photo have been manually checked.</label><label data-membership-check class="flex items-start gap-2"><input type="checkbox" name="membership_confirmed"> Membership confirmed through authorized records.</label><label data-membership-reference>Membership verification reference<input name="membership_reference" maxlength="150" autocomplete="off"></label></section><label data-reason>Reason<select name="reason"><option value="unreadable">Unreadable capture</option><option value="details_mismatch">Details mismatch</option><option value="membership_unconfirmed">Membership unconfirmed</option><option value="additional_review">Additional review required</option></select></label><button data-review-submit disabled>Save decision</button></form></section></section></template>
 
-<template id="billing-rule-template"><hr><h2>PhilHealth rule versions</h2><p class="mb-3 text-sm text-slate-600">Synthetic preview only. Confirm official rules and the accredited clinic agreement before recording a version. Rule versions cannot be overwritten. Review within 31 days.</p><form data-rule-form><label>Clinic code<input name="clinic_code" required maxlength="80"></label><label>Clinic name<input name="clinic_name" required maxlength="150"></label><label>Clinic type<select name="provider_type"><option value="private">Private YAKAP</option><option value="public">Public YAKAP</option></select></label><label>Effective date<input name="effective_from" type="date" required></label><label>Review due<input name="review_due_on" type="date" required></label><label>Approved co-payment for this service (PHP)<input name="copay" type="number" min="0" max="900" step="0.01" required></label><label>Annual co-payment ceiling (PHP)<input name="cap" type="number" min="0" max="900" step="0.01" required></label><label>Official PhilHealth source URL<input name="source_url" type="url" required maxlength="500"></label><label>Issuance reference<input name="issuance" required maxlength="150"></label><label>Partner agreement reference<input name="partner_reference" required maxlength="150"></label><label class="flex items-start gap-2"><input name="confirmed" type="checkbox" required> I reviewed the current rules and partner arrangement for this synthetic configuration.</label><label>Confirm administrator password<input name="password" type="password" required maxlength="255" autocomplete="current-password"></label><button>Create rule version</button></form><ul data-rule-list class="mt-4 space-y-2"></ul><div class="mt-3 flex items-center justify-between"><button data-rule-prev class="secondary">Previous</button><span data-rule-page></span><button data-rule-next class="secondary">Next</button></div></template>
+<template id="billing-rule-template"><h2>PhilHealth rule versions</h2><p class="mb-3 text-sm text-slate-600">Synthetic preview only. Confirm official rules and the accredited clinic agreement before recording a version. Rule versions cannot be overwritten. Review within 31 days.</p><form data-rule-form><label>Clinic code<input name="clinic_code" required maxlength="80"></label><label>Clinic name<input name="clinic_name" required maxlength="150"></label><label>Clinic type<select name="provider_type"><option value="private">Private YAKAP</option><option value="public">Public YAKAP</option></select></label><label>Effective date<input name="effective_from" type="date" required></label><label>Review due<input name="review_due_on" type="date" required></label><label>Approved co-payment for this service (PHP)<input name="copay" type="number" min="0" max="900" step="0.01" required></label><label>Annual co-payment ceiling (PHP)<input name="cap" type="number" min="0" max="900" step="0.01" required></label><label>Official PhilHealth source URL<input name="source_url" type="url" required maxlength="500"></label><label>Issuance reference<input name="issuance" required maxlength="150"></label><label>Partner agreement reference<input name="partner_reference" required maxlength="150"></label><label class="flex items-start gap-2"><input name="confirmed" type="checkbox" required> I reviewed the current rules and partner arrangement for this synthetic configuration.</label><label>Confirm administrator password<input name="password" type="password" required maxlength="255" autocomplete="current-password"></label><button>Create rule version</button></form><ul data-rule-list class="mt-4 space-y-2"></ul><div class="mt-3 flex items-center justify-between"><button data-rule-prev class="secondary">Previous</button><span data-rule-page></span><button data-rule-next class="secondary">Next</button></div></template>
 
 <template id="self-pay-rate-template"><hr><h2>Self-pay consultation fee</h2><p data-current-rate class="text-sm text-slate-600"></p><form data-rate-form><label>Consultation fee (PHP)<input name="amount" type="number" min="0" max="100000" step="0.01" required></label><label>Confirm password<input name="password" type="password" autocomplete="current-password" required maxlength="255"></label><label class="flex items-start gap-2"><input name="confirmed" type="checkbox" required> Set a new fee for future requests only.</label><button>Save new fee version</button></form></template>
 
@@ -41,7 +41,7 @@ const {renderSelfPayRate} = module_pages_self_pay_rate;
 const {renderBillingRules} = module_pages_billing_rules;
 const {renderIdentityReview} = module_pages_identity_review;
 const {mount,element,formData} = module_shared_dom;
-async function renderAdmin(root,run,notice){
+async function renderStaff(root,run,notice){
     mount(root,'admin-template');
     const list=root.querySelector('[data-staff]'),invitation=root.querySelector('[data-invitation]'),form=root.querySelector('[data-invite]');
     const prev=root.querySelector('[data-prev]'),next=root.querySelector('[data-next]');
@@ -85,11 +85,6 @@ async function renderAdmin(root,run,notice){
     prev.addEventListener('click',()=>void run(()=>load(page-1)));
     next.addEventListener('click',()=>void run(()=>load(page+1)));
     await load();
-    await renderSchedule(root,run,notice);
-    renderIdentityReview(root,run,notice);
-    await renderBillingRules(root,run,notice);
-    await renderSelfPayRate(root,run,notice);
-    await renderFinance(root,run,notice);
 }
 
 async function renderSchedule(root,run,notice){
@@ -111,6 +106,104 @@ async function renderSchedule(root,run,notice){
     }
     form.addEventListener('submit',e=>{e.preventDefault();const d=formData(form);void run(async()=>{await api('/admin/doctor-shifts','POST',{doctor_id:Number(d.doctor_id),starts_at:new Date(d.starts_at).toISOString(),ends_at:new Date(d.ends_at).toISOString(),fee_centavos:Math.round(Number(d.fee)*100)});form.reset();await load();notice('Shift scheduled.');});});
     await load();
+}
+async function renderAdmin(root,run,notice){
+    const sections={staff:'Staff',shifts:'Shifts',identity:'Identity',billing:'Billing'};
+    const shell=element('div','','space-y-4');
+    const nav=element('nav','','grid grid-cols-2 gap-2 sm:grid-cols-4');
+    nav.setAttribute('aria-label','Administration sections');
+    const host=element('div');
+    shell.append(nav,host);
+    root.replaceChildren(shell);
+    const links={};
+    for(const [key,label] of Object.entries(sections)){
+        const link=element('a',label,'admin-section-link');
+        link.href='#'+key;
+        nav.append(link);
+        links[key]=link;
+    }
+    let pane=null,activeKey=null;
+    function clear(){
+        pane?.replaceChildren();
+        host.replaceChildren();
+        pane=null;
+    }
+    function fromUrl(){
+        const key=location.hash.slice(1);
+        return Object.hasOwn(sections,key)?key:'staff';
+    }
+    async function activate(key,moveFocus=false){
+        if(!shell.isConnected)return;
+        clear();
+        activeKey=key;
+        for(const [section,link] of Object.entries(links)){
+            if(section===key)link.setAttribute('aria-current','location');
+            else link.removeAttribute('aria-current');
+        }
+        const current=element('section','','dashboard-card');
+        pane=current;
+        current.tabIndex=-1;
+        current.setAttribute('aria-label',sections[key]);
+        current.setAttribute('aria-busy','true');
+        const status=element('p','Loading '+sections[key].toLowerCase()+'…','text-sm text-slate-600');
+        status.setAttribute('role','status');
+        host.append(status,current);
+        current.inert=true;
+        if(moveFocus){status.tabIndex=-1;status.focus({preventScroll:true});}
+        const stillHere=()=>pane===current&&current.isConnected;
+        try{
+            if(key==='staff')await renderStaff(current,run,notice);
+            else if(key==='shifts')await renderSchedule(current,run,notice);
+            else if(key==='identity')renderIdentityReview(current,run,notice);
+            else{
+                await renderBillingRules(current,run,notice);
+                if(stillHere())await renderSelfPayRate(current,run,notice);
+                if(stillHere())await renderFinance(current,run,notice);
+            }
+            if(!stillHere())return;
+            current.inert=false;
+            if(moveFocus&&document.activeElement===status){
+                const heading=current.querySelector('h2')||current;
+                heading.tabIndex=-1;
+                heading.focus({preventScroll:true});
+            }
+        }catch(e){
+            if(!stillHere())return;
+            if(e.status===401||(e.status===403&&e.message==='Account unavailable.')){
+                location.replace('/auth/login.php');
+                return;
+            }
+            current.replaceChildren();
+            const message=element('p','Could not load '+sections[key].toLowerCase()+'. Please try again.','mb-4 text-sm text-slate-600');
+            message.setAttribute('role','alert');
+            const retry=element('button','Retry','secondary');
+            retry.type='button';
+            retry.addEventListener('click',()=>void activate(key,true));
+            current.append(message,retry);
+            current.inert=false;
+            if(moveFocus&&document.activeElement===status)retry.focus({preventScroll:true});
+        }finally{
+            if(stillHere()){
+                status.remove();
+                current.inert=false;
+                current.setAttribute('aria-busy','false');
+            }
+        }
+    }
+    const onHash=()=>{
+        const key=fromUrl();
+        if(key!==activeKey)void activate(key,true);
+    };
+    window.addEventListener('hashchange',onHash);
+    const lifecycle=new MutationObserver(()=>{
+        if(!shell.isConnected){
+            window.removeEventListener('hashchange',onHash);
+            clear();
+            lifecycle.disconnect();
+        }
+    });
+    lifecycle.observe(root,{childList:true});
+    await activate(fromUrl());
 }
 return {renderAdmin};
 })();

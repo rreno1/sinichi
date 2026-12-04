@@ -8,7 +8,56 @@ require __DIR__.'/../components/page-start.php';
 
 <template id="onboarding-template"><h2>Patient profile</h2><form data-form="onboard"><label>Date of birth<input type="date" name="birth_date" required></label><label>Contact number<input type="tel" name="phone" maxlength="30" required></label><label>Home address<textarea name="address" maxlength="500" required rows="2"></textarea></label><label class="flex items-start gap-2"><input class="mt-1" type="checkbox" name="consent" required> I understand this is a development prototype using synthetic data only.</label><button>Save profile</button></form></template>
 
-<template id="patient-template"><div class="patient-layout"><section class="dashboard-card care-card" id="care-request"><div class="section-top"><div><p class="eyebrow">Start here</p><h2>Consult a doctor</h2></div><button class="secondary" data-edit-profile>Edit profile</button></div><p data-capacity class="availability" role="status">Checking doctor availability…</p><p class="preview-notice mb-4">For medical emergencies, seek emergency services immediately. This preview is not a medical service.</p><form data-form="encounter"><label>What would you like to discuss?<textarea name="concern" maxlength="2000" rows="3" required></textarea></label><label>Current location<textarea name="current_location" maxlength="500" required rows="2"></textarea></label><label>Payment option<select name="coverage_id"><option value="">Self-pay (no PhilHealth deduction)</option></select></label><section data-self-pay class="rounded-lg bg-slate-100 p-3 text-sm"><p data-price></p><label class="flex items-start gap-2"><input type="checkbox" name="accept_price"> I accept the displayed self-pay estimate. No payment is collected in this prototype.</label></section><button data-request disabled>Find a doctor</button></form></section><section class="dashboard-card history-card" id="care-history"><div class="flex items-center justify-between gap-3"><h2>Consultation history</h2><button class="secondary" data-refresh-requests>Refresh</button></div><ul data-encounters class="space-y-2"></ul></section><section data-patient-video hidden class="dashboard-card consultation-panel"></section><section data-clinical-summary hidden class="dashboard-card space-y-2"></section><section class="dashboard-card" id="coverage"><h2>PhilHealth</h2><p data-membership class="mb-3 text-sm text-slate-600"></p><form data-form="coverage"><label>Demo member reference<input name="member_number" maxlength="100" required></label><button class="secondary">Register PhilHealth</button></form></section><section data-health-profile class="dashboard-card" id="health-profile"></section></div></template>
+<template id="patient-template">
+<div class="patient-layout">
+    <section class="dashboard-card care-card" id="care-request" aria-labelledby="care-request-heading">
+        <p class="eyebrow">Start here</p>
+        <h2 id="care-request-heading">Consult a doctor</h2>
+        <p class="preview-notice mb-4">For medical emergencies, seek emergency services immediately. This preview is not a medical service.</p>
+        <div class="availability" data-capacity data-state="loading">
+            <p data-capacity-message role="status">Checking doctor availability…</p>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+                <button class="secondary" type="button" data-refresh-availability>Check availability</button>
+                <a class="underline" href="#care-history" data-active-link hidden>Go to current consultation</a>
+            </div>
+        </div>
+        <form data-form="encounter" hidden inert>
+            <label>What would you like to discuss?<textarea name="concern" maxlength="2000" rows="3" required></textarea></label>
+            <label>Current location<textarea name="current_location" maxlength="500" rows="2" required></textarea></label>
+            <label>Payment option<select name="coverage_id"><option value="">Self-pay (no PhilHealth deduction)</option></select></label>
+            <section data-self-pay class="rounded-lg bg-slate-100 p-3 text-sm">
+                <p data-price></p>
+                <label class="flex items-start gap-2"><input type="checkbox" name="accept_price"> I accept the displayed self-pay estimate. No payment is collected in this prototype.</label>
+            </section>
+            <button data-request disabled>Find a doctor</button>
+        </form>
+    </section>
+    <section class="dashboard-card history-card" id="care-history" tabindex="-1">
+        <div class="flex items-center justify-between gap-3">
+            <h2>Consultation history</h2>
+            <button class="secondary" type="button" data-refresh-requests>Refresh</button>
+        </div>
+        <ul data-encounters class="space-y-2"></ul>
+    </section>
+    <section data-patient-video hidden class="dashboard-card consultation-panel"></section>
+    <section data-clinical-summary hidden class="dashboard-card space-y-2"></section>
+    <details class="dashboard-card">
+        <summary>Profile and coverage</summary>
+        <div class="mt-4 space-y-4">
+            <button class="secondary" type="button" data-edit-profile>Edit profile</button>
+            <section id="coverage">
+                <h2>PhilHealth</h2>
+                <p data-membership class="mb-3 text-sm text-slate-600"></p>
+                <form data-form="coverage">
+                    <label>Demo member reference<input name="member_number" maxlength="100" required></label>
+                    <button class="secondary">Register PhilHealth</button>
+                </form>
+            </section>
+            <section id="health-profile" data-health-profile></section>
+        </div>
+    </details>
+</div>
+</template>
 
 <template id="identity-template"><div class="flex items-center justify-between gap-3"><h2>Identity verification</h2><button class="secondary" data-edit-profile>Edit profile</button></div><p class="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Use fictional demonstration identification and a test subject only. Do not capture real identification or patient data. For emergencies, seek immediate emergency assistance.</p><p data-identity-status class="mb-4 text-sm" role="status"></p><form data-membership-form><label>Demo PhilHealth membership reference<input name="member_number" required maxlength="100" autocomplete="off"></label><button>Save membership</button></form><section data-capture hidden><h3 class="mb-2 font-semibold">Capture two images</h3><p class="mb-3 text-sm text-slate-600">Capture all readable card details, then capture a separate selfie. No gallery picker is provided.</p><label>Government-issued ID type<select data-id-type><option value="national_id">National ID</option><option value="passport">Passport</option><option value="drivers_license">Driver’s license</option><option value="other_government">Other government ID (manual review)</option><option value="philhealth">PhilHealth ID</option></select></label><video data-camera playsinline muted class="aspect-video w-full rounded-lg bg-slate-900 object-contain" hidden></video><p data-camera-status class="my-2 text-sm" role="status"></p><div class="flex flex-wrap gap-2"><button type="button" class="secondary" data-start-card>Open card camera</button><button type="button" class="secondary" data-start-selfie>Open selfie camera</button><button type="button" data-snap disabled>Capture</button><button type="button" class="secondary" data-stop>Stop camera</button></div><div class="my-4 grid grid-cols-2 gap-3"><figure><img data-card-preview hidden alt="Captured demo card" class="aspect-video w-full rounded-lg object-contain"><figcaption class="text-xs">Card</figcaption></figure><figure><img data-selfie-preview hidden alt="Captured demo selfie" class="aspect-video w-full rounded-lg object-contain"><figcaption class="text-xs">Selfie</figcaption></figure></div><form data-submit-evidence><label class="flex items-start gap-2"><input name="acknowledgment" type="checkbox" required> I confirm these are synthetic demonstration images. They will be securely transmitted for manual review.</label><button data-evidence-submit disabled>Submit for review</button></form></section><button class="secondary mt-4" data-refresh-identity>Refresh status</button></template>
 
@@ -76,17 +125,37 @@ async function renderPatient(root,run,notice){
     const selfPay=root.querySelector('[data-self-pay]');
     const accept=request.elements.accept_price;
     let available=false,active=false;
+    const statusMessage=capacity.querySelector('[data-capacity-message]');
+    const activeLink=capacity.querySelector('[data-active-link]');
     root.querySelector('[data-price]').textContent=rate?'Self-pay estimate: '+money(rate.amount_centavos)+' · PhilHealth deduction: ₱0':'Self-pay fee not yet configured.';
-    function sync(){const self=request.elements.coverage_id.value==='';selfPay.hidden=!self;accept.disabled=!self;accept.required=self;request.querySelector('[data-request]').disabled=active||!available||(self&&(!rate||!accept.checked));}
+    function sync(){
+        const self=request.elements.coverage_id.value==='';
+        const canRequest=available&&!active;
+        selfPay.hidden=!self;
+        accept.disabled=!self;
+        accept.required=self;
+        request.hidden=!canRequest;
+        request.inert=!canRequest;
+        request.querySelector('[data-request]').disabled=!canRequest||(self&&(!rate||!accept.checked));
+    }
+    function showAvailability(state,text){
+        capacity.dataset.state=state;
+        if(statusMessage.textContent!==text)statusMessage.textContent=text;
+        activeLink.hidden=!active;
+        sync();
+    }
     request.elements.coverage_id.addEventListener('change',sync);accept.addEventListener('change',sync);
     if(membership?.verification_status==='verified'){const opt=element('option','PhilHealth · '+membership.verification_status);opt.value=membership.id;request.elements.coverage_id.append(opt);request.elements.coverage_id.value=String(membership.id);}
     coverage.hidden=Boolean(membership);
     root.querySelector('[data-membership]').textContent=membership?(membership.verification_status==='verified'?'Membership confirmed. Consultation-specific benefit eligibility is not yet confirmed.':'Membership pending manual review. Self-pay remains available.'):'No membership recorded. You can register later.';
-    let polling=false,lastHistory=null;
+    let pendingRefresh=null,lastHistory=null;
     const activeStatuses=new Set(['queued','offered','reserved','consulting']);
-    async function refresh(){
-        if(polling||!list.isConnected)return;
-        polling=true;
+    function refresh(){
+        if(!list.isConnected)return;
+        if(!pendingRefresh)pendingRefresh=loadCareStatus().finally(()=>{pendingRefresh=null;});
+        return pendingRefresh;
+    }
+    async function loadCareStatus(){
         try{
             const {available:hasCapacity,encounters}=await api('/care-status');
             if(!list.isConnected)return;
@@ -102,7 +171,7 @@ async function renderPatient(root,run,notice){
                 const top=element('div','','flex flex-wrap items-center justify-between gap-2');
                 top.append(element('strong','Consultation #'+e.id),element('span',new Date(e.created_at).toLocaleDateString(),'text-xs text-slate-500'));
                 li.append(top,element('p',label,'mt-2 text-slate-700'));
-                if(waiting){const button=element('button','Cancel request','secondary mt-2');button.addEventListener('click',()=>void run(async()=>{await api('/encounters/'+e.id+'/cancel','POST');await refresh();notice('Request cancelled.');}));li.append(button);}
+                if(waiting){const button=element('button','Cancel request','secondary mt-2');button.addEventListener('click',()=>void run(async()=>{await api('/encounters/'+e.id+'/cancel','POST');if(pendingRefresh)await pendingRefresh;await refresh();notice('Request cancelled.');}));li.append(button);}
                 if(e.status==='reserved'||['draft','finalized'].includes(e.billing_status)){
                     const billing=element('button',e.status==='reserved'?'Review and authorize payment':'View billing','secondary mt-2');
                     billing.addEventListener('click',()=>void run(async()=>{billingPanel.hidden=false;await renderPatientInvoice(billingPanel,e.id,run,notice);}));
@@ -150,16 +219,48 @@ async function renderPatient(root,run,notice){
             list.replaceChildren(fragment);lastHistory=signature;
             }
             if(!videoActive&&video.dataset.encounter)clearVideo();
-            capacity.dataset.state=active?'active':hasCapacity?'available':'unavailable';
-            capacity.textContent=active?'A consultation request is in progress.':hasCapacity?'Doctor available · target connection within 5 minutes.':'No immediate doctor capacity. Please try again later.';
-            available=hasCapacity;sync();
-        }finally{polling=false;}
+            available=hasCapacity;
+            showAvailability(
+                active?'active':hasCapacity?'available':'unavailable',
+                active?'A consultation request is in progress.':hasCapacity?'A doctor is available now.':'No doctors are available right now. Check again in a moment.'
+            );
+        }catch(e){
+            if(!list.isConnected)return;
+            if([401,403,419].includes(e.status)){
+                clearVideo();
+                root.replaceChildren(element('p','Session access expired. Sign in again to continue.','preview-notice'));
+                return;
+            }
+            available=false;
+            showAvailability('unavailable','Could not check availability. Try again.');
+        }
     }
-    async function loop(){if(!list.isConnected)return;try{await refresh();}catch(e){if(list.isConnected){if([401,403,419].includes(e.status)){clearVideo();root.replaceChildren(element('p','Session access expired. Sign in again to continue.','preview-notice'));return;}capacity.dataset.state='unavailable';available=false;capacity.textContent='Availability unavailable. Refresh or sign in again.';request.querySelector('[data-request]').disabled=true;}}if(list.isConnected)setTimeout(loop,active?4000:12000);}
+    async function loop(){
+        if(!list.isConnected)return;
+        await refresh();
+        if(list.isConnected)setTimeout(loop,active?4000:12000);
+    }
     root.querySelector('[data-refresh-requests]').addEventListener('click',()=>void run(refresh));
-    request.addEventListener('submit',e=>{e.preventDefault();const values=formData(request);void run(async()=>{await api('/encounters','POST',{...values,service:'telehealth',coverage_id:values.coverage_id||null,self_pay_rate_id:values.coverage_id?null:rate?.id,accept_price:values.coverage_id?undefined:accept.checked});await refresh();notice('Matching request created. No payment collected.');});});
+    root.querySelector('[data-refresh-availability]').addEventListener('click',()=>void run(refresh));
+    request.addEventListener('submit',e=>{
+        e.preventDefault();
+        if(request.querySelector('[data-request]').disabled)return;
+        const values=formData(request);
+        void run(async()=>{
+            await api('/encounters','POST',{...values,service:'telehealth',coverage_id:values.coverage_id||null,self_pay_rate_id:values.coverage_id?null:rate?.id,accept_price:values.coverage_id?undefined:accept.checked});
+            if(pendingRefresh)await pendingRefresh;
+            if(!list.isConnected)return;
+            active=true;
+            showAvailability('active','A consultation request is in progress.');
+            await refresh();
+            notice('Matching request created. No payment collected.');
+        });
+    });
     coverage.addEventListener('submit',e=>{e.preventDefault();const values=formData(coverage);void run(async()=>{await api('/coverage','POST',{...values,payer:'philhealth'});await renderPatient(root,run,notice);});});
-    await refresh();await renderHealthProfile(root.querySelector('[data-health-profile]'),run,notice,null,health);setTimeout(loop,active?4000:12000);
+    await refresh();
+    if(!list.isConnected)return;
+    setTimeout(loop,active?4000:12000);
+    await renderHealthProfile(root.querySelector('[data-health-profile]'),run,notice,null,health);
 }
 return {renderPatient};
 })();

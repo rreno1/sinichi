@@ -94,7 +94,7 @@ function renderIdentityReview(root,run,notice){
         decision.elements.reason.disabled=approved;
     }
     decision.elements.decision.addEventListener('change',sync);
-    confirm.addEventListener('submit',e=>{e.preventDefault();const body=formData(confirm);confirm.reset();void run(async()=>{const result=await api('/admin/identity/confirm','POST',body);deadline=Date.now()+result.expires_in*1000;workspace.hidden=false;confirm.hidden=true;updateTime();await load(1);});});
+    confirm.addEventListener('submit',e=>{e.preventDefault();const body=formData(confirm);confirm.reset();void run(async()=>{const result=await api('/admin/identity/confirm','POST',body);if(!workspace.isConnected)return;deadline=Date.now()+result.expires_in*1000;workspace.hidden=false;confirm.hidden=true;updateTime();await load(1);});});
     workspace.querySelector('[data-lock-review]').addEventListener('click',()=>{lock();void run(()=>api('/admin/identity/lock','POST'));});
     workspace.querySelector('[data-id-prev]').addEventListener('click',()=>void run(async()=>{clearDetail();await load(page-1);}));
     workspace.querySelector('[data-id-next]').addEventListener('click',()=>void run(async()=>{clearDetail();await load(page+1);}));

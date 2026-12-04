@@ -10,6 +10,7 @@ if (getenv('SINICHI_ENV') === 'production') {
     http_response_code(503);
     exit('Sinichi is not enabled for live use.');
 }
+$privateTeamPreview = getenv('SINICHI_TEAM_PREVIEW') === '1';
 $scriptNonce = base64_encode(random_bytes(24));
 header('Cache-Control: no-store, private');
 header('X-Content-Type-Options: nosniff');

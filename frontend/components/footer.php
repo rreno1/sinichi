@@ -4,4 +4,4 @@ if (! isset($scriptNonce)) {
     exit;
 }
 ?>
-<footer class="app-footer"><span>Sinichi · Telehealth development preview</span><span>Not for emergency or actual medical care.</span></footer>
+<footer class="app-footer"><span>Sinichi · Telehealth development preview</span><span>Synthetic data only. Not for emergency or actual medical care.</span></footer>
