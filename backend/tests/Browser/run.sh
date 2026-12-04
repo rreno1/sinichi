@@ -27,3 +27,16 @@ for _ in {1..30}; do
     sleep .3
 done
 node tests/Browser/accounts.cjs
+
+# Separate loopback rehearsal server, no real media relay or payments.
+kill "${pids[2]}" 2>/dev/null || true
+wait "${pids[2]}" 2>/dev/null || true
+export SINICHI_DOCTOR_REVIEW=true SINICHI_CONSULTATION_REHEARSAL=true SINICHI_VIDEO_ENABLED=true
+export SINICHI_TURN_URLS='turns:turn.example.test:5349?transport=tcp' SINICHI_TURN_SECRET='fictional-browser-test-secret-not-for-production'
+php tests/Browser/rehearsal-fixtures.php
+php -S 127.0.0.1:8194 -t public >"$run_dir/rehearsal-http.log" 2>&1 & pids+=("$!")
+for _ in {1..30}; do
+    if curl -fsS http://127.0.0.1:8194/login >/dev/null 2>&1; then break; fi
+    sleep .3
+done
+node tests/Browser/responsive-care.cjs

@@ -18,12 +18,12 @@ async function mail(recipient, pattern) {
 (async () => {
  const browser = await chromium.launch({ executablePath:process.env.SINICHI_CHROMIUM || undefined,headless:true,args:['--no-sandbox'] });
  try {
-   for (const [width, colorScheme] of [[320,'light'],[390,'dark'],[768,'light'],[1440,'dark']]) {
+   for (const [width, colorScheme] of [[320,'light'],[390,'dark'],[768,'light'],[884,'dark'],[1440,'dark']]) {
      const page = await browser.newPage({viewport:{width,height:820},colorScheme});
      await page.goto(base+'/register');
      assert.equal(await page.locator('h1').textContent(),'Create your account');
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
-     assert.match(await page.locator('.card').evaluate(x=>getComputedStyle(x).borderRadius),/24px/);
+     assert.match(await page.locator('.card').evaluate(x=>getComputedStyle(x).borderRadius),/20px/);
      await page.keyboard.press('Tab');
      assert.equal(await page.evaluate(()=>document.activeElement.textContent.trim()),'Skip to content');
      await page.close();
@@ -37,6 +37,9 @@ async function mail(recipient, pattern) {
    await page.getByLabel('Full name').fill('Synthetic Browser Patient');
    await page.getByLabel('Email address').fill(email);
    await page.getByLabel('Password',{exact:true}).fill(pw);
+   await page.getByRole('button',{name:'Show password',exact:true}).first().click();
+   assert.equal(await page.locator('#password').getAttribute('type'),'text');
+   await page.getByRole('button',{name:'Hide password',exact:true}).click();
    await page.getByLabel('Confirm password').fill(pw);
    await page.getByRole('button',{name:'Send verification code'}).click();
    await page.waitForURL('**/verify-email');
@@ -80,7 +83,7 @@ async function mail(recipient, pattern) {
    assert.equal(await page.getByText('Not sure',{exact:true}).count(),1);
    await page.getByRole('button',{name:'Save profile'}).click();
    await page.waitForURL('**/dashboard');
-   for (const width of [320,390,768,1440]) {
+   for (const width of [320,390,768,884,1440]) {
      await page.setViewportSize({width,height:780});
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
      assert.equal(await page.getByRole('button',{name:'See a Doctor Now'}).isDisabled(), true);
@@ -123,6 +126,6 @@ async function mail(recipient, pattern) {
    await page.getByLabel('Password',{exact:true}).fill(next);
    await page.getByRole('button',{name:'Sign in',exact:true}).click();
    await page.waitForURL('**/dashboard');
-   console.log('Chromium verified: 4 widths and light/dark; real local SMTP registration and recovery; profile draft, review, dashboard, slow-CSS paint order, keyboard menu, logout and new-password login.');
+   console.log('Chromium verified: 5 widths and light/dark; real local SMTP registration and recovery; profile draft, review, dashboard, slow-CSS paint order, keyboard menu, logout and new-password login.');
  } finally { await browser.close(); }
 })().catch(e=>{console.error(e); process.exitCode=1});

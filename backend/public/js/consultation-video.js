@@ -203,7 +203,9 @@
     const dirty = new Set();
     const forms = [...document.querySelectorAll('[data-live-save]')];
     forms.forEach(form => {
-        if (form.dataset.liveSave !== 'ready') form.addEventListener('input', () => dirty.add(form));
+        if (form.dataset.liveSave !== 'ready') form.addEventListener('input', event => {
+            if (event.target.matches('textarea, select, input:not([type="password"]):not([type="checkbox"]):not([type="hidden"])')) dirty.add(form);
+        });
         form.addEventListener('submit', async event => {
             event.preventDefault();
             const kind = form.dataset.liveSave;
@@ -239,11 +241,14 @@
                     p.append(link);
                     document.querySelector('[data-document-list]')?.append(p);
                     form.reset();
+                    form.querySelectorAll('input[type="text"][autocomplete="current-password"]').forEach(input => { input.type = 'password'; });
                 }
                 dirty.delete(form);
                 saveStatus.textContent = data.message;
+                if (kind === 'document') form.closest('details')?.removeAttribute('open');
                 if (kind === 'ready') {
                     forms.forEach(item => { item.hidden = true; });
+                    document.querySelector('[data-tab-target="clinical-completion"]')?.click();
                     const room = document.querySelector('[data-room-status]');
                     room.dataset.roomStatus = 'ready';
                     room.textContent = 'Status: ready. Waiting for patient confirmation.';

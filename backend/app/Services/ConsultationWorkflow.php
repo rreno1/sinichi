@@ -37,6 +37,22 @@ class ConsultationWorkflow
                 ->whereNotNull('onboarded_at')->where('license_expires_on', '>=', now()->toDateString())->exists();
     }
 
+    public function workspace(User $user): array
+    {
+        abort_unless($this->enabled() && $user->email_verified_at !== null && in_array($user->role, ['patient', 'doctor'], true), 403);
+        if ($user->role === 'doctor') {
+            abort_unless($this->eligible($user), 403);
+        }
+        $this->expire();
+        $history = DB::table('consultations')->where($user->role.'_id', $user->id)->orderByDesc('id')->paginate(20);
+        $active = DB::table('consultations')->where($user->role.'_id', $user->id)->whereIn('status', self::ACTIVE)->first();
+        $online = $user->role === 'doctor' && $this->available($user);
+        $wantsConsulting = $user->role === 'doctor' && DB::table('doctor_presence')->where('doctor_id', $user->id)->where('wants_consulting', true)->exists();
+        $offer = $online ? $this->offer($user) : null;
+
+        return compact('history', 'active', 'online', 'wantsConsulting', 'offer');
+    }
+
     public function request(User $patient, string $concern): int
     {
         return $this->transaction(function () use ($patient, $concern): int {

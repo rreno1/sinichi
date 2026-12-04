@@ -1,6 +1,35 @@
-[data-video-room] { position: sticky; top: 0; z-index: 2; background: Canvas; padding: 1rem; border-radius: 1rem; }
-.video-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .75rem; }
-.video-grid video { display: block; aspect-ratio: 16/9; object-fit: contain; background: #12241e; border-radius: .75rem; }
-[data-video-room] .form-actions { flex-wrap: wrap; }
-@media (max-width: 640px) { [data-video-room] { position: static; } .video-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
-[hidden] { display: none !important; }
+/* One persistent media element per participant; reflow does not reconnect. */
+.room-layout { display: grid; gap: 1rem; min-width: 0; align-items: start; }
+.room-clinical { min-width: 0; }
+.room-clinical > .care:first-child, .room-clinical > .clinical-nav + .care { margin-top: 0; }
+.video-panel { margin: 0; min-width: 0; }
+.video-grid { position: relative; display: grid; grid-template-columns: minmax(0,1fr); gap: .5rem; }
+.video-grid > div { min-width: 0; position: relative; }
+.video-grid > div > p { margin: 0; position: absolute; bottom: .5rem; left: .5rem; color: #fff; background: #10251fe0; border-radius: .35rem; padding: .15rem .35rem; font-size: .75rem; z-index: 1; }
+.video-grid video { display: block; width: 100%; aspect-ratio: 16/9; object-fit: contain; background: #12241e; border-radius: .75rem; }
+.video-grid > div:last-child { position: absolute; width: 25%; right: .5rem; top: .5rem; border: 1px solid #b1cfc3; border-radius: .65rem; }
+.video-grid > div:last-child video { aspect-ratio: 4/3; }
+.video-panel .form-actions { display: flex; gap: .4rem; margin-top: .7rem; }
+.video-panel .form-actions button { flex: 1 1 auto; font-size: .85rem; }
+.clinical-nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .3rem; padding: .35rem; border: 1px solid var(--line); background: var(--surface); border-radius: .85rem; margin-bottom: .75rem; }
+.clinical-nav button { min-height: var(--tap); padding: .35rem .2rem; border: 0; border-radius: .6rem; background: transparent; color: var(--muted); font-weight: 650; font-size: .9rem; cursor: pointer; }
+.clinical-nav button[aria-selected="true"] { background: var(--mint-400); color: #04140f; }
+.save-feedback:not(:empty) { position: sticky; bottom: .5rem; padding: .65rem; border: 1px solid var(--line); background: var(--surface); border-radius: .65rem; z-index: 3; }
+@media (min-width: 64rem) {
+    .room-layout--doctor { grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); }
+    .room-layout--doctor .video-panel { position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow: auto; }
+    .room-layout--doctor .room-clinical { min-width: 0; }
+}
+@media (max-width: 63.99rem) and (min-height: 650px) {
+    .room-layout--doctor .video-panel { position: sticky; top: 0; z-index: 2; }
+    .room-layout--doctor .video-grid > div:first-child video { max-height: min(24dvh,12rem); }
+    .room-layout--doctor .video-panel h2 { font-size: 1rem; margin: 0; }
+    .room-layout--doctor .video-panel [data-video-status] { font-size: .8rem; margin: .25rem 0; }
+    .room-layout--doctor .video-panel .hint { font-size: .75rem; }
+}
+@media (max-width: 36rem) {
+    .video-panel { padding: .65rem; }
+    .video-panel .form-actions button { padding-inline: .5rem; font-size: .78rem; }
+    .clinical-nav button { font-size: .78rem; }
+}
+@media (max-height: 649px) and (max-width: 63.99rem) { .room-layout--doctor .video-panel { position: static; } }

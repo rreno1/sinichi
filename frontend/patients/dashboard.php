@@ -33,7 +33,7 @@ ob_start();
             </section>
             <section class="care-option" aria-labelledby="scheduled-title">
                 <span class="care-icon"><?= view('sinichi::components.icon', ['icon' => 'calendar'])->render() ?></span>
-                <h3 id="scheduled-title">By appointment</h3>
+                <h3 id="scheduled-title">By appointment <span class="status-pill">Premium</span></h3>
                 <p id="schedule-info">Premium scheduling isn’t available yet.</p>
                 <button class="secondary care-action" type="button" disabled aria-describedby="schedule-info">
                     Schedule a Doctor <?= view('sinichi::components.icon', ['icon' => 'arrow'])->render() ?>
@@ -44,7 +44,7 @@ ob_start();
     <section class="history" aria-labelledby="history-title">
         <h2 class="section-title" id="history-title">Consultation History</h2>
         <?php foreach ($history ?? [] as $visit): ?>
-            <div class="empty-row">
+            <div class="history-item">
                 <div>
                     <h3><?= e($visit->doctor_name ?? 'Consultation request') ?></h3>
                     <p><?= e($visit->requested_at) ?> · <?= e(str_replace('_', ' ', $visit->status)) ?></p>
@@ -55,7 +55,7 @@ ob_start();
         <?php if (($history ?? collect())->isNotEmpty()): ?>
             <p><a href="<?= e(route('consultations.index')) ?>">View all consultations</a></p>
         <?php else: ?>
-        <div class="empty-row">
+        <div class="empty-state">
             <span class="care-icon"><?= view('sinichi::components.icon', ['icon' => 'history'])->render() ?></span>
             <div>
                 <h3>No consultations yet</h3>

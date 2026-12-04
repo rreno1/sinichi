@@ -17,7 +17,7 @@ ob_start();
 ?>
     <section class="care" aria-labelledby="application-title">
         <h2 class="section-title" id="application-title">Application status</h2>
-        <div class="empty-row">
+        <div class="panel">
             <div>
                 <?php $reviewEnabled = config('pilot.doctor_review') && app()->environment('local', 'testing') && ! config('pilot.synthetic_only'); ?>
                 <?php if ($application->status === 'pending_review'): ?>

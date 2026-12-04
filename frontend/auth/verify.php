@@ -2,6 +2,7 @@
 $pageTitle = 'Verify your email';
 ob_start();
 ?>
+    <p class="kicker">Account verification</p>
     <h1 id="page-title">Check your email</h1>
     <p class="intro" id="code-help">Enter the six-digit code sent to your email. It expires after ten minutes. Keep this browser open while you check your inbox.</p>
 <?php

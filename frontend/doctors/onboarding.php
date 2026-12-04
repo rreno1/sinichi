@@ -12,13 +12,13 @@ ob_start();
 ?>
 <form class="fields" method="post" action="<?= e(route('doctor.orientation.store')) ?>">
     <?= csrf_field() ?>
-    <h2>Using Sinichi</h2>
+    <h2>1. Using Sinichi</h2>
     <p>Start Consulting will make you available for requests. Accept only one consultation at a time. End Consulting stops new requests. These controls are not active yet.</p>
     <label><input type="checkbox" name="orientation" value="1" required> I understand the availability and matching workflow.</label>
-    <h2>Patient privacy and safety</h2>
+    <h2>2. Patient privacy and safety</h2>
     <p>Only access assigned patients, keep records confidential, and direct emergencies to in-person care. Use a private, reliable connection.</p>
     <label><input type="checkbox" name="privacy" value="1" required> I understand these responsibilities.</label>
-    <h2>Technical readiness</h2>
+    <h2>3. Technical readiness</h2>
     <p>Test your camera and microphone locally. Nothing is transmitted or recorded. This is a device check, not proof of video-call quality.</p>
     <div data-device-check>
         <video class="w-full" data-preview autoplay muted playsinline hidden></video>
@@ -29,7 +29,7 @@ ob_start();
         <button class="secondary" type="button" data-speaker-test>Play test tone</button>
     </div>
     <p class="hint">Before real consultations, confirm that your image, audio and connection work reliably.</p>
-    <h2>Completing consultations</h2>
+    <h2>4. Completing consultations</h2>
     <p>Finalize clinical notes, explain recommendations and ask the patient to confirm successful completion. Disconnection alone does not trigger payment.</p>
     <label><input type="checkbox" name="completion" value="1" required> I understand the completion workflow.</label>
     <button class="primary" type="submit">Complete orientation</button>

@@ -18,20 +18,7 @@ class WorkflowController extends Controller
 {
     public function index(Request $request, ConsultationWorkflow $workflow): View
     {
-        $user = $request->user();
-        abort_unless($user->email_verified_at !== null && in_array($user->role, ['patient', 'doctor'], true), 403);
-        if ($user->role === 'doctor') {
-            abort_unless($workflow->eligible($user), 403);
-        }
-        $workflow->expire();
-        $history = DB::table('consultations')->where($user->role.'_id', $user->id)
-            ->orderByDesc('id')->paginate(20);
-        $active = DB::table('consultations')->where($user->role.'_id', $user->id)
-            ->whereIn('status', ConsultationWorkflow::ACTIVE)->first();
-        $offer = $user->role === 'doctor' ? $workflow->offer($user) : null;
-        $online = $user->role === 'doctor' && $workflow->available($user);
-
-        return view('sinichi::consultations.index', compact('history', 'active', 'offer', 'online'));
+        return view('sinichi::consultations.index', $workflow->workspace($request->user()));
     }
 
     public function request(Request $request, ConsultationWorkflow $workflow): RedirectResponse

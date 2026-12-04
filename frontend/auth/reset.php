@@ -2,6 +2,7 @@
 $pageTitle = 'Choose a new password';
 ob_start();
 ?>
+    <p class="kicker">Account recovery</p>
     <h1 id="page-title">Choose a new password</h1>
     <p class="intro">You’ll sign in again after saving your new password.</p>
 <?php

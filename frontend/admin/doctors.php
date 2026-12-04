@@ -10,7 +10,7 @@ ob_start();
 $introHtml = ob_get_clean();
 ob_start();
 ?>
-<section class="care">
+<section class="care panel">
     <h2>Invite a doctor</h2>
     <form method="post" class="fields" action="<?= e(route('admin.doctor-invitations.store')) ?>">
         <?= csrf_field() ?>
@@ -22,8 +22,8 @@ ob_start();
     </form>
 </section>
 <?php foreach ($applications as $application): ?>
-    <section class="empty-row">
-        <div><h2><?= e($application->name) ?></h2><p><?= e($application->status) ?> · <?= e($application->submitted_at) ?></p>
+    <section class="history-item">
+        <div><h2><?= e($application->name) ?></h2><p><?= e(str_replace('_', ' ', $application->status)) ?> · <?= e($application->submitted_at) ?></p>
         <a href="<?= e(route('admin.doctors.show', $application->user_id)) ?>">Review application</a></div>
     </section>
 <?php endforeach; ?>
