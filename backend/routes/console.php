@@ -39,4 +39,4 @@ Schedule::call(function (): void {
     if ($workflow->enabled()) {
         $workflow->expire();
     }
-})->everyMinute()->withoutOverlapping()->name('expire-consultation-rehearsals');
+})->name('expire-consultation-rehearsals')->everyMinute()->withoutOverlapping();
