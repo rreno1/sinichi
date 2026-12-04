@@ -121,10 +121,11 @@ try{
 
     const referral=archived.locator('[data-document-form]');
     await referral.locator('[name=kind]').selectOption('referral');
-    await referral.locator('[name=destination]').fill('Synthetic fixture facility');
-    await referral.locator('[name=reason]').fill('Synthetic document test only.');
-    await referral.locator('[name=instructions]').fill('No actual medical instructions.');
-    await referral.locator('[name=urgency]').selectOption('routine');
+    const referralFields=referral.locator('[data-referral-fields]');
+    await referralFields.locator('[name=destination]').fill('Synthetic fixture facility');
+    await referralFields.locator('[name=reason]').fill('Synthetic document test only.');
+    await referralFields.getByLabel('Instructions',{exact:true}).fill('No actual medical instructions.');
+    await referralFields.locator('[name=urgency]').selectOption('routine');
     await referral.locator('[name=password]').fill(password);
     await referral.locator('[name=confirmed]').check();
     const documentSaved=doctor.waitForResponse(response =>
