@@ -97,9 +97,44 @@ try {
                 assert.equal(await form.locator('[name=clinic_code]').inputValue(), 'BROWSER-SELECTED-CLINIC');
                 assert.equal(await form.locator('[name=prior]').inputValue(), '850.00');
                 console.log('CSR saved a non-payable synthetic estimate and reopened the same clinic and prior amount.');
+                const confirmCharge = detail.getByRole('button', { name: 'Confirm covered charge before consultation' });
+                const finalization = detail.locator('form').filter({ has: confirmCharge });
+                await finalization.locator('[name=password]').fill(password);
+                await finalization.locator('[name=confirmed]').check();
+                const finalized = page.waitForResponse(response =>
+                    /\/api\/csr\/billing\/\d+\/finalize$/.test(new URL(response.url()).pathname)
+                    && response.request().method() === 'POST'
+                );
+                await confirmCharge.click();
+                const finalizedResult = await finalized;
+                assert.equal(finalizedResult.status(), 200);
+                const { invoice } = await finalizedResult.json();
+                assert.equal(invoice.amount_centavos, 5000);
+                assert.equal(invoice.status, 'unpaid');
+                assert.equal(invoice.demo_only, true);
+                await review.waitFor({ state: 'detached' });
+                console.log('CSR finalized the synthetic invoice without authorizing or collecting a charge.');
             }
 
             if (role === 'admin') {
+                const invoices = page.locator('[data-finance-invoices]');
+                const earnings = page.locator('[data-finance-earnings]');
+                const unpaid = invoices.locator('li').filter({ hasText: 'philhealth · unpaid' });
+                await unpaid.waitFor();
+                assert.equal(await unpaid.getByRole('button', { name: 'Simulate full refund' }).count(), 0);
+                for (const [list, action] of [
+                    [invoices, 'Simulate full refund'],
+                    [earnings, 'Review and simulate payout'],
+                ]) {
+                    const button = list.getByRole('button', { name: action, exact: true });
+                    await button.waitFor();
+                    const preview = list.locator('form').filter({ has: button });
+                    assert.equal(await preview.locator('[name=password]').inputValue(), '');
+                    assert.ok(await preview.locator('[name=password]').evaluate(el => el.required));
+                    assert.ok(await preview.locator('[name=confirmed]').evaluate(el => el.required && !el.checked));
+                }
+                assert.ok(await invoices.locator('form textarea[name=reason]').evaluate(el => el.required));
+                console.log('Admin saw synthetic refund and payout confirmations; neither was submitted.');
                 const unlock = page.locator('[data-confirm-review]');
                 const row = page.locator('[data-review-list] li').filter({ hasText: 'Synthetic Evidence Patient' });
                 const membershipUrl = /\/api\/admin\/identity\/memberships\?page=1$/;

@@ -97,7 +97,38 @@ App\Models\BillingRule::factory()->create([
     'clinic_name' => 'Z Synthetic Clinic',
     'created_by' => $admin->id,
 ]);
+$doctor = App\Models\User::where('email', 'doctor@sinichi.test')->firstOrFail();
 App\Models\Encounter::factory()->create([
     'user_id' => $billingPatient->id,
     'coverage_id' => $coverage->id,
+    'status' => 'reserved',
+    'doctor_id' => $doctor->id,
+    'connection_deadline' => now()->addMinutes(30),
+]);
+
+// Pre-existing ledger simulation for reviewing refund/payout controls, not for transferring funds.
+$completed = App\Models\Encounter::factory()->create([
+    'user_id' => $billingPatient->id,
+    'doctor_id' => $doctor->id,
+    'status' => 'completed',
+    'billing_status' => 'finalized',
+]);
+$invoice = $completed->invoice()->create([
+    'basis' => 'self_pay',
+    'amount_centavos' => 25000,
+    'currency' => 'PHP',
+    'finalized_at' => now(),
+    'finalized_by' => $admin->id,
+]);
+$invoice->payment()->create([
+    'reference' => (string) Illuminate\Support\Str::uuid(),
+    'amount_centavos' => 25000,
+    'accepted_at' => now(),
+    'simulated_at' => now(),
+]);
+$completed->doctorEarning()->create([
+    'doctor_id' => $doctor->id,
+    'doctor_shift_id' => $doctor->doctorShifts()->firstOrFail()->id,
+    'amount_centavos' => 17500,
+    'earned_at' => now(),
 ]);
