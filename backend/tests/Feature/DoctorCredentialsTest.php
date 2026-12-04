@@ -66,6 +66,7 @@ it('encrypts submitted evidence, restricts review and requires explicit checks b
     $this->actingAs($admin)->get('/admin/doctors/'.$doctor->id)->assertOk()->assertSee('General practice');
     $this->get('/admin/doctors/'.$doctor->id.'/evidence/'.$file->id)->assertOk()
         ->assertHeader('Content-Type', 'application/octet-stream');
+    $this->assertDatabaseHas('doctor_review_access', ['reviewer_id' => $admin->id, 'doctor_id' => $doctor->id, 'credential_id' => $file->id, 'action' => 'evidence_downloaded']);
     $this->from('/admin/doctors/'.$doctor->id)->post('/admin/doctors/'.$doctor->id.'/decision', [
         'decision' => 'approved', 'password' => 'password',
     ])->assertSessionHasErrors('decision');
@@ -88,4 +89,15 @@ it('rejects missing evidence without flashing professional details', function ()
     $this->actingAs($doctor)->from('/doctor/credentials')->post('/doctor/credentials', ['license_number' => '1234567'])
         ->assertSessionHasErrors('evidence_diploma')->assertSessionMissing('_old_input.license_number');
     $this->assertDatabaseCount('doctor_credentials', 0);
+});
+
+it('lets verified admins generate a one-time invitation after password confirmation', function () {
+    config(['pilot.doctor_review' => true]);
+    $admin = User::factory()->create(['role' => 'admin']);
+    $this->actingAs(User::factory()->create())->post('/admin/doctor-invitations', ['email' => 'invite@example.test', 'password' => 'password'])->assertForbidden();
+    $this->actingAs($admin)->from('/admin/doctors')->post('/admin/doctor-invitations', ['email' => 'invite@example.test', 'password' => 'wrong'])->assertSessionHasErrors('password');
+    $this->assertDatabaseCount('doctor_invitations', 0);
+    $response = $this->post('/admin/doctor-invitations', ['email' => 'invite@example.test', 'password' => 'password'])->assertOk()->assertViewHas('invitation');
+    $token = $response->viewData('invitation');
+    $this->assertDatabaseHas('doctor_invitations', ['email' => 'invite@example.test', 'issued_by' => $admin->id, 'digest' => hash('sha256', $token)]);
 });

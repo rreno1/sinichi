@@ -10,6 +10,17 @@ ob_start();
 $introHtml = ob_get_clean();
 ob_start();
 ?>
+<section class="care">
+    <h2>Invite a doctor</h2>
+    <form method="post" class="fields" action="<?= e(route('admin.doctor-invitations.store')) ?>">
+        <?= csrf_field() ?>
+        <label for="invite_email">Invited email address</label>
+        <input type="email" name="email" id="invite_email" maxlength="254" required>
+        <label for="invite_password">Confirm administrator password</label>
+        <input type="password" name="password" id="invite_password" autocomplete="current-password" required>
+        <button class="primary" type="submit">Generate invitation</button>
+    </form>
+</section>
 <?php foreach ($applications as $application): ?>
     <section class="empty-row">
         <div><h2><?= e($application->name) ?></h2><p><?= e($application->status) ?> · <?= e($application->submitted_at) ?></p>

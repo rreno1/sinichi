@@ -24,7 +24,7 @@ class DoctorReviewController extends Controller
         return view('sinichi::admin.doctors', compact('applications'));
     }
 
-    public function show(User $doctor): View
+    public function show(Request $request, User $doctor): View
     {
         abort_unless($doctor->role === 'doctor', 404);
         $application = DB::table('doctor_applications')->where('user_id', $doctor->id)->whereNotNull('submitted_at')->first();
@@ -33,16 +33,21 @@ class DoctorReviewController extends Controller
         $documents = DB::table('doctor_credentials')->where('user_id', $doctor->id)->get(['id', 'kind', 'size']);
         $decisions = DB::table('doctor_application_decisions')->where('user_id', $doctor->id)->orderByDesc('id')->get();
 
+        $this->audit($request, $doctor, 'application_viewed');
+
         return view('sinichi::admin.doctor-review', compact('doctor', 'application', 'profile', 'documents', 'decisions'));
     }
 
-    public function evidence(User $doctor, int $credential): Response
+    public function evidence(Request $request, User $doctor, int $credential): Response
     {
         abort_unless($doctor->role === 'doctor', 404);
         $document = DB::table('doctor_credentials')->where('user_id', $doctor->id)->where('id', $credential)->first();
         abort_unless($document, 404);
 
-        return response(Crypt::decryptString($document->encrypted_contents), 200, [
+        $contents = Crypt::decryptString($document->encrypted_contents);
+        $this->audit($request, $doctor, 'evidence_downloaded', $credential);
+
+        return response($contents, 200, [
             'Content-Type' => 'application/octet-stream',
             'Content-Disposition' => 'attachment; filename="credential-'.$document->id.'.pdf"',
         ]);
@@ -69,5 +74,15 @@ class DoctorReviewController extends Controller
         }
 
         return to_route('admin.doctors.show', $doctor)->with('status', 'Review decision recorded.');
+    }
+    private function audit(Request $request, User $doctor, string $action, ?int $credential = null): void
+    {
+        DB::table('doctor_review_access')->insert([
+            'reviewer_id' => $request->user()->id,
+            'doctor_id' => $doctor->id,
+            'credential_id' => $credential,
+            'action' => $action,
+            'created_at' => now(),
+        ]);
     }
 }

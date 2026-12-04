@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\DoctorInvitationController;
 use App\Http\Controllers\Admin\DoctorReviewController;
 use App\Http\Controllers\Auth\DoctorRegistrationController;
 use App\Http\Controllers\Auth\PasswordController;
@@ -78,6 +79,7 @@ Route::middleware(RequireDoctorReviewEnvironment::class)->group(function (): voi
         });
         Route::middleware(['auth', 'auth.session', RequireVerifiedAdmin::class])->group(function (): void {
             Route::get('/doctors', [DoctorReviewController::class, 'index'])->name('doctors');
+            Route::post('/doctor-invitations', [DoctorInvitationController::class, 'store'])->middleware('throttle:5,10')->name('doctor-invitations.store');
             Route::get('/doctors/{doctor}', [DoctorReviewController::class, 'show'])->whereNumber('doctor')->name('doctors.show');
             Route::get('/doctors/{doctor}/evidence/{credential}', [DoctorReviewController::class, 'evidence'])->whereNumber(['doctor', 'credential'])->middleware('throttle:30,1')->name('doctors.evidence');
             Route::post('/doctors/{doctor}/decision', [DoctorReviewController::class, 'decide'])->whereNumber('doctor')->middleware('throttle:5,1')->name('doctors.decide');
