@@ -5,7 +5,7 @@ $pageTitle = ($_GET['view'] ?? '') === 'profile' ? 'Patient profile' : 'Patient 
 require __DIR__.'/../components/page-start.php';
 ?>
 
-<template id="account-template"><h2>Account security</h2><form><label>Current password<input name="current_password" type="password" required autocomplete="current-password"></label><label>New password<input name="password" type="password" required minlength="12" maxlength="255" autocomplete="new-password"></label><label>Confirm password<input name="password_confirmation" type="password" required minlength="12" maxlength="255" autocomplete="new-password"></label><button>Change password</button></form><button class="secondary mt-4" data-back>Back to dashboard</button></template>
+<template id="account-template"><h2>Account security</h2><form><label>Current password<input name="current_password" type="password" required autocomplete="current-password"></label><label>New password<input name="password" type="password" required minlength="12" maxlength="255" autocomplete="new-password"></label><label>Confirm password<input name="password_confirmation" type="password" required minlength="12" maxlength="255" autocomplete="new-password"></label><button>Change password</button></form><button class="secondary mt-4" data-back>Back to profile</button></template>
 
 <template id="onboarding-template"><h2>Patient profile</h2><form data-form="onboard"><label>Date of birth<input type="date" name="birth_date" required></label><label>Contact number<input type="tel" name="phone" maxlength="30" required></label><label>Home address<textarea name="address" maxlength="500" required rows="2"></textarea></label><label class="flex items-start gap-2"><input class="mt-1" type="checkbox" name="consent" required> I understand this is a development prototype using synthetic data only.</label><button>Save profile</button></form></template>
 
@@ -14,16 +14,39 @@ require __DIR__.'/../components/page-start.php';
     <section class="dashboard-card care-card" id="care-request" aria-labelledby="care-request-heading">
         <h2 id="care-request-heading">See a doctor</h2>
         <div class="patient-actions">
-            <button type="button" data-refresh-availability>Request a doctor</button>
-            <button type="button" class="secondary" data-scheduled-doctors aria-expanded="false" aria-controls="scheduled-doctors">Browse scheduled doctors</button>
+            <button type="button" data-refresh-availability aria-haspopup="dialog">Request a doctor</button>
+            <button type="button" class="secondary" data-scheduled-doctors aria-haspopup="dialog" aria-controls="scheduled-doctors">Browse scheduled doctors</button>
         </div>
         <div class="availability patient-availability" data-capacity data-state="loading">
             <p data-capacity-message role="status">Checking doctor availability…</p>
             <a class="underline" href="#care-history" data-active-link hidden>Go to current consultation</a>
         </div>
-        <section id="scheduled-doctors" class="patient-subpanel" aria-label="Scheduled doctors" hidden></section>
         <p class="patient-emergency">Not for emergencies. Seek emergency services immediately if you need urgent help.</p>
-        <form data-form="encounter" hidden inert>
+    </section>
+    <dialog id="scheduled-doctors" class="patient-dialog" aria-labelledby="scheduled-doctors-title">
+        <div class="patient-dialog-inner">
+            <div class="flex items-start justify-between gap-3">
+                <h2 id="scheduled-doctors-title">Scheduled doctors</h2>
+                <button type="button" class="patient-dialog-close" data-dialog-close aria-label="Close scheduled doctors">×</button>
+            </div>
+            <div class="space-y-3" data-roster-content></div>
+        </div>
+    </dialog>
+    <dialog id="request-doctor" class="patient-dialog" aria-labelledby="request-doctor-title">
+        <div class="patient-dialog-inner">
+            <div class="flex items-start justify-between gap-3">
+                <h2 id="request-doctor-title">Request a doctor</h2>
+                <button type="button" class="patient-dialog-close" data-dialog-close aria-label="Close doctor request">×</button>
+            </div>
+            <ol class="patient-steps" aria-label="Consultation progress">
+                <li data-care-step="details" aria-current="step">Details</li>
+                <li data-care-step="matching">Matching</li>
+                <li data-care-step="join">Join</li>
+            </ol>
+            <p data-guide-status role="status" class="patient-guide-status"></p>
+            <p data-guide-error role="alert" class="message message-error" hidden></p>
+            <div data-guide-actions class="patient-history-actions"></div>
+            <form data-form="encounter" hidden inert>
             <label>What would you like to discuss?<textarea name="concern" maxlength="2000" rows="3" required></textarea></label>
             <label>Current location<textarea name="current_location" maxlength="500" rows="2" required></textarea></label>
             <label>Payment option<select name="coverage_id"><option value="">Self-pay (no PhilHealth deduction)</option></select></label>
@@ -33,7 +56,8 @@ require __DIR__.'/../components/page-start.php';
             </section>
             <button data-request disabled>Submit consultation request</button>
         </form>
-    </section>
+        </div>
+    </dialog>
     <section class="dashboard-card history-card" id="care-history" tabindex="-1">
         <div class="flex items-center justify-between gap-3">
             <h2>Consultation History</h2>
@@ -67,6 +91,11 @@ require __DIR__.'/../components/page-start.php';
                 <label>Demo PhilHealth member reference<input name="member_number" maxlength="100" required></label>
                 <button class="secondary">Register PhilHealth membership</button>
             </form>
+        </section>
+        <section class="dashboard-card">
+            <h2>Password and security</h2>
+            <p class="mb-3 text-sm text-slate-600">Manage the password you use to sign in.</p>
+            <button class="secondary" type="button" data-open-security>Change password</button>
         </section>
         <section id="health-profile" class="dashboard-card" data-health-profile></section>
     </div>
@@ -106,6 +135,7 @@ const {money} = module_pages_billing_rules;
 const {renderPatientDocuments} = module_pages_clinical_documents;
 const {renderVideoRoom} = module_pages_video;
 const {renderHealthProfile} = module_pages_clinical;
+const {renderAccount} = module_pages_auth;
 const {renderIdentity} = module_pages_identity;
 const {mount,formData,element} = module_shared_dom;
 async function renderPatient(root,run,notice){
@@ -145,6 +175,11 @@ async function renderPatient(root,run,notice){
             details.append(field);
         }
         root.querySelector('[data-edit-profile]').addEventListener('click',editProfile);
+        root.querySelector('[data-open-security]').addEventListener('click',()=>{
+            renderAccount(root,run,()=>renderPatient(root,run,notice),notice);
+            root.querySelector('h2').tabIndex=-1;
+            root.querySelector('h2').focus();
+        });
         root.querySelector('[data-profile-verify]').hidden=identity.verification?.status==='approved';
         const coverage=root.querySelector('[data-form=coverage]');
         coverage.hidden=Boolean(membership);
@@ -165,19 +200,35 @@ async function renderPatient(root,run,notice){
     const billingDialog=root.querySelector('[data-billing-dialog]');
     const billingPanel=billingDialog.querySelector('[data-billing-content]');
     const closeBilling=billingDialog.querySelector('[data-close-billing]');
-    closeBilling.addEventListener('click',()=>billingDialog.close());
-    let pointerStartedOutside=false;
-    function outsideDialog(event){
-        const rect=billingDialog.getBoundingClientRect();
-        return event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom;
+    const guide=root.querySelector('#request-doctor'),roster=root.querySelector('#scheduled-doctors');
+    const guideStatus=guide.querySelector('[data-guide-status]'),guideError=guide.querySelector('[data-guide-error]');
+    const guideActions=guide.querySelector('[data-guide-actions]');
+    const rosterContent=roster.querySelector('[data-roster-content]');
+    let resumeGuide=false;
+    function wireDialog(dialog,close){
+        close.addEventListener('click',()=>dialog.close());
+        let beganOutside=false;
+        function outside(event){
+            const rect=dialog.getBoundingClientRect();
+            return event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom;
+        }
+        dialog.addEventListener('pointerdown',event=>{beganOutside=event.target===dialog&&outside(event);});
+        dialog.addEventListener('click',event=>{
+            if(beganOutside&&event.target===dialog&&outside(event))dialog.close();
+            beganOutside=false;
+        });
+        return close;
     }
-    billingDialog.addEventListener('pointerdown',event=>{pointerStartedOutside=event.target===billingDialog&&outsideDialog(event);});
-    billingDialog.addEventListener('click',event=>{
-        if(pointerStartedOutside&&event.target===billingDialog&&outsideDialog(event))billingDialog.close();
-        pointerStartedOutside=false;
+    wireDialog(billingDialog,closeBilling);
+    const closeGuide=wireDialog(guide,guide.querySelector('[data-dialog-close]'));
+    const closeRoster=wireDialog(roster,roster.querySelector('[data-dialog-close]'));
+    billingDialog.addEventListener('close',()=>{
+        billingPanel.replaceChildren();
+        if(resumeGuide&&guide.isConnected&&!guide.open){guide.showModal();closeGuide.disabled=false;}
+        resumeGuide=false;
     });
-    billingDialog.addEventListener('close',()=>billingPanel.replaceChildren());
-    async function showBilling(id){
+    async function showBilling(id,fromGuide=false){
+        if(guide.open){resumeGuide=fromGuide;guide.close();}
         billingDialog.setAttribute('aria-label','Billing for consultation #'+id);
         billingPanel.replaceChildren(element('p','Loading consultation billing…','text-sm text-slate-600'));
         if(!billingDialog.open)billingDialog.showModal();
@@ -191,13 +242,13 @@ async function renderPatient(root,run,notice){
     const {rate}=await api('/self-pay-quote');
     const selfPay=root.querySelector('[data-self-pay]');
     const accept=request.elements.accept_price;
-    let available=false,active=false,wantsRequest=false;
+    let available=false,active=false,activeVisit=null,trackedId=null,lastGuide='',capacityState='loading';
     const statusMessage=capacity.querySelector('[data-capacity-message]');
     const activeLink=capacity.querySelector('[data-active-link]');
     root.querySelector('[data-price]').textContent=rate?'Self-pay estimate: '+money(rate.amount_centavos)+' · PhilHealth deduction: ₱0':'Self-pay fee not yet configured.';
     function sync(){
         const self=request.elements.coverage_id.value==='';
-        const canRequest=available&&!active&&wantsRequest;
+        const canRequest=available&&!active&&guide.open&&trackedId===null;
         selfPay.hidden=!self;
         accept.disabled=!self;
         accept.required=self;
@@ -206,10 +257,74 @@ async function renderPatient(root,run,notice){
         request.querySelector('[data-request]').disabled=!canRequest||(self&&(!rate||!accept.checked));
     }
     function showAvailability(state,text){
+        capacityState=state;
         capacity.dataset.state=state;
         if(statusMessage.textContent!==text)statusMessage.textContent=text;
         activeLink.hidden=!active;
         sync();
+        updateGuide();
+    }
+    function guideMessage(text){
+        guideError.hidden=!text;
+        guideError.textContent=text||'';
+    }
+    function addGuideAction(label,task,kind='secondary'){
+        const action=element('button',label,kind);action.type='button';
+        action.addEventListener('click',()=>void run(async()=>{
+            guideMessage('');
+            try{await task();}
+            catch(e){guideMessage('Could not complete this step. Try again or check Consultation History.');}
+        }));
+        guideActions.append(action);
+    }
+    function updateGuide(){
+        if(!guide.open)return;
+        const visit=activeVisit;
+        const matching=visit&&['queued','offered'].includes(visit.status);
+        const step=matching?'matching':visit?'join':'details';
+        for(const node of guide.querySelectorAll('[data-care-step]')){
+            if(node.dataset.careStep===step)node.setAttribute('aria-current','step');else node.removeAttribute('aria-current');
+        }
+        const state=visit?.status||(trackedId!==null?'ended':capacityState);
+        const key=state+':'+(visit?.id??trackedId??'');
+        if(lastGuide===key)return;
+        lastGuide=key;
+        guideActions.replaceChildren();
+        const message={
+            loading:'Checking whether a doctor can see you…',
+            unavailable:'No doctor is available right now. You can check again or browse scheduled hours.',
+            available:'Tell us what you need help with and review the consultation fee before sending your request.',
+            queued:'Request sent. We’ll look for the next available doctor.',
+            offered:'Matching you with a doctor. You can close this window and follow your request in Consultation History.',
+            reserved:'A doctor accepted. Review the charge before joining the private consultation.',
+            consulting:'Your consultation is ready. Join the private video room.',
+            ended:'This request is no longer active. You can find its status in Consultation History.'
+        };
+        guideStatus.textContent=state==='unavailable'&&statusMessage.textContent.startsWith('Could not')?statusMessage.textContent:message[state]||'Check your consultation status.';
+        if(state==='unavailable')addGuideAction('Check again',refresh);
+        if(state==='ended')addGuideAction('Start another request',async()=>{trackedId=null;lastGuide='';await refresh();});
+        if(visit){
+            if(['queued','offered','reserved'].includes(visit.status))addGuideAction('Cancel consultation request',async()=>{
+                await api('/encounters/'+visit.id+'/cancel','POST');if(pendingRefresh)await pendingRefresh;await refresh();
+            });
+            if(visit.status==='reserved')addGuideAction('Review payment',()=>showBilling(visit.id,true));
+            if(['reserved','consulting'].includes(visit.status))addGuideAction('Join consultation',()=>enterVideo(visit.id,true),'');
+        }
+    }
+    async function enterVideo(id,fromGuide=false){
+        if(video.dataset.encounter===String(id)){
+            if(guide.open)guide.close();video.scrollIntoView({block:'nearest'});return;
+        }
+        const payment=await api('/encounters/'+id+'/billing');
+        if(!payment.video_ready){await showBilling(id,fromGuide);return;}
+        const consultation=await api('/encounters/'+id+'/clinical');
+        if(!consultation.consented_at){
+            if(!window.confirm('This environment runs a simulated consultation only. No actual medical service, recording or payment occurs. Continue?'))return;
+            await api('/encounters/'+id+'/consent','POST',{accepted:true,notice_version:'telehealth-demo-v1'});
+        }
+        if(guide.open)guide.close();
+        clearVideo();video.dataset.encounter=String(id);renderVideoRoom(video,id,'patient');
+        video.querySelector('[data-join-call]')?.focus();
     }
     request.elements.coverage_id.addEventListener('change',sync);accept.addEventListener('change',sync);
     if(membership?.verification_status==='verified'){const opt=element('option','PhilHealth · '+membership.verification_status);opt.value=membership.id;request.elements.coverage_id.append(opt);request.elements.coverage_id.value=String(membership.id);}
@@ -224,7 +339,9 @@ async function renderPatient(root,run,notice){
         try{
             const {available:hasCapacity,encounters}=await api('/care-status');
             if(!list.isConnected)return;
-            active=encounters.some(e=>activeStatuses.has(e.status));
+            activeVisit=encounters.find(e=>activeStatuses.has(e.status))||null;
+            active=Boolean(activeVisit);
+            if(activeVisit&&guide.open)trackedId=activeVisit.id;
             const videoActive=encounters.some(e=>['reserved','consulting'].includes(e.status)&&video.dataset.encounter===String(e.id));
             const signature=JSON.stringify(encounters.map(e=>[e.id,e.status,e.billing_status,e.created_at]));
             if(signature!==lastHistory){
@@ -245,17 +362,7 @@ async function renderPatient(root,run,notice){
                 }
                 if(['reserved','consulting'].includes(e.status)){
                     const enter=element('button','Open private video room','secondary mt-2');
-                    enter.addEventListener('click',()=>void run(async()=>{
-                        if(video.dataset.encounter===String(e.id))return;
-                        const payment=await api('/encounters/'+e.id+'/billing');
-                        if(!payment.video_ready){await showBilling(e.id);return;}
-                        const data=await api('/encounters/'+e.id+'/clinical');
-                        if(!data.consented_at){
-                            if(!window.confirm('This is a synthetic video consultation. No actual medical service, recording or payment occurs. Accept demo consultation consent?'))return;
-                            await api('/encounters/'+e.id+'/consent','POST',{accepted:true,notice_version:'telehealth-demo-v1'});
-                        }
-                        clearVideo();video.dataset.encounter=String(e.id);renderVideoRoom(video,e.id,'patient');
-                    }));
+                    enter.addEventListener('click',()=>void run(()=>enterVideo(e.id)));
                     actions.append(enter);
                 }
                 if(['reserved','consulting','completed'].includes(e.status)){
@@ -321,44 +428,46 @@ async function renderPatient(root,run,notice){
     }
     root.querySelector('[data-refresh-requests]').addEventListener('click',()=>void run(refresh));
     root.querySelector('[data-refresh-availability]').addEventListener('click',()=>void run(async()=>{
-        wantsRequest=true;
-        await refresh();
-        if(active){document.getElementById('care-history')?.focus();return;}
-        if(!request.hidden)request.elements.concern.focus();
+        if(!guide.open){guide.showModal();closeGuide.disabled=false;}
+        trackedId=activeVisit?.id??null;lastGuide='';guideMessage('');
+        sync();updateGuide();await refresh();
     }));
-    const browse=root.querySelector('[data-scheduled-doctors]'),roster=root.querySelector('#scheduled-doctors');
-    browse.addEventListener('click',()=>{
-        if(!roster.hidden){roster.hidden=true;browse.setAttribute('aria-expanded','false');return;}
-        void run(async()=>{
-            roster.hidden=false;browse.setAttribute('aria-expanded','true');
-            roster.replaceChildren(element('h3','Scheduled doctors','font-semibold'),element('p','Checking upcoming hours…','text-sm'));
-            try{
-                const {doctors}=await api('/scheduled-doctors');
-                if(!roster.isConnected)return;
-                roster.lastElementChild.textContent=doctors.length?'Upcoming Sinichi hours · Philippine time':'No upcoming hours are posted yet.';
-                const times=new Intl.DateTimeFormat('en-PH',{timeZone:'Asia/Manila',dateStyle:'medium',timeStyle:'short'});
-                const list=element('ul','','space-y-2');
-                for(const doctor of doctors){
-                    const item=element('li','','patient-roster-item');
-                    item.append(element('strong',doctor.name),element('p',times.formatRange(new Date(doctor.starts_at),new Date(doctor.ends_at)),'text-sm text-slate-600'));
-                    list.append(item);
-                }
-                roster.append(list,element('p','This list shows posted hours. It does not reserve an appointment.','text-xs text-slate-600'));
-            }catch(e){if(roster.isConnected)roster.lastElementChild.textContent='Could not load scheduled doctors. Close this list and try again.';}
-        });
-    });
+    const browse=root.querySelector('[data-scheduled-doctors]');
+    browse.addEventListener('click',()=>void run(async()=>{
+        if(!roster.open)roster.showModal();
+        closeRoster.disabled=false;
+        rosterContent.replaceChildren(element('p','Checking upcoming hours…','text-sm'));
+        try{
+            const {doctors}=await api('/scheduled-doctors');
+            if(!roster.isConnected||!roster.open)return;
+            rosterContent.firstElementChild.textContent=doctors.length?'Upcoming Sinichi hours · Philippine time':'No upcoming hours are posted yet.';
+            const times=new Intl.DateTimeFormat('en-PH',{timeZone:'Asia/Manila',dateStyle:'medium',timeStyle:'short'});
+            const list=element('ul','','space-y-2');
+            for(const doctor of doctors){
+                const item=element('li','','patient-roster-item');
+                item.append(element('strong',doctor.name),element('p',times.formatRange(new Date(doctor.starts_at),new Date(doctor.ends_at)),'text-sm text-slate-600'));
+                list.append(item);
+            }
+            rosterContent.append(list,element('p','This list shows posted hours. It does not reserve an appointment.','text-xs text-slate-600'));
+        }catch(e){if(roster.isConnected&&roster.open)rosterContent.firstElementChild.textContent='Could not load scheduled doctors. Close this window and try again.';}
+    }));
     request.addEventListener('submit',e=>{
         e.preventDefault();
         if(request.querySelector('[data-request]').disabled)return;
         const values=formData(request);
         void run(async()=>{
-            await api('/encounters','POST',{...values,service:'telehealth',coverage_id:values.coverage_id||null,self_pay_rate_id:values.coverage_id?null:rate?.id,accept_price:values.coverage_id?undefined:accept.checked});
-            if(pendingRefresh)await pendingRefresh;
-            if(!list.isConnected)return;
-            active=true;wantsRequest=false;
-            showAvailability('active','A consultation request is in progress.');
-            await refresh();
-            notice('Matching request created. No payment collected.');
+            guideMessage('');
+            try{
+                const result=await api('/encounters','POST',{...values,service:'telehealth',coverage_id:values.coverage_id||null,self_pay_rate_id:values.coverage_id?null:rate?.id,accept_price:values.coverage_id?undefined:accept.checked});
+                if(pendingRefresh)await pendingRefresh;
+                if(!list.isConnected)return;
+                activeVisit=result;active=true;trackedId=result.id;
+                showAvailability('active','A consultation request is in progress.');
+                await refresh();
+            }catch(e){
+                if(e.status===409)await refresh();
+                guideMessage(e.status===409?'Availability or your fee changed. Check the latest information and try again.':'Could not send your request. Check your connection or Consultation History before trying again.');
+            }
         });
     });
     await refresh();

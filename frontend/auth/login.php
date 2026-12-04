@@ -7,7 +7,7 @@ require __DIR__.'/../components/page-start.php';
 
 <template id="auth-template">
   <h1 class="auth-title" data-title>Sign in</h1>
-  <p class="section-description"><?= $privateTeamPreview ? 'Use the test account shared with your team.' : 'Access your patient or staff workspace.' ?></p>
+  <p class="section-description">Use your Sinichi email and password.</p>
   <form data-form="auth">
     <?php if (! $privateTeamPreview): ?><label data-register hidden>Full name<input name="name" maxlength="150" autocomplete="name" disabled></label><?php endif; ?>
     <label>Email<input name="email" type="email" required maxlength="254" autocomplete="email"></label>

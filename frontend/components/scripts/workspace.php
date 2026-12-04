@@ -22,7 +22,7 @@ function goToWorkspace(path){
     root.hidden=true;
     root.replaceChildren();
     if(welcome)welcome.hidden=true;
-    heading.hidden=true;roleLabel.hidden=true;logout.hidden=true;account.hidden=true;
+    heading.hidden=true;roleLabel.hidden=true;logout.hidden=true;if(account)account.hidden=true;
     document.body.dataset.session='pending';
     loading.textContent='Opening your workspace…';loading.hidden=false;
     location.replace(path);
@@ -38,7 +38,7 @@ async function show(user){
             root.replaceChildren();
             document.body.dataset.session='authenticated';
             if(welcome)welcome.hidden=true;
-            account.hidden=true;logout.hidden=false;loading.hidden=true;root.hidden=false;
+            if(account)account.hidden=true;logout.hidden=false;loading.hidden=true;root.hidden=false;
             renderPageSecurity(root,security,run,show,notice);return;
         }
     }
@@ -48,7 +48,7 @@ async function show(user){
     document.body.dataset.session=user?'authenticated':'guest';
     if(welcome)welcome.hidden=Boolean(user);
     heading.hidden=!user;roleLabel.hidden=!user;
-    logout.hidden=!user;account.hidden=!user;
+    logout.hidden=!user;if(account)account.hidden=!user;
     if(!user){renderAuth(root,run,show,notice);root.hidden=false;loading.hidden=true;return;}
     const info=roleInfo[user.role];
     roleLabel.textContent=info[0];
@@ -69,7 +69,7 @@ async function run(action){
     try{await action();}catch(e){if(e.status===401){await show(null);message(error,'Please sign in again.');}else if(e.status===403&&e.message==='Account unavailable.'){root.replaceChildren();await show(null);logout.hidden=false;message(error,'Account unavailable. Sign out before using another account.');}else message(error,e.message||'Request failed.');}
     finally{enabled.forEach(b=>{if(!b.matches('[data-prev],[data-next],[data-request],[data-online],[data-snap],[data-evidence-submit],[data-review-submit],[data-id-prev],[data-id-next],[data-rule-prev],[data-rule-next]'))b.disabled=false;});busy=false;workspace.setAttribute('aria-busy','false');}
 }
-account.addEventListener('click',()=>{if(!busy&&currentUser)renderAccount(root,run,()=>show(currentUser),notice);});
+account?.addEventListener('click',()=>{if(!busy&&currentUser)renderAccount(root,run,()=>show(currentUser),notice);});
 logout.addEventListener('click',()=>void run(async()=>{await api('/logout','POST');await show(null);}));
 const retryWorkspace=document.getElementById('retry-workspace');
 async function restoreWorkspace(){
