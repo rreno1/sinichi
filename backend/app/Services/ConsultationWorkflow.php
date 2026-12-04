@@ -119,7 +119,7 @@ class ConsultationWorkflow
     public function participant(User $user, int $id): object
     {
         $row = DB::table('consultations')->where('id', $id)->first();
-        abort_unless($row && (($user->role === 'patient' && $row->patient_id === $user->id)
+        abort_unless($user->email_verified_at !== null && $row && (($user->role === 'patient' && $row->patient_id === $user->id)
             || ($user->role === 'doctor' && $row->doctor_id === $user->id && $this->eligible($user))), 404);
 
         return $row;

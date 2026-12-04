@@ -52,9 +52,9 @@ it('runs the fictional patient to doctor workflow without creating payment or ea
     enableRehearsal();
     [$patient, $doctor] = rehearsalUsers();
     $this->actingAs($patient)->get('/consultations')->assertOk()->assertSee('No card information');
-    $this->post('/consultations/request', rehearsalRequest())->assertRedirect();
+    $this->post('/consultations', rehearsalRequest())->assertRedirect();
     $id = DB::table('consultations')->sole()->id;
-    $this->post('/consultations/request', rehearsalRequest())->assertStatus(409);
+    $this->post('/consultations', rehearsalRequest())->assertStatus(409);
     $this->get('/consultations/'.$id)->assertOk()->assertSee('Waiting for an available doctor');
     $this->post('/consultations/'.$id.'/complete', ['confirm_completion' => '1'])->assertStatus(409);
 

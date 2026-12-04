@@ -90,7 +90,7 @@ Route::middleware(RequireDoctorReviewEnvironment::class)->group(function (): voi
 Route::prefix('consultations')->name('consultations.')->middleware([RequireConsultationRehearsal::class, 'auth', 'auth.session'])->group(function (): void {
     Route::get('/', [WorkflowController::class, 'index'])->name('index');
     Route::middleware(RequireVerifiedPatient::class)->group(function (): void {
-        Route::post('/request', [WorkflowController::class, 'request'])->middleware('throttle:5,10')->name('request');
+        Route::post('/', [WorkflowController::class, 'request'])->middleware('throttle:5,10')->name('request');
         Route::post('/{consultation}/complete', [WorkflowController::class, 'complete'])->whereNumber('consultation')->name('complete');
     });
     Route::middleware(RequireVerifiedDoctor::class)->group(function (): void {

@@ -18,7 +18,7 @@ class WorkflowController extends Controller
     public function index(Request $request, ConsultationWorkflow $workflow): View
     {
         $user = $request->user();
-        abort_unless(in_array($user->role, ['patient', 'doctor'], true), 403);
+        abort_unless($user->email_verified_at !== null && in_array($user->role, ['patient', 'doctor'], true), 403);
         if ($user->role === 'doctor') {
             abort_unless($workflow->eligible($user), 403);
         }
