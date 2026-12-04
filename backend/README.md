@@ -1,14 +1,14 @@
 # Sinichi account foundation
 
 1. Use PHP 8.4, Composer, MySQL, and an **empty dedicated** database. From
-   `binichi/`, run `composer install`, copy `.env.example` to `.env`, and set
+   `backend/`, run `composer install`, copy `.env.example` to `.env`, and set
    its DB credentials for the **new** database. Do not reuse the existing staging
    database or apply the rebuild migrations to it.
 2. Run `php artisan key:generate` and `php artisan migrate`. No seeder is needed.
    Retain the same application key between releases and use separate keys in
    each environment.
-3. Point the web document root at `binichi/public` and deploy the sibling
-   `finichi/views` directory alongside it (not inside the document root).
+3. Point the web document root at `backend/public` and deploy the sibling
+   `frontend/views` directory alongside it (not inside the document root).
    Use the canonical HTTPS URL for `APP_URL`, turn debug off, and retain the
    secure, HttpOnly, same-site session cookie. For a strictly local HTTP test
    only, use `SESSION_SECURE_COOKIE=false`. Do not copy it to a deployed host.
@@ -39,10 +39,11 @@ Laravel's browser session, CSRF, session authentication, and explicit
 verified-patient authorization. Recovery uses a single-use Laravel broker
 token and invalidates database sessions when the password changes.
 
-This module does not collect clinical information. No physician, admin, coverage,
-subscription, payment, or consultation endpoints are exposed. Do not use this
-branch to serve patients before the later clinical and organizational release
-gates are signed off.
+The rebuild stores encrypted patient medical-profile versions and provides an
+invitation-only doctor account foundation. Credential uploads and clinical
+consulting are not enabled. No coverage, subscription, payment or consultation
+endpoints are exposed. Do not serve real patients before clinical and
+organizational release gates are signed off.
 
 ## Repeat the browser smoke test
 

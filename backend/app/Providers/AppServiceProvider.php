@@ -14,7 +14,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        $this->loadViewsFrom(base_path('../finichi/views'), 'sinichi');
+        $this->loadViewsFrom(base_path('../frontend/views'), 'sinichi');
 
         RateLimiter::for('account-login', fn (Request $request) => [
             Limit::perMinute(30)->by('ip:'.$request->ip()),

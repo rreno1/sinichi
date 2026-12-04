@@ -1,8 +1,8 @@
 # Sinichi MVP rebuild
 
-Keep Laravel/MySQL and the original binichi/finichi organization. Rebuild on
-a separate branch and empty database. Leave main and the Hostinger deployment
-untouched until a separate release decision. Do not seed dummy users or simulate
+Keep Laravel/MySQL and the PESO-style backend/frontend organization. Use main
+as the integrated development source with an empty dedicated database.
+Leave the Hostinger deployment untouched until a separate release decision. Do not seed dummy users or simulate
 clinical or billing behavior.
 
 | Order | Module | Acceptance gate |
@@ -62,7 +62,7 @@ versions, protection and recovery of encryption keys, and backup access.
 
 Use the reference palette: deep mint `#04140F` and `#0B3D2E` for anchors,
 `#2DD4A3` for primary actions and `#E6FFF7` for light tints. The semantic
-light/dark tokens in `binichi/public/css/account.css` keep copy, focus, and
+light/dark tokens in `backend/public/css/account.css` keep copy, focus, and
 controls legible. The shared Blade shell aligns the navigation and content
 on one responsive frame. Use spacing and type to group content first;
 reserve raised or frosted surfaces for the navbar, profile menu and primary

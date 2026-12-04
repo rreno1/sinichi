@@ -2,7 +2,7 @@ name: Sinichi rebuild accounts
 on:
   workflow_dispatch:
   push:
-    branches: ['rebuild/**']
+    branches: [main, 'rebuild/**']
   pull_request:
     branches: [main]
 permissions:
@@ -27,7 +27,7 @@ jobs:
           --health-retries=15
     defaults:
       run:
-        working-directory: binichi
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2

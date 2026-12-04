@@ -4,7 +4,7 @@ This is the first implementation slice of the patient-to-doctor journey. It
 does not enable consultations or collect real medical credentials.
 
 - The trusted server operator runs `php artisan doctor:invite doctor@example.test`
-  in binichi. Privately share the displayed registration URL and invitation
+  in backend. Privately share the displayed registration URL and invitation
   code with the intended physician. The code is email-bound, hashed at rest,
   expires after 24 hours and is consumed transactionally with verified account
   creation. Do not paste it into tickets or logs.
