@@ -1,0 +1,74 @@
+name: Sinichi rebuild accounts
+on:
+  workflow_dispatch:
+  push:
+    branches: ['rebuild/**']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  accounts:
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-root
+          MYSQL_DATABASE: sinichi_rebuild_test
+          MYSQL_USER: sinichi_test
+          MYSQL_PASSWORD: ci-only-test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+    defaults:
+      run:
+        working-directory: binichi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, pdo_mysql, pdo_sqlite
+          tools: composer:v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: composer install --prefer-dist --no-interaction
+      - run: composer validate --strict
+      - run: composer audit --locked
+      - run: cp .env.example .env && php artisan key:generate
+      - run: vendor/bin/pint --test --dirty
+      - run: php artisan route:list && php artisan view:cache
+      - run: php artisan test
+      - name: Check synthetic pilot route isolation
+        run: |
+          SINICHI_SYNTHETIC_PILOT=true php artisan route:list --json | python -c '
+          import json, sys
+          routes = {(r["method"], r["uri"]) for r in json.load(sys.stdin)}
+          assert ("POST", "login") in routes
+          assert ("GET|HEAD", "dashboard") in routes
+          assert not any("register" in uri or "verify-email" in uri or "password" in uri for _, uri in routes)
+          '
+      - name: Test on MySQL 8.4
+        run: php artisan test
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: sinichi_rebuild_test
+          DB_USERNAME: sinichi_test
+          DB_PASSWORD: ci-only-test
+      - name: Account journey in Chromium with local SMTP
+        run: |
+          python -m pip install aiosmtpd==1.4.6
+          npm install --prefix "$RUNNER_TEMP/sinichi-browser" playwright@1.57.0
+          "$RUNNER_TEMP/sinichi-browser/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/sinichi-browser/node_modules" bash tests/Browser/run.sh
