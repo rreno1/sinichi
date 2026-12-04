@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\ConsultationVideo;
 use App\Services\ConsultationWorkflow;
 use App\Services\DoctorInvitations;
 use Illuminate\Support\Facades\Artisan;
@@ -40,3 +41,6 @@ Schedule::call(function (): void {
         $workflow->expire();
     }
 })->name('expire-consultation-rehearsals')->everyMinute()->withoutOverlapping();
+
+Schedule::call(fn () => app(ConsultationVideo::class)->purge())
+    ->name('purge-consultation-signaling')->everyMinute()->withoutOverlapping();

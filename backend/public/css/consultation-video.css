@@ -1,0 +1,6 @@
+[data-video-room] { position: sticky; top: 0; z-index: 2; background: Canvas; padding: 1rem; border-radius: 1rem; }
+.video-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .75rem; }
+.video-grid video { display: block; aspect-ratio: 16/9; object-fit: contain; background: #12241e; border-radius: .75rem; }
+[data-video-room] .form-actions { flex-wrap: wrap; }
+@media (max-width: 640px) { [data-video-room] { position: static; } .video-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+[hidden] { display: none !important; }

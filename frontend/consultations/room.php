@@ -1,11 +1,12 @@
 <?php
 $pageTitle = 'Consultation workspace';
+$videoEnabled = app(\App\Services\ConsultationVideo::class)->enabled() && in_array($row->status, ['in_room', 'ready'], true);
 $pageShell = 'shell--workspace';
 $pageSurface = 'workspace';
 ob_start();
 ?>
 <h1 id="page-title">Consultation workspace</h1>
-<p class="intro">Fictional rehearsal. Video and live medical care are not enabled.</p>
+<p class="intro">Fictional rehearsal. <?= $videoEnabled ? 'Private video testing is available; no real medical care.' : 'Video and live medical care are not enabled.' ?></p>
 <?php
 $introHtml = ob_get_clean();
 ob_start();
@@ -21,6 +22,28 @@ ob_start();
         <button class="primary" type="submit">Join workspace</button>
     </form>
 <?php endif; ?>
+<?php if ($videoEnabled): ?>
+    <section class="care" data-video-room data-role="<?= $doctor ? 'doctor' : 'patient' ?>"
+        data-connect="<?= e(route('consultations.video.connect', $row->id)) ?>"
+        data-poll="<?= e(route('consultations.video.poll', $row->id)) ?>"
+        data-signal="<?= e(route('consultations.video.signal', $row->id)) ?>"
+        data-disconnect="<?= e(route('consultations.video.disconnect', $row->id)) ?>">
+        <h2>Private video call</h2>
+        <p role="status" data-video-status>Join when ready. Camera and microphone require your permission.</p>
+        <div class="video-grid">
+            <div><p>Other participant</p><video data-remote-video autoplay playsinline class="w-full"></video></div>
+            <div><p>Your preview</p><video data-local-video autoplay muted playsinline class="w-full"></video></div>
+        </div>
+        <div class="form-actions">
+            <button class="primary" type="button" data-video-start>Connect video</button>
+            <button class="secondary" type="button" data-video-mic disabled>Mute microphone</button>
+            <button class="secondary" type="button" data-video-camera disabled>Turn camera off</button>
+            <button class="secondary" type="button" data-video-play>Enable remote audio</button>
+            <button class="secondary" type="button" data-video-stop disabled>Disconnect video</button>
+        </div>
+        <p class="hint">No recording. Disconnecting video does not complete the consultation or charge a payment. Reconnect if the connection is interrupted.</p>
+    </section>
+<?php endif; ?>
 <?php if ($doctor && $profile): ?>
     <section class="care"><h2>Saved patient profile</h2><dl class="profile-summary">
     <?php foreach ($profile as $key => $value): ?>
@@ -30,7 +53,7 @@ ob_start();
 <?php endif; ?>
 <?php if ($doctor && $row->status === 'in_room'): ?>
     <section class="care"><h2>SOAP clinical notes</h2>
-        <form class="fields" method="post" action="<?= e(route('consultations.notes', $row->id)) ?>"><?= csrf_field() ?>
+        <form class="fields" data-live-save="notes" method="post" action="<?= e(route('consultations.notes', $row->id)) ?>"><?= csrf_field() ?>
             <input type="hidden" name="revision" value="<?= e($revision) ?>">
             <?php foreach (['subjective','objective','assessment','plan'] as $key): ?>
                 <label for="<?= e($key) ?>"><?= e(ucfirst($key)) ?></label><textarea id="<?= e($key) ?>" name="<?= e($key) ?>" maxlength="1500" <?= in_array($key,['assessment','plan'],true) ? 'required' : '' ?>><?= e($notes[$key] ?? '') ?></textarea>
@@ -39,7 +62,7 @@ ob_start();
         </form>
     </section>
     <section class="care"><h2>Medical document drafts</h2>
-        <form class="fields" method="post" action="<?= e(route('consultations.document', $row->id)) ?>"><?= csrf_field() ?>
+        <form class="fields" data-live-save="document" method="post" action="<?= e(route('consultations.document', $row->id)) ?>"><?= csrf_field() ?>
             <label for="kind">Document type</label><select id="kind" name="kind"><?php foreach (\App\Services\ConsultationWorkflow::DOCUMENTS as $key => $label): ?><option value="<?= e($key) ?>"><?= e($label) ?></option><?php endforeach; ?></select>
             <label for="body">Fictional draft content</label><textarea id="body" name="body" maxlength="4000" required></textarea>
             <button class="primary" type="submit">Save document draft</button>
@@ -47,18 +70,18 @@ ob_start();
     </section>
     <section class="care"><h2>Completion</h2>
         <p>Explain your findings and recommendations, ask if the patient has further questions, then ask them to confirm End Consultation.</p>
-        <form method="post" action="<?= e(route('consultations.ready', $row->id)) ?>"><?= csrf_field() ?>
+        <form data-live-save="ready" method="post" action="<?= e(route('consultations.ready', $row->id)) ?>"><?= csrf_field() ?>
             <label><input type="checkbox" name="reviewed" value="1" required> I reviewed the saved notes and drafts.</label>
             <button class="primary" type="submit">Ready for completion</button>
         </form>
     </section>
-<?php elseif (! $doctor && $row->status === 'ready'): ?>
-    <form class="fields" method="post" action="<?= e(route('consultations.complete', $row->id)) ?>"><?= csrf_field() ?>
+<?php elseif (! $doctor && ($row->status === 'ready' || $videoEnabled)): ?>
+    <form data-patient-complete <?= $row->status !== 'ready' ? 'hidden' : '' ?> class="fields" method="post" action="<?= e(route('consultations.complete', $row->id)) ?>"><?= csrf_field() ?>
         <label><input type="checkbox" name="confirm_completion" value="1" required> I confirm that the fictional rehearsal is complete. No payment will be made.</label>
         <button class="primary" type="submit">End Consultation</button>
     </form>
 <?php elseif ($doctor && $row->status === 'ready'): ?><p>Waiting for the patient to confirm completion.</p><?php endif; ?>
-<?php if ($documents->isNotEmpty()): ?><section class="history"><h2>Document drafts — not valid medical documents</h2>
+<?php if ($documents->isNotEmpty() || ($videoEnabled && $doctor)): ?><section class="history" data-document-list><h2>Document drafts — not valid medical documents</h2>
     <?php foreach ($documents as $document): ?><p><a target="_blank" rel="noopener" href="<?= e(route('consultations.document.show', [$row->id, $document->id])) ?>"><?= e(\App\Services\ConsultationWorkflow::DOCUMENTS[$document->kind]) ?></a></p><?php endforeach; ?>
 </section><?php endif; ?>
 <?php if ($row->status === 'completed'): ?><p>Billing: ₱0. No charge or payout occurred.</p><?php endif; ?>
@@ -67,6 +90,11 @@ ob_start();
         <label><input type="checkbox" name="confirm_leave" value="1" required> I understand leaving is not successful completion.</label>
         <button class="secondary" type="submit">Leave or cancel rehearsal</button>
     </form>
+<?php endif; ?>
+<?php if ($videoEnabled): ?>
+    <p role="status" data-save-status></p>
+    <link rel="stylesheet" href="<?= e(asset('css/consultation-video.css')) ?>">
+    <script defer src="<?= e(asset('js/consultation-video.js')) ?>"></script>
 <?php endif; ?>
 <script defer src="<?= e(asset('js/consultations.js')) ?>"></script>
 <?php

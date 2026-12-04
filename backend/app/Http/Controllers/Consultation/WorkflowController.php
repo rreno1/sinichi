@@ -116,7 +116,7 @@ class WorkflowController extends Controller
         return to_route('consultations.show', $consultation);
     }
 
-    public function notes(Request $request, ConsultationWorkflow $workflow, int $consultation): RedirectResponse
+    public function notes(Request $request, ConsultationWorkflow $workflow, int $consultation): RedirectResponse|JsonResponse
     {
         $validator = Validator::make($request->all(), [
             'subjective' => ['nullable', 'string', 'max:1500'],
@@ -126,23 +126,38 @@ class WorkflowController extends Controller
             'revision' => ['required', 'integer', 'min:0'],
         ]);
         if ($validator->fails()) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Check the required fields and try again.'], 422);
+            }
+
             return back()->withErrors($validator);
         }
         $workflow->notes($request->user(), $consultation, $validator->safe()->except('revision'), (int) $validator->validated()['revision']);
 
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Clinical draft saved.', 'revision' => (int) $validator->validated()['revision'] + 1]);
+        }
+
         return back()->with('status', 'Clinical draft saved.');
     }
 
-    public function document(Request $request, ConsultationWorkflow $workflow, int $consultation): RedirectResponse
+    public function document(Request $request, ConsultationWorkflow $workflow, int $consultation): RedirectResponse|JsonResponse
     {
         $validator = Validator::make($request->all(), [
             'kind' => ['required', 'in:'.implode(',', array_keys(ConsultationWorkflow::DOCUMENTS))],
             'body' => ['required', 'string', 'max:4000'],
         ]);
         if ($validator->fails()) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Check the required fields and try again.'], 422);
+            }
+
             return back()->withErrors($validator);
         }
-        $workflow->document($request->user(), $consultation, $validator->validated()['kind'], $validator->validated()['body']);
+        $document = $workflow->document($request->user(), $consultation, $validator->validated()['kind'], $validator->validated()['body']);
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Document draft saved.', 'url' => route('consultations.document.show', [$consultation, $document]), 'label' => ConsultationWorkflow::DOCUMENTS[$validator->validated()['kind']]]);
+        }
 
         return back()->with('status', 'Document draft saved.');
     }
@@ -158,10 +173,13 @@ class WorkflowController extends Controller
         return view('sinichi::consultations.document', compact('row', 'draft', 'body'));
     }
 
-    public function ready(Request $request, ConsultationWorkflow $workflow, int $consultation): RedirectResponse
+    public function ready(Request $request, ConsultationWorkflow $workflow, int $consultation): RedirectResponse|JsonResponse
     {
         $request->validate(['reviewed' => ['accepted']]);
         $workflow->ready($request->user(), $consultation);
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Waiting for patient confirmation.', 'status' => 'ready']);
+        }
 
         return back();
     }

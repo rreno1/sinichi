@@ -14,7 +14,8 @@ class AccountResponseHeaders
         $response->headers->set('Cache-Control', 'no-store, private');
         $response->headers->set('Referrer-Policy', 'no-referrer');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
-        $deviceCheck = $request->routeIs('doctor.orientation');
+        $deviceCheck = $request->routeIs('doctor.orientation')
+            || ($request->routeIs('consultations.show') && app(\App\Services\ConsultationVideo::class)->enabled());
         $response->headers->set('Permissions-Policy', $deviceCheck ? 'camera=(self), microphone=(self), geolocation=()' : 'camera=(), microphone=(), geolocation=()');
         $media = $deviceCheck ? "; media-src 'self' blob:" : '';
         $response->headers->set('Content-Security-Policy', "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'".$media);

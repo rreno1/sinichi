@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\DoctorRegistrationController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Controllers\Consultation\VideoController;
 use App\Http\Controllers\Consultation\WorkflowController;
 use App\Http\Controllers\Doctor\CredentialsController;
 use App\Http\Controllers\Doctor\DashboardController;
@@ -109,6 +110,12 @@ Route::prefix('consultations')->name('consultations.')->middleware([RequireConsu
         Route::post('/{consultation}/notes', [WorkflowController::class, 'notes'])->whereNumber('consultation')->name('notes');
         Route::post('/{consultation}/documents', [WorkflowController::class, 'document'])->whereNumber('consultation')->name('document');
         Route::post('/{consultation}/ready', [WorkflowController::class, 'ready'])->whereNumber('consultation')->name('ready');
+    });
+    Route::prefix('/{consultation}/video')->whereNumber('consultation')->name('video.')->group(function (): void {
+        Route::post('/connect', [VideoController::class, 'connect'])->middleware('throttle:10,1')->name('connect');
+        Route::post('/poll', [VideoController::class, 'poll'])->middleware('throttle:45,1')->name('poll');
+        Route::post('/signal', [VideoController::class, 'signal'])->middleware('throttle:20,1')->name('signal');
+        Route::post('/disconnect', [VideoController::class, 'disconnect'])->middleware('throttle:10,1')->name('disconnect');
     });
     Route::get('/{consultation}', [WorkflowController::class, 'show'])->whereNumber('consultation')->name('show');
     Route::get('/{consultation}/status', [WorkflowController::class, 'status'])->whereNumber('consultation')->middleware('throttle:30,1')->name('status');

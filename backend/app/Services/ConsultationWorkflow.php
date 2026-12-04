@@ -154,13 +154,13 @@ class ConsultationWorkflow
         });
     }
 
-    public function document(User $doctor, int $id, string $kind, string $body): void
+    public function document(User $doctor, int $id, string $kind, string $body): int
     {
-        $this->transaction(function () use ($doctor, $id, $kind, $body): void {
+        return $this->transaction(function () use ($doctor, $id, $kind, $body): int {
             $this->doctorInRoom($doctor, $id);
             abort_unless(array_key_exists($kind, self::DOCUMENTS), 422);
             abort_if(DB::table('consultation_documents')->where('consultation_id', $id)->count() >= 20, 422);
-            DB::table('consultation_documents')->insert([
+            return DB::table('consultation_documents')->insertGetId([
                 'consultation_id' => $id,
                 'kind' => $kind,
                 'encrypted_payload' => Crypt::encryptString($body),

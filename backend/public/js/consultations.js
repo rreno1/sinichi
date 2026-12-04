@@ -22,7 +22,17 @@
                 const result = await response.json();
                 // Do not discard unsaved clinical text through automatic reload.
                 if (result.status !== room.dataset.roomStatus) {
-                    if (document.querySelector('textarea')) {
+                    const video = document.querySelector('[data-video-room]');
+                    if (video && result.status === 'ready') {
+                        room.dataset.roomStatus = 'ready';
+                        room.textContent = 'Status: ready';
+                        const completion = document.querySelector('[data-patient-complete]');
+                        if (completion) completion.hidden = false;
+                        video.dispatchEvent(new CustomEvent('consultation-state', {detail: 'ready'}));
+                    } else if (video && ['completed', 'interrupted', 'cancelled', 'expired'].includes(result.status)) {
+                        video.dispatchEvent(new CustomEvent('consultation-state', {detail: result.status}));
+                        location.reload();
+                    } else if (document.querySelector('textarea')) {
                         room.textContent = 'Status changed. Save any draft if possible, then refresh.';
                     } else location.reload();
                 }
