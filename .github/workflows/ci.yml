@@ -72,6 +72,7 @@ jobs:
         run: |
           php artisan migrate:fresh --force
           php artisan db:seed --force
+          php tests/Browser/seed-patient.php
           php artisan serve --host=localhost --port=8000 > /tmp/sinichi-api.log 2>&1 &
           backend=$!
           php artisan schedule:work > /tmp/sinichi-scheduler.log 2>&1 &
@@ -86,6 +87,7 @@ jobs:
           curl -fsS http://localhost:4173/ >/dev/null
           curl -fsS http://localhost:8000/up >/dev/null
           timeout 75s node tests/e2e/staff.mjs
+          timeout 75s node tests/e2e/patient-onboarding.mjs
           timeout 240s node tests/e2e/consultation.mjs
       - uses: actions/upload-artifact@v4
         if: always()
