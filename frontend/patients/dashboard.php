@@ -34,10 +34,11 @@ ob_start();
             <section class="care-option" aria-labelledby="scheduled-title">
                 <span class="care-icon"><?= view('sinichi::components.icon', ['icon' => 'calendar'])->render() ?></span>
                 <h3 id="scheduled-title">By appointment <span class="status-pill">Premium</span></h3>
-                <p id="schedule-info">Premium scheduling isn’t available yet.</p>
+                <p id="schedule-info">Coming soon · Premium members will be able to schedule consultations with participating in-house doctors.</p>
                 <button class="secondary care-action" type="button" disabled aria-describedby="schedule-info">
                     Schedule a Doctor <?= view('sinichi::components.icon', ['icon' => 'arrow'])->render() ?>
                 </button>
+                <a href="<?= e(route('premium')) ?>">About Premium</a>
             </section>
         </div>
     </section>

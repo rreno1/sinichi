@@ -49,6 +49,7 @@ Route::middleware(['auth', 'auth.session'])->group(function (): void {
         Route::get('/onboarding/{step}', [MedicalProfileController::class, 'show'])->where('step', '[1-3]')->name('onboarding.step');
         Route::post('/onboarding/{step}', [MedicalProfileController::class, 'save'])->where('step', '[1-3]')->name('onboarding.save');
         Route::get('/dashboard', [MedicalProfileController::class, 'dashboard'])->name('dashboard');
+        Route::view('/premium', 'sinichi::patients.premium')->name('premium');
         Route::get('/profile', [MedicalProfileController::class, 'profile'])->name('profile');
         Route::post('/profile/edit', [MedicalProfileController::class, 'edit'])->name('profile.edit');
         if (! config('pilot.synthetic_only')) {

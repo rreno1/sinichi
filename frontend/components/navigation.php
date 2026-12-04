@@ -30,6 +30,7 @@
                         <a class="menu-row" href="<?= e(route('profile')) ?>" <?php if (request()->routeIs('profile')): ?> aria-current="page" <?php endif; ?>>
                             <?= view('sinichi::components.icon', ['icon' => 'user'])->render() ?> Medical profile
                         </a>
+                        <a class="menu-row" href="<?= e(route('premium')) ?>">Premium · Coming soon</a>
                         <?php if (! config('pilot.synthetic_only')): ?>
                             <a class="menu-row" href="<?= e(route('payment-methods')) ?>">Payment methods</a>
                         <?php endif; ?>
