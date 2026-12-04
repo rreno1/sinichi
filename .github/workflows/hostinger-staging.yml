@@ -123,12 +123,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring, dom, curl, gd
+          tools: composer:v2
+      - name: Install locked staging dependencies
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist --no-progress
       - name: Build PHP-facing Tailwind styles
         working-directory: frontend
         run: npm ci --include=optional && npm run css:build
       - name: Archive staging input, without credentials or tests
         run: |
-          tar --exclude=backend/.env.example --exclude=backend/tests --exclude=frontend/tests --exclude=frontend/node_modules -czf sinichi-staging.tar.gz backend frontend
+          tar --exclude=backend/.env --exclude=backend/.env.example --exclude=backend/tests --exclude=frontend/tests --exclude=frontend/node_modules -czf sinichi-staging.tar.gz backend frontend
           sha256sum sinichi-staging.tar.gz > sinichi-staging.sha256
       - uses: actions/upload-artifact@v4
         with:
