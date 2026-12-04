@@ -1,0 +1,138 @@
+name: Hostinger staging compatibility
+on:
+  push:
+    branches: [staging/hostinger-sinichi]
+permissions:
+  contents: read
+jobs:
+  backend:
+    name: Backend / ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each suite owns its MySQL service and authentication rate-limit state.
+        suite: [feature, staff, patient-onboarding, consultation]
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root-only
+          MARIADB_DATABASE: sinichi_test
+          MARIADB_USER: sinichi_test
+          MARIADB_PASSWORD: ci-test-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: sinichi_test
+      DB_USERNAME: sinichi_test
+      DB_PASSWORD: ci-test-only
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring, dom, curl, gd
+          tools: composer:v2
+      - run: |
+          composer install --no-interaction --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - if: matrix.suite == 'feature'
+        run: find app database/migrations routes -name '*.php' -print0 | xargs -0 -n1 php -l
+      - if: matrix.suite == 'feature'
+        run: php artisan route:list --path=api
+      - if: matrix.suite == 'feature'
+        run: php artisan test
+      - name: Independent MySQL dispatch race and synthetic profile
+        if: matrix.suite == 'feature'
+        env:
+          APP_ENV: testing
+          BCRYPT_ROUNDS: 4
+        run: |
+          php artisan migrate:fresh --force
+          timeout 90s php tests/concurrency/dispatch.php
+      - if: matrix.suite == 'feature'
+        run: composer audit
+      - uses: actions/setup-node@v4
+        if: matrix.suite != 'feature'
+        with:
+          node-version: '24'
+      - name: Authenticated PHP browser suite
+        if: matrix.suite != 'feature'
+        env:
+          E2E_SUITE: ${{ matrix.suite }}
+          APP_ENV: local
+          BCRYPT_ROUNDS: 4
+          DEMO_PASSWORD: ci-synthetic-demo-only-2026
+          SANCTUM_STATEFUL_DOMAINS: localhost:4173
+          FRONTEND_ORIGIN: http://localhost:4173
+          E2E_FRONTEND_ORIGIN: http://localhost:4173
+          E2E_API_ORIGIN: http://localhost:8000
+          SINICHI_API_URL: http://localhost:8000
+          SESSION_SECURE_COOKIE: 'false' # Loopback-only synthetic HTTP CI.
+        run: |
+          php artisan migrate:fresh --force
+          php artisan db:seed --force
+          if [ "$E2E_SUITE" != consultation ]; then php tests/Browser/seed-patient.php; fi
+          php artisan serve --host=localhost --port=8000 > /tmp/sinichi-api.log 2>&1 &
+          backend=$!
+          php artisan schedule:work > /tmp/sinichi-scheduler.log 2>&1 &
+          scheduler=$!
+          cd ../frontend
+          npm ci --include=optional
+          npm run css:build
+          php -S localhost:4173 -t . > /tmp/sinichi-php-frontend.log 2>&1 &
+          frontend=$!
+          trap 'kill "$backend" "$frontend" "$scheduler" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://localhost:4173/ >/dev/null && curl -fsS http://localhost:8000/up >/dev/null && break; sleep 1; done
+          curl -fsS http://localhost:4173/ >/dev/null
+          curl -fsS http://localhost:8000/up >/dev/null
+          case "$E2E_SUITE" in
+            staff|patient-onboarding) timeout 75s node "tests/e2e/$E2E_SUITE.mjs" ;;
+            consultation) timeout 240s node tests/e2e/consultation.mjs ;;
+            *) exit 1 ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.suite == 'consultation'
+        with:
+          name: synthetic-dashboard-screenshots
+          path: /tmp/sinichi-browser/*.png
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: matrix.suite == 'feature'
+        with:
+          name: composer-lock
+          path: backend/composer.lock
+  package:
+    name: Package staging source
+    needs: backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build PHP-facing Tailwind styles
+        working-directory: frontend
+        run: npm ci --include=optional && npm run css:build
+      - name: Archive staging input, without credentials or tests
+        run: |
+          tar --exclude=backend/.env.example --exclude=backend/tests --exclude=frontend/tests --exclude=frontend/node_modules -czf sinichi-staging.tar.gz backend frontend
+          sha256sum sinichi-staging.tar.gz > sinichi-staging.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sinichi-staging-input
+          path: |
+            sinichi-staging.tar.gz
+            sinichi-staging.sha256
