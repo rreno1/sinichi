@@ -194,9 +194,10 @@ class ConsultationWorkflow
     {
         $this->transaction(function () use ($patient, $id): void {
             $row = $this->participant($patient, $id);
+            // A payment failure must not prevent recording clinical completion.
+            // Capture remains a separate, provider-verified ledger operation.
             abort_unless($patient->role === 'patient' && $row->status === 'ready'
-                && (($row->amount_minor === 0 && $row->payment_status === 'not_required')
-                    || ($row->amount_minor > 0 && $row->payment_status === 'authorized' && app(\App\Services\Payments\PaidConsultations::class)->enabled())), 409);
+                && $row->patient_joined_at && $row->doctor_joined_at && $row->ready_at, 409);
             $this->change($id, ['status' => 'completed', 'completed_at' => now(), 'closed_at' => now()]);
             $this->event($id, $patient, 'completed');
         });

@@ -17,7 +17,7 @@ does not enable consultations or collect real medical credentials.
 - This initial slice deliberately verifies the email before collecting any
   professional evidence. The next slice must add secure credential submission,
   authenticated administrator review, official PRC verification, status-change
-  notifications, expiry/suspension checks, doctor MFA and recovery, and guided
+  notifications, expiry/suspension checks, role-specific email recovery, and guided
   onboarding. The 12–24 hour review target starts only after evidence is
   submitted. The operator command is not an administrator portal.
 - Do not enable Start Consulting until approval, onboarding, reliable presence,
@@ -48,7 +48,9 @@ Email notifications contain no credentials or decision details.
 
 Approval unlocks a basic orientation acknowledgement, never consulting.
 The 12–24 hour target is operational, not automatic approval. Before using
-real evidence: implement admin/doctor MFA, malware scanning and quarantine,
-read-access audit logging, retention/deletion, backup/key management,
+real evidence: implement malware scanning and quarantine,
+review read-access audit logs, retention/deletion, backup/key management,
 resubmission and suspension, credential renewal, production mail and review
-policy. The orientation still needs actual device tests and payout setup.
+policy. The orientation still needs actual media tests and payout setup.
+Accounts use email verification and password sign-in without required MFA.
+Review the residual privileged-account security risk before release.

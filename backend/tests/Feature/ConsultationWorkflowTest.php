@@ -121,3 +121,21 @@ it('expires stale requests and presence leases', function () {
     $workflow->expire();
     $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'expired']);
 });
+
+it('records patient-confirmed clinical completion despite failed payment without capturing funds', function () {
+    enableRehearsal();
+    [$patient, $doctor] = rehearsalUsers();
+    $workflow = app(ConsultationWorkflow::class);
+    $workflow->availability($doctor, true);
+    $id = $workflow->request($patient, 'Fictional');
+    $workflow->respond($doctor, $id, true);
+    $workflow->join($doctor, $id);
+    $workflow->join($patient, $id);
+    $workflow->notes($doctor, $id, ['assessment' => 'Test', 'plan' => 'Test'], 0);
+    $workflow->ready($doctor, $id);
+    DB::table('consultations')->where('id', $id)->update(['amount_minor' => 50000, 'payment_status' => 'failed']);
+    $workflow->complete($patient, $id);
+    $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'completed', 'payment_status' => 'failed']);
+    $this->assertDatabaseCount('doctor_earnings', 0);
+    $this->assertDatabaseCount('consultation_payments', 0);
+});

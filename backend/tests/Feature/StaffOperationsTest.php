@@ -68,10 +68,15 @@ it('lets only an administrator invite staff and requires the emailed single-use 
     ])->assertSessionHasErrors('email');
     $this->post('/staff/login', ['email' => $staff->email, 'password' => $password])->assertRedirect('/staff/dashboard');
     $this->get('/staff/dashboard')->assertOk();
-    $this->actingAs($admin)->post('/admin/staff/'.$staff->id, [
+    $this->post('/logout')->assertRedirect('/login');
+    $this->post('/admin/login', ['email' => $admin->email, 'password' => 'password'])->assertRedirect('/admin/doctors');
+    $this->post('/admin/staff/'.$staff->id, [
         'enabled' => '0', 'password' => 'password',
     ])->assertRedirect('/admin/staff');
     $this->assertDatabaseHas('staff_access_events', ['staff_id' => $staff->id, 'actor_id' => $admin->id, 'state' => 'disabled']);
+    $this->post('/logout')->assertRedirect('/login');
+    $this->from('/staff/login')->post('/staff/login', ['email' => $staff->email, 'password' => $password])->assertSessionHasErrors('email');
+    $this->assertGuest();
     $this->actingAs($staff->fresh())->get('/staff/dashboard')->assertForbidden();
     $this->get('/admin/doctors')->assertForbidden();
     expect(app(OperationsAccess::class)->allows($staff->fresh(), 'billing'))->toBeFalse();

@@ -16,7 +16,7 @@ ob_start();
         <button class="primary" type="submit">Sign in</button>
     </form>
     <?php if ($doctor ?? false): ?>
-        <p class="links">Contact the administrator for registration or account assistance.</p>
+        <p class="links"><a href="<?= e(route('doctor.password.request')) ?>">Forgot password?</a> Contact the administrator for registration.</p>
     <?php elseif (! config('pilot.synthetic_only')): ?>
     <p class="links"><a href="<?= e(route('password.request')) ?>">Forgot password?</a> <a href="<?= e(route('register')) ?>">Create an account</a></p>
     <?php endif; ?>

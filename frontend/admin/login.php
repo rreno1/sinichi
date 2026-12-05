@@ -16,7 +16,7 @@ ob_start();
     <div><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
     <button class="primary" type="submit">Sign in</button>
 </form>
-<?php if ($staffLogin ?? false): ?><p><a href="<?= e(route('staff.setup')) ?>">Set up an invited staff account</a></p><?php endif; ?>
+<?php if ($staffLogin ?? false): ?><p><a href="<?= e(route('staff.setup')) ?>">Set up an invited staff account</a> · <a href="<?= e(route('staff.password.request')) ?>">Forgot password?</a></p><?php endif; ?>
 <?php
 $contentHtml = ob_get_clean();
 require __DIR__.'/../components/layout.php';

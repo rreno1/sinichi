@@ -26,7 +26,7 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         ResetPassword::createUrlUsing(fn (User $user, string $token) => rtrim(config('app.url'), '/')
-            .route('password.reset', ['token' => $token, 'email' => $user->email], absolute: false));
+            .route(in_array($user->role, ['doctor', 'staff'], true) ? $user->role.'.password.reset' : 'password.reset', ['token' => $token, 'email' => $user->email], absolute: false));
     }
 
     private function emailKey(Request $request): string

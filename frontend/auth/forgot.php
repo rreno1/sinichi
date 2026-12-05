@@ -1,4 +1,6 @@
 <?php
+$accountRole = $accountRole ?? 'patient';
+$routePrefix = $accountRole === 'patient' ? '' : $accountRole.'.';
 $pageTitle = 'Forgot password';
 ob_start();
 ?>
@@ -9,12 +11,12 @@ ob_start();
 $introHtml = ob_get_clean();
 ob_start();
 ?>
-    <form class="fields w-full" method="post" action="<?= e(route('password.email')) ?>">
+    <form class="fields w-full" method="post" action="<?= e(route($routePrefix.'password.email')) ?>">
         <?= csrf_field() ?>
         <div><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" value="<?= e(old('email')) ?>" required <?php if ($errors->has('email')): ?> aria-invalid="true" <?php endif; ?>></div>
         <button class="primary" type="submit">Send reset link</button>
     </form>
-    <p class="links"><a href="<?= e(route('login')) ?>">Back to sign in</a></p>
+    <p class="links"><a href="<?= e(route($routePrefix.'login')) ?>">Back to sign in</a></p>
 <?php
 $contentHtml = ob_get_clean();
 require __DIR__.'/../components/layout.php';

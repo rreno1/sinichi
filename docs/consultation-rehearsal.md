@@ -27,7 +27,8 @@ have only one active assignment. Explicit participant joining opens the
 workspace. Notes and document drafts are encrypted; the patient sees
 draft documents after successful completion. The doctor signals readiness,
 and only the assigned patient can complete. Leaving/cancellation never
-completes or charges a session.
+completes or charges a session. Clinical completion remains independent of
+payment failure; capture is permitted only by the verified payment ledger.
 
 ## Not production-ready
 
@@ -45,7 +46,7 @@ completes or charges a session.
   review. Structured draft PDFs, pre-completion amendments and read audits
   are implemented; new free-text draft creation is retired.
 - Complete emergency triage, adult/guardian policy, clinician review,
-  credential MFA/scanning/renewal, retention and key management, interruption
+  credential scanning/renewal, retention and key management, interruption
   review, notification delivery, payouts, and premium policies.
 - Add background notifications and automatic room entry; this first UI uses
   foreground polling and explicit join. Test multi-browser behavior and

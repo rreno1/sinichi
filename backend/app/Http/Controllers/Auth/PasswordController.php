@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Rules\PasswordByteLimit;
+use App\Services\OperationsAccess;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,12 @@ class PasswordController extends Controller
     public function send(Request $request): RedirectResponse
     {
         $data = $request->validate(['email' => ['required', 'string', 'email:rfc', 'max:254']]);
-        Password::sendResetLink(['email' => Str::lower($data['email']), 'role' => 'patient']);
+        $role = $this->role($request);
+        $email = Str::lower($data['email']);
+        $user = User::where('email', $email)->where('role', $role)->first();
+        if ($this->recoverable($user, $role)) {
+            Password::sendResetLink(['email' => $email, 'role' => $role]);
+        }
 
         return back()->with('status', 'If an account can be recovered, a reset link will arrive by email.');
     }
@@ -27,7 +33,7 @@ class PasswordController extends Controller
     {
         $email = $request->query('email');
 
-        return view('sinichi::auth.reset', ['token' => $token, 'email' => is_string($email) ? $email : '']);
+        return view('sinichi::auth.reset', ['token' => $token, 'email' => is_string($email) ? $email : '', 'accountRole' => $this->role($request)]);
     }
 
     public function reset(Request $request): RedirectResponse
@@ -38,11 +44,15 @@ class PasswordController extends Controller
             'password' => PasswordByteLimit::rules(),
         ]);
         $data['email'] = Str::lower($data['email']);
-        $status = DB::transaction(function () use ($data): string {
-            // Serialize reset attempts for the same patient, including token consumption.
-            User::where('email', $data['email'])->where('role', 'patient')->lockForUpdate()->first();
+        $role = $this->role($request);
+        $status = DB::transaction(function () use ($data, $role): string {
+            // Serialize reset attempts for the same account, including token consumption.
+            $user = User::where('email', $data['email'])->where('role', $role)->lockForUpdate()->first();
+            if (! $this->recoverable($user, $role)) {
+                return Password::InvalidUser;
+            }
 
-            return Password::reset($data + ['role' => 'patient'], function (User $user, string $password): void {
+            return Password::reset($data + ['role' => $role], function (User $user, string $password): void {
                 $user->password = $password;
                 $user->setRememberToken(Str::random(60));
                 $user->save();
@@ -60,6 +70,19 @@ class PasswordController extends Controller
         }
         $request->session()->regenerate(true);
 
-        return to_route('login')->with('status', 'Password updated. Sign in with your new password.');
+        return to_route($role === 'patient' ? 'login' : $role.'.login')->with('status', 'Password updated. Sign in with your new password.');
+    }
+    private function role(Request $request): string
+    {
+        $role = $request->route('accountRole') ?? 'patient';
+        abort_unless(in_array($role, ['patient', 'doctor', 'staff'], true), 404);
+
+        return $role;
+    }
+
+    private function recoverable(?User $user, string $role): bool
+    {
+        return $user !== null && $user->email_verified_at !== null
+            && ($role !== 'staff' || app(OperationsAccess::class)->allows($user, 'workspace'));
     }
 }

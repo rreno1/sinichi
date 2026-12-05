@@ -27,7 +27,9 @@ cannot log in or access Operations. Previously accepted in-flight actions
 may finish.
 
 No support ticket system, task assignment engine, financial transfers,
-or premium operations portal yet. Production staff access requires actual
-MFA (email setup alone is not MFA), staff password recovery, stronger
-credential review controls including scanning, audit monitoring, revocation
-tests and clinical/security sign-off. No new live privileges are enabled.
+or premium operations portal yet. Staff use email setup verification and a password, without mandatory MFA.
+Role-specific email password recovery is supported. Production access still
+requires stronger credential review controls including scanning, audit
+monitoring, revocation tests and clinical/security sign-off. Email verification
+is not an independent second factor at sign-in; privileged account takeover
+risk must be explicitly reviewed before release. No new live privileges are enabled.

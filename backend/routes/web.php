@@ -71,6 +71,10 @@ Route::prefix('doctor')->name('doctor.')->group(function (): void {
         Route::middleware('guest')->group(function (): void {
             Route::view('/login', 'sinichi::auth.login', ['doctor' => true])->name('login');
             Route::post('/login', [SessionController::class, 'doctor'])->middleware('throttle:account-login');
+            Route::view('/forgot-password', 'sinichi::auth.forgot', ['accountRole' => 'doctor'])->name('password.request');
+            Route::post('/forgot-password', [PasswordController::class, 'send'])->defaults('accountRole', 'doctor')->name('password.email')->middleware('throttle:account-recovery');
+            Route::get('/reset-password/{token}', [PasswordController::class, 'edit'])->defaults('accountRole', 'doctor')->name('password.reset');
+            Route::post('/reset-password', [PasswordController::class, 'reset'])->defaults('accountRole', 'doctor')->name('password.update')->middleware('throttle:12,10,reset:');
             Route::view('/register', 'sinichi::auth.register', ['doctor' => true])->name('register');
             Route::post('/register', [DoctorRegistrationController::class, 'store'])->middleware('throttle:8,10,doctor-register:')->block(15, 5);
             Route::get('/verify-email', [DoctorRegistrationController::class, 'show'])->name('verify.show');
@@ -94,6 +98,10 @@ Route::middleware(RequireDoctorReviewEnvironment::class)->group(function (): voi
         Route::middleware('guest')->group(function (): void {
             Route::view('/login', 'sinichi::admin.login', ['staffLogin' => true])->name('login');
             Route::post('/login', [SessionController::class, 'staff'])->middleware('throttle:account-login');
+            Route::view('/forgot-password', 'sinichi::auth.forgot', ['accountRole' => 'staff'])->name('password.request');
+            Route::post('/forgot-password', [PasswordController::class, 'send'])->defaults('accountRole', 'staff')->name('password.email')->middleware('throttle:account-recovery');
+            Route::get('/reset-password/{token}', [PasswordController::class, 'edit'])->defaults('accountRole', 'staff')->name('password.reset');
+            Route::post('/reset-password', [PasswordController::class, 'reset'])->defaults('accountRole', 'staff')->name('password.update')->middleware('throttle:12,10,reset:');
             Route::view('/setup', 'sinichi::staff.setup')->name('setup');
             Route::post('/setup', [SetupController::class, 'store'])->middleware('throttle:8,10,staff-setup:')->block();
         });
