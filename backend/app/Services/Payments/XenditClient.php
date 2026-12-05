@@ -2,6 +2,7 @@
 
 namespace App\Services\Payments;
 
+use App\Services\RehearsalEnvironment;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
@@ -12,7 +13,7 @@ class XenditClient
         $origin = parse_url((string) config('xendit.return_origin'));
 
         return config('xendit.enabled') && ! config('pilot.synthetic_only')
-            && app()->environment('local', 'testing')
+            && RehearsalEnvironment::allows()
             && str_starts_with((string) config('xendit.secret_key'), 'xnd_development_')
             && filled(config('xendit.webhook_token')) && filled(config('xendit.business_id'))
             && is_array($origin) && ($origin['scheme'] ?? null) === 'https'

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AccountResponseHeaders;
+use App\Http\Middleware\RestrictPaymentSandbox;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(RestrictPaymentSandbox::class);
         $middleware->trimStrings(except: ['sdp']);
         $middleware->validateCsrfTokens(except: ['webhooks/xendit']);
         $middleware->web(prepend: [AccountResponseHeaders::class]);
