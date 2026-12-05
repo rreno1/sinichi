@@ -72,6 +72,8 @@ it('keeps both payments and workflow closed in production even if staging settin
     expect(RehearsalEnvironment::stagingReady())->toBeFalse();
     expect(app(XenditClient::class)->enabled())->toBeFalse();
     expect(app(ConsultationWorkflow::class)->enabled())->toBeFalse();
+    $this->get('https://pay-sandbox.example.test/consultations')->assertRedirect('/login');
+    $this->actingAs(paymentPatient())->get('https://pay-sandbox.example.test/consultations')->assertNotFound();
     $this->postJson('https://pay-sandbox.example.test/webhooks/xendit', [],
         ['x-callback-token' => 'fake-callback-fixture'])->assertNotFound();
 });
