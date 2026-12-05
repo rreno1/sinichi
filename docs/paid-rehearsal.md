@@ -31,10 +31,27 @@ immediately cancel the remote session; later authorization is released
 through reconciliation. Keep the test scheduler enabled until outstanding
 holds are reconciled.
 
-Remaining: real Xendit sandbox contract tests, saved-card authorization
-and 3DS action UI (hosted new-card checkout only in this slice), provider
+Remaining: real Xendit sandbox contract tests, real saved-card authorization and 3DS contract testing, provider
 scheme enforcement, refund/dispute handling, verified settlement and
 payout workflows, fee and tax policy, operational reconciliation alerts,
 and production review. Do not enable paid clinical service.
 See https://docs.xendit.co/docs/authorization-and-capture-flow-manual-capture
 and https://docs.xendit.co/apidocs/get-payment.
+
+## Saved-card authorization (additional sandbox gate)
+
+Set `XENDIT_SAVED_CARD_REHEARSAL=true` only with the paid rehearsal enabled.
+A patient with a verified saved Visa/Mastercard token may explicitly select
+it when authorizing the quoted fee. The backend revalidates the token, merchant,
+customer and card network, submits a single manual-capture payment request,
+and reconciles the request and payment with authenticated GET calls. 3DS is
+not skipped. Configure `XENDIT_THREE_DS_HOSTS` with exact provider-confirmed
+HTTPS authentication hosts (comma separated, lowercase). Until confirmed,
+leave saved-card mode off; no wildcard hosts or guessed issuer domains.
+The redirect itself proves nothing. A verified authorization queues the visit;
+late authorization on a closed visit is released. The existing scheduler
+handles saved requests even when the optional start flag is off. Unknown or
+ambiguous responses require reconciliation or staff review, never a blind retry.
+No live saved-card processing has been validated. See
+https://docs.xendit.co/docs/pay-with-tokens and
+https://docs.xendit.co/apidocs/get-payment-request.

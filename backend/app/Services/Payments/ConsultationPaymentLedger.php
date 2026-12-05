@@ -63,7 +63,7 @@ class ConsultationPaymentLedger
 
             if ($status === 'AUTHORIZED' && $payment->state === 'awaiting_authorization') {
                 // Never dispatch an abandoned or changed consultation.
-                $expired = $payment->session_id && $visit->requested_at < now()->subMinutes(15)->toDateTimeString();
+                $expired = ($payment->session_id || $payment->saved_token_digest) && $visit->requested_at < now()->subMinutes(15)->toDateTimeString();
                 $state = $visit->status === 'awaiting_payment' && ! $expired ? 'authorized' : 'release_pending';
                 if ($expired && $visit->status === 'awaiting_payment') {
                     DB::table('consultations')->where('id', $consultation)->update(['status' => 'expired', 'closed_at' => now(), 'updated_at' => now()]);
@@ -73,7 +73,7 @@ class ConsultationPaymentLedger
                 ]);
                 if ($state === 'authorized') {
                     $fields = ['payment_status' => 'authorized', 'updated_at' => now()];
-                    if ($payment->session_id && $payment->doctor_fee_minor && app(PaidConsultations::class)->enabled()) {
+                    if (($payment->session_id || $payment->saved_token_digest) && $payment->doctor_fee_minor && app(PaidConsultations::class)->enabled()) {
                         $fields += ['status' => 'queued', 'requested_at' => now()];
                     }
                     DB::table('consultations')->where('id', $consultation)->update($fields);
@@ -162,6 +162,12 @@ class ConsultationPaymentLedger
 
     private function assertPayment(object $payment, array $provider, string $id): void
     {
+        if ($payment->saved_token_digest) {
+            $token = $this->client->identifier($provider['payment_token_id'] ?? null);
+            if (! hash_equals($payment->saved_token_digest, hash_hmac('sha256', $token, config('app.key')))) {
+                throw new XenditUnavailable;
+            }
+        }
         if (($provider['payment_id'] ?? null) !== $id || ($payment->payment_id && $payment->payment_id !== $id)
             || ($provider['business_id'] ?? null) !== config('xendit.business_id')
             || ($provider['reference_id'] ?? null) !== $payment->reference

@@ -49,7 +49,7 @@ jobs:
           cp assets/css/output.css ../backend/public/css/output.css
       - name: Lint native PHP views
         working-directory: frontend
-        run: find auth patients doctors admin consultations components -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find auth patients doctors staff admin consultations components -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: composer install --prefer-dist --no-interaction
       - run: composer validate --strict
       - run: composer audit --locked
@@ -64,7 +64,7 @@ jobs:
           routes = {(r["method"], r["uri"]) for r in json.load(sys.stdin)}
           assert ("POST", "login") in routes
           assert ("GET|HEAD", "dashboard") in routes
-          assert not any("register" in uri or "verify-email" in uri or "password" in uri for _, uri in routes)
+          assert not any("register" in uri or "verify-email" in uri or "password" in uri or uri.startswith(("staff/", "admin/")) for _, uri in routes)
           '
       - name: Test on MySQL 8.4
         run: php artisan test

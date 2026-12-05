@@ -53,7 +53,7 @@ class XenditClient
         return $this->call('POST', '/v3/payment_tokens/'.$this->id($id).'/cancel');
     }
 
-    // Prepared transport only. No public payment/capture routes or automatic charges.
+    // Customer-initiated sandbox authorization; never skip issuer authentication.
     public function authorizeSavedCard(string $reference, string $token, int $minor): array
     {
         $this->positive($minor);
@@ -69,8 +69,8 @@ class XenditClient
             'channel_properties' => [
                 'card_on_file_type' => 'CUSTOMER_UNSCHEDULED',
                 'skip_three_ds' => false,
-                'success_return_url' => $this->returnUrl(),
-                'failure_return_url' => $this->returnUrl(),
+                'success_return_url' => rtrim((string) config('xendit.return_origin'), '/').'/consultations',
+                'failure_return_url' => rtrim((string) config('xendit.return_origin'), '/').'/consultations',
             ],
         ]);
     }
@@ -127,6 +127,18 @@ class XenditClient
         $parts = is_string($url) ? parse_url($url) : false;
         if (! is_array($parts) || ($parts['scheme'] ?? null) !== 'https'
             || ! in_array($parts['host'] ?? '', ['checkout-staging.xendit.co', 'dev.xen.to'], true)
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['port'])) {
+            throw new XenditUnavailable;
+        }
+
+        return $url;
+    }
+
+    public function authenticationUrl(mixed $url): string
+    {
+        $parts = is_string($url) && ! preg_match('/[\x00-\x20\x7f\\\\]/', $url) ? parse_url($url) : false;
+        if (! is_array($parts) || ($parts['scheme'] ?? null) !== 'https'
+            || ! in_array(strtolower($parts['host'] ?? ''), config('xendit.three_ds_hosts', []), true)
             || isset($parts['user']) || isset($parts['pass']) || isset($parts['port'])) {
             throw new XenditUnavailable;
         }

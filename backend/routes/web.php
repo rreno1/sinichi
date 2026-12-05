@@ -86,52 +86,54 @@ Route::prefix('doctor')->name('doctor.')->group(function (): void {
     }
 });
 
-Route::middleware(RequireDoctorReviewEnvironment::class)->group(function (): void {
-    Route::middleware(['auth', 'auth.session', RequireVerifiedDoctor::class])->prefix('doctor')->name('doctor.')->group(function (): void {
-        Route::get('/credentials', [CredentialsController::class, 'show'])->name('credentials');
-        Route::post('/credentials', [CredentialsController::class, 'store'])->middleware('throttle:5,10,credentials:')->name('credentials.store');
-        Route::get('/orientation', [OnboardingController::class, 'show'])->name('orientation');
-        Route::post('/orientation', [OnboardingController::class, 'store'])->name('orientation.store');
-    });
+if (! config('pilot.synthetic_only')) {
+    Route::middleware(RequireDoctorReviewEnvironment::class)->group(function (): void {
+        Route::middleware(['auth', 'auth.session', RequireVerifiedDoctor::class])->prefix('doctor')->name('doctor.')->group(function (): void {
+            Route::get('/credentials', [CredentialsController::class, 'show'])->name('credentials');
+            Route::post('/credentials', [CredentialsController::class, 'store'])->middleware('throttle:5,10,credentials:')->name('credentials.store');
+            Route::get('/orientation', [OnboardingController::class, 'show'])->name('orientation');
+            Route::post('/orientation', [OnboardingController::class, 'store'])->name('orientation.store');
+        });
 
-    Route::prefix('staff')->name('staff.')->group(function (): void {
-        Route::middleware('guest')->group(function (): void {
-            Route::view('/login', 'sinichi::admin.login', ['staffLogin' => true])->name('login');
-            Route::post('/login', [SessionController::class, 'staff'])->middleware('throttle:account-login');
-            Route::view('/forgot-password', 'sinichi::auth.forgot', ['accountRole' => 'staff'])->name('password.request');
-            Route::post('/forgot-password', [PasswordController::class, 'send'])->defaults('accountRole', 'staff')->name('password.email')->middleware('throttle:account-recovery');
-            Route::get('/reset-password/{token}', [PasswordController::class, 'edit'])->defaults('accountRole', 'staff')->name('password.reset');
-            Route::post('/reset-password', [PasswordController::class, 'reset'])->defaults('accountRole', 'staff')->name('password.update')->middleware('throttle:12,10,reset:');
-            Route::view('/setup', 'sinichi::staff.setup')->name('setup');
-            Route::post('/setup', [SetupController::class, 'store'])->middleware('throttle:8,10,staff-setup:')->block();
+        Route::prefix('staff')->name('staff.')->group(function (): void {
+            Route::middleware('guest')->group(function (): void {
+                Route::view('/login', 'sinichi::admin.login', ['staffLogin' => true])->name('login');
+                Route::post('/login', [SessionController::class, 'staff'])->middleware('throttle:account-login');
+                Route::view('/forgot-password', 'sinichi::auth.forgot', ['accountRole' => 'staff'])->name('password.request');
+                Route::post('/forgot-password', [PasswordController::class, 'send'])->defaults('accountRole', 'staff')->name('password.email')->middleware('throttle:account-recovery');
+                Route::get('/reset-password/{token}', [PasswordController::class, 'edit'])->defaults('accountRole', 'staff')->name('password.reset');
+                Route::post('/reset-password', [PasswordController::class, 'reset'])->defaults('accountRole', 'staff')->name('password.update')->middleware('throttle:12,10,reset:');
+                Route::view('/setup', 'sinichi::staff.setup')->name('setup');
+                Route::post('/setup', [SetupController::class, 'store'])->middleware('throttle:8,10,staff-setup:')->block();
+            });
+            Route::get('/dashboard', StaffDashboardController::class)
+                ->middleware(['auth', 'auth.session', RequireOperationsPermission::class.':workspace'])->name('dashboard');
         });
-        Route::get('/dashboard', StaffDashboardController::class)
-            ->middleware(['auth', 'auth.session', RequireOperationsPermission::class.':workspace'])->name('dashboard');
-    });
 
-    Route::prefix('admin')->name('admin.')->group(function (): void {
-        Route::middleware('guest')->group(function (): void {
-            Route::view('/login', 'sinichi::admin.login')->name('login');
-            Route::post('/login', [SessionController::class, 'admin'])->middleware('throttle:account-login');
-        });
-        Route::middleware(['auth', 'auth.session', RequireVerifiedAdmin::class])->group(function (): void {
-            Route::get('/staff', [StaffController::class, 'index'])->name('staff');
-            Route::post('/staff', [StaffController::class, 'invite'])->middleware('throttle:5,10,staff-invite:')->name('staff.invite');
-            Route::post('/staff/{staff}', [StaffController::class, 'update'])->whereNumber('staff')->middleware('throttle:10,1,staff-update:')->name('staff.update');
-        });
-        Route::middleware(['auth', 'auth.session', RequireOperationsPermission::class.':billing'])->group(function (): void {
-            Route::get('/settlements', [SettlementController::class, 'index'])->name('settlements');
-            Route::post('/settlements/{consultation}', [SettlementController::class, 'review'])->whereNumber('consultation')->middleware('throttle:5,1,settlement-review:')->name('settlements.review');
-        });
-        Route::middleware(['auth', 'auth.session', RequireOperationsPermission::class.':verification'])->group(function (): void {
-            Route::get('/doctors', [DoctorReviewController::class, 'index'])->name('doctors');
-            Route::post('/doctor-invitations', [DoctorInvitationController::class, 'store'])->middleware('throttle:5,10')->name('doctor-invitations.store');
-            Route::get('/doctors/{doctor}', [DoctorReviewController::class, 'show'])->whereNumber('doctor')->name('doctors.show');
-            Route::get('/doctors/{doctor}/evidence/{credential}', [DoctorReviewController::class, 'evidence'])->whereNumber(['doctor', 'credential'])->middleware('throttle:30,1')->name('doctors.evidence');
-            Route::post('/doctors/{doctor}/decision', [DoctorReviewController::class, 'decide'])->whereNumber('doctor')->middleware('throttle:5,1')->name('doctors.decide');
+        Route::prefix('admin')->name('admin.')->group(function (): void {
+            Route::middleware('guest')->group(function (): void {
+                Route::view('/login', 'sinichi::admin.login')->name('login');
+                Route::post('/login', [SessionController::class, 'admin'])->middleware('throttle:account-login');
+            });
+            Route::middleware(['auth', 'auth.session', RequireVerifiedAdmin::class])->group(function (): void {
+                Route::get('/staff', [StaffController::class, 'index'])->name('staff');
+                Route::post('/staff', [StaffController::class, 'invite'])->middleware('throttle:5,10,staff-invite:')->name('staff.invite');
+                Route::post('/staff/{staff}', [StaffController::class, 'update'])->whereNumber('staff')->middleware('throttle:10,1,staff-update:')->name('staff.update');
+            });
+            Route::middleware(['auth', 'auth.session', RequireOperationsPermission::class.':billing'])->group(function (): void {
+                Route::get('/settlements', [SettlementController::class, 'index'])->name('settlements');
+                Route::post('/settlements/{consultation}', [SettlementController::class, 'review'])->whereNumber('consultation')->middleware('throttle:5,1,settlement-review:')->name('settlements.review');
+            });
+            Route::middleware(['auth', 'auth.session', RequireOperationsPermission::class.':verification'])->group(function (): void {
+                Route::get('/doctors', [DoctorReviewController::class, 'index'])->name('doctors');
+                Route::post('/doctor-invitations', [DoctorInvitationController::class, 'store'])->middleware('throttle:5,10')->name('doctor-invitations.store');
+                Route::get('/doctors/{doctor}', [DoctorReviewController::class, 'show'])->whereNumber('doctor')->name('doctors.show');
+                Route::get('/doctors/{doctor}/evidence/{credential}', [DoctorReviewController::class, 'evidence'])->whereNumber(['doctor', 'credential'])->middleware('throttle:30,1')->name('doctors.evidence');
+                Route::post('/doctors/{doctor}/decision', [DoctorReviewController::class, 'decide'])->whereNumber('doctor')->middleware('throttle:5,1')->name('doctors.decide');
+            });
         });
     });
-});
+}
 
 Route::prefix('consultations')->name('consultations.')->middleware([RequireConsultationRehearsal::class, 'auth', 'auth.session'])->group(function (): void {
     Route::get('/', [WorkflowController::class, 'index'])->name('index');

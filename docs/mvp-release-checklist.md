@@ -27,7 +27,7 @@ requirements before real data is accepted.
   credential checks, secure evidence handling, clinical document signing,
   interruptions, retention, privacy and security review.
 - Confirm Xendit merchant acceptance, card schemes, actual fee/doctor share,
-  saved-card authorization and 3DS, refunds/disputes, settlement, payout
+  real saved-card authorization and issuer 3DS validation, refunds/disputes, settlement, payout
   authorization and reconciliation. Never treat a sandbox statement as money.
 - Test real network resilience, mobile devices, MySQL concurrency, backups,
   recovery, queue/scheduler health, monitoring and operational procedures.
