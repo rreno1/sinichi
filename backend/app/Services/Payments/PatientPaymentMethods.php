@@ -105,15 +105,15 @@ class PatientPaymentMethods
         if (($token['status'] ?? null) !== 'ACTIVE') {
             return;
         }
-        $network = strtoupper((string) data_get($token, 'channel_properties.card_details.network'));
+        $network = CardNetworks::fromToken($token);
         $masked = (string) data_get($token, 'channel_properties.card_details.masked_card_number');
         $lastFour = preg_match('/\A[0-9*Xx -]*[*Xx][0-9*Xx -]*([0-9]{4})\z/', $masked, $match) ? $match[1] : null;
-        $supported = in_array($network, ['VISA', 'MASTERCARD'], true);
+        $supported = $network !== null;
         $this->transition($row, [
             'state' => $supported ? 'saved' : 'unsupported',
             'encrypted_token' => Crypt::encryptString($id),
             'token_digest' => hash_hmac('sha256', $id, config('app.key')),
-            'network' => $supported ? $network : null,
+            'network' => $network,
             'last_four' => $supported ? $lastFour : null,
             'encrypted_checkout' => null,
             'onboarding_completed_at' => $supported ? now() : $row->onboarding_completed_at,

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Patient;
 
 use App\Http\Controllers\Controller;
 use App\Services\PatientMedicalProfile;
+use App\Services\Payments\CardNetworks;
 use App\Services\Payments\PatientPaymentMethods;
 use App\Services\Payments\XenditClient;
 use App\Services\Payments\XenditUnavailable;
@@ -23,6 +24,7 @@ class PaymentMethodController extends Controller
         return view('sinichi::patients.payment-methods', [
             'preference' => $methods->preference($request->user()),
             'available' => $client->enabled(),
+            'cardNetworks' => CardNetworks::labels(),
         ]);
     }
 

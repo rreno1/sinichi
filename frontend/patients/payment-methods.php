@@ -6,13 +6,13 @@ ob_start();
 ?>
 <p class="kicker">Payment preferences · Optional</p>
 <h1 id="page-title">Save a card for faster care</h1>
-<p class="intro">Save a Visa or Mastercard debit or credit card now so you can request a doctor more conveniently when you need prompt medical advice, without entering your card details each time.</p>
+<p class="intro">Save a supported debit or credit card so you don’t have to enter the details each time. Supported networks: <?= e(implode(', ', $cardNetworks)) ?>.</p>
 <?php
 $introHtml = ob_get_clean();
 ob_start();
 $state = $preference->state ?? 'not_started';
 ?>
-<div class="card-preview" aria-hidden="true"><strong>Sinichi</strong><span>•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</span><small>VISA / MASTERCARD</small></div>
+<div class="card-preview" aria-hidden="true"><strong>Sinichi</strong><span>•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</span><small><?= e(implode(' / ', $cardNetworks)) ?></small></div>
 <section class="care panel">
     <h2>Secure card setup</h2><ul class="benefits"><?php foreach (["Faster checkout when you need prompt medical advice", "No consultation charge for saving a card", "Confirm every consultation payment"] as $benefit): ?><li><?= view('sinichi::components.icon', ['icon' => 'check'])->render() ?><?= e($benefit) ?></li><?php endforeach; ?></ul>
     <p>Your card details are entered on Xendit's secure page, not stored by Sinichi. Saving a card does not charge a consultation fee. Your bank may request verification or place a temporary verification hold.</p>
@@ -28,7 +28,7 @@ $state = $preference->state ?? 'not_started';
     <?php elseif ($state === 'creating'): ?>
         <p role="status">Card setup needs reconciliation. Contact support before starting another setup.</p>
     <?php elseif ($state === 'unsupported'): ?>
-        <p role="status">This card network is not supported. Remove the linked card before adding a Visa or Mastercard.</p>
+        <p role="status">This card network is not supported. Remove the linked card before adding a supported card.</p>
     <?php elseif ($state === 'removing'): ?>
         <p role="status">Card removal is awaiting provider confirmation.</p>
     <?php endif; ?>
@@ -37,7 +37,7 @@ $state = $preference->state ?? 'not_started';
         <form class="fields" method="post" action="<?= e(route('payment-methods.start')) ?>">
             <?= csrf_field() ?>
             <label><input type="checkbox" name="consent" value="1" required> I agree to securely save a card with Xendit for future payments that I authorize.</label>
-            <button class="primary" type="submit"><?= $state === 'pending' ? 'Continue card setup' : 'Add Visa or Mastercard' ?></button>
+            <button class="primary" type="submit"><?= $state === 'pending' ? 'Continue card setup' : 'Add card' ?></button>
         </form>
     <?php endif; ?>
     <?php if ($available && in_array($state, ['saved','unsupported','removing'], true)): ?>

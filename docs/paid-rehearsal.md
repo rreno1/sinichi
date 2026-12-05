@@ -8,7 +8,7 @@ not greater than consultation fee). No production price or doctor
 compensation is set. The doctor fee is snapshotted when checkout starts.
 Enable the existing doctor review and consultation rehearsal gates.
 Hosted PAY sessions use manual capture. Configure provider-side
-Visa/Mastercard-only acceptance before testing.
+card acceptance for Visa, Mastercard and JCB before testing.
 
 A request first enters awaiting_payment; the doctor cannot see it.
 The patient explicitly authorizes the quoted fee and opens hosted checkout.
@@ -41,7 +41,7 @@ and https://docs.xendit.co/apidocs/get-payment.
 ## Saved-card authorization (additional sandbox gate)
 
 Set `XENDIT_SAVED_CARD_REHEARSAL=true` only with the paid rehearsal enabled.
-A patient with a verified saved Visa/Mastercard token may explicitly select
+A patient with a verified Visa, Mastercard or JCB token may explicitly select
 it when authorizing the quoted fee. The backend revalidates the token, merchant,
 customer and card network, submits a single manual-capture payment request,
 and reconciles the request and payment with authenticated GET calls. 3DS is
