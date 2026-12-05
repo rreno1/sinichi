@@ -9,7 +9,7 @@ class OperationsAccess
 {
     public function enabled(): bool
     {
-        return config('pilot.doctor_review') && app()->environment('local', 'testing') && ! config('pilot.synthetic_only');
+        return config('pilot.doctor_review') && RehearsalEnvironment::allows() && ! config('pilot.synthetic_only');
     }
 
     public function allows(?User $user, string $permission): bool
