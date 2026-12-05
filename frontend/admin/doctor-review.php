@@ -31,7 +31,7 @@ ob_start();
         <?php foreach (['license_checked' => 'License validity independently checked', 'identity_checked' => 'Identity checked', 'documents_checked' => 'Qualifications and documents checked'] as $key => $label): ?>
             <label><input type="checkbox" name="<?= e($key) ?>" value="1"> <?= e($label) ?></label>
         <?php endforeach; ?>
-        <div><label for="password">Confirm administrator password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+        <div><label for="password">Confirm your password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
         <button class="primary" name="decision" value="approved" type="submit">Approve</button>
         <button class="secondary danger" name="decision" value="rejected" type="submit">Reject</button>
     </form></section>

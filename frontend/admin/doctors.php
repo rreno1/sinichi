@@ -10,14 +10,15 @@ ob_start();
 $introHtml = ob_get_clean();
 ob_start();
 ?>
-<?php if (app(\App\Services\Payments\SettlementReview::class)->enabled()): ?><p><a class="secondary" href="<?= e(route('admin.settlements')) ?>">Payment reconciliation</a></p><?php endif; ?>
+<?php if (auth()->user()->role === 'admin'): ?><p><a class="secondary" href="<?= e(route('admin.staff')) ?>">Manage staff</a></p><?php else: ?><p><a href="<?= e(route('staff.dashboard')) ?>">Back to Operations</a></p><?php endif; ?>
+<?php if (app(\App\Services\Payments\SettlementReview::class)->enabled() && app(\App\Services\OperationsAccess::class)->allows(auth()->user(), 'billing')): ?><p><a class="secondary" href="<?= e(route('admin.settlements')) ?>">Payment reconciliation</a></p><?php endif; ?>
 <section class="care panel">
     <h2>Invite a doctor</h2>
     <form method="post" class="fields" action="<?= e(route('admin.doctor-invitations.store')) ?>">
         <?= csrf_field() ?>
         <label for="invite_email">Invited email address</label>
         <input type="email" name="email" id="invite_email" maxlength="254" required>
-        <label for="invite_password">Confirm administrator password</label>
+        <label for="invite_password">Confirm your password</label>
         <input type="password" name="password" id="invite_password" autocomplete="current-password" required>
         <button class="primary" type="submit">Generate invitation</button>
     </form>

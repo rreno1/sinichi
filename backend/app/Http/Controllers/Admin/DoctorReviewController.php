@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Rules\PasswordByteLimit;
 use App\Services\DoctorCredentials;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,7 +58,7 @@ class DoctorReviewController extends Controller
     {
         $data = $request->validate([
             'decision' => ['required', 'in:approved,rejected'],
-            'password' => ['required', 'string', 'max:72'],
+            'password' => ['required', 'string', new PasswordByteLimit],
             'license_checked' => ['sometimes', 'accepted'],
             'identity_checked' => ['sometimes', 'accepted'],
             'documents_checked' => ['sometimes', 'accepted'],

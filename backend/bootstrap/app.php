@@ -19,10 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => match ($request->user()?->role) {
             'doctor' => '/doctor/dashboard',
             'admin' => '/admin/doctors',
+            'staff' => '/staff/dashboard',
             default => '/onboarding',
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['code', 'token', 'invitation_token', 'client', 'sdp', 'fields', 'reason']);
+        $exceptions->dontFlash(['code', 'token', 'invitation_token', 'client', 'sdp', 'fields', 'reason', 'setup_code']);
     })
     ->create();

@@ -72,9 +72,10 @@ class DoctorCredentials
 
     public function decide(User $reviewer, User $doctor, string $decision, array $checks): bool
     {
+        abort_unless(in_array($decision, ['approved', 'rejected'], true), 422);
         $saved = DB::transaction(function () use ($reviewer, $doctor, $decision, $checks): bool {
             $application = DB::table('doctor_applications')->where('user_id', $doctor->id)->lockForUpdate()->first();
-            if (! $application || $application->status !== 'pending_review' || $doctor->role !== 'doctor' || $reviewer->role !== 'admin') {
+            if (! $application || $application->status !== 'pending_review' || $doctor->role !== 'doctor' || ! app(OperationsAccess::class)->allows($reviewer, 'verification')) {
                 return false;
             }
             if ($decision === 'approved' && (

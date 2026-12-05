@@ -11,7 +11,7 @@ class DoctorInvitations
     public function issue(string $email, ?User $reviewer = null): ?string
     {
         abort_if(config('pilot.synthetic_only'), 404);
-        abort_if($reviewer && ($reviewer->role !== 'admin' || $reviewer->email_verified_at === null), 403);
+        abort_if($reviewer && ! app(OperationsAccess::class)->allows($reviewer, 'verification'), 403);
         $email = Str::lower(trim($email));
         if (User::where('email', $email)->exists()) {
             return null;

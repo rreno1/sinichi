@@ -4,6 +4,7 @@ namespace App\Services\Payments;
 
 use App\Models\User;
 use App\Services\ConsultationWorkflow;
+use App\Services\OperationsAccess;
 use Illuminate\Support\Facades\DB;
 
 class SettlementReview
@@ -15,7 +16,7 @@ class SettlementReview
 
     public function review(User $admin, int $id, string $reference, int $observed): void
     {
-        abort_unless($this->enabled() && $admin->role === 'admin' && $admin->email_verified_at !== null, 403);
+        abort_unless($this->enabled() && app(OperationsAccess::class)->allows($admin, 'billing'), 403);
         abort_unless(preg_match('/\A[A-Za-z0-9_.:-]{1,100}\z/', $reference), 422);
 
         DB::transaction(function () use ($admin, $id, $reference, $observed): void {

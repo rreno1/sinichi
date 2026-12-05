@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\DoctorInvitationController;
 use App\Http\Controllers\Admin\DoctorReviewController;
 use App\Http\Controllers\Admin\SettlementController;
+use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Auth\DoctorRegistrationController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\RegistrationController;
@@ -17,8 +18,11 @@ use App\Http\Controllers\Doctor\OnboardingController;
 use App\Http\Controllers\Patient\MedicalProfileController;
 use App\Http\Controllers\Patient\PaymentMethodController;
 use App\Http\Controllers\Payments\XenditWebhookController;
+use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
+use App\Http\Controllers\Staff\SetupController;
 use App\Http\Middleware\RequireConsultationRehearsal;
 use App\Http\Middleware\RequireDoctorReviewEnvironment;
+use App\Http\Middleware\RequireOperationsPermission;
 use App\Http\Middleware\RequireVerifiedAdmin;
 use App\Http\Middleware\RequireVerifiedDoctor;
 use App\Http\Middleware\RequireVerifiedPatient;
@@ -86,15 +90,33 @@ Route::middleware(RequireDoctorReviewEnvironment::class)->group(function (): voi
         Route::post('/orientation', [OnboardingController::class, 'store'])->name('orientation.store');
     });
 
+    Route::prefix('staff')->name('staff.')->group(function (): void {
+        Route::middleware('guest')->group(function (): void {
+            Route::view('/login', 'sinichi::admin.login', ['staffLogin' => true])->name('login');
+            Route::post('/login', [SessionController::class, 'staff'])->middleware('throttle:account-login');
+            Route::view('/setup', 'sinichi::staff.setup')->name('setup');
+            Route::post('/setup', [SetupController::class, 'store'])->middleware('throttle:8,10,staff-setup:')->block();
+        });
+        Route::get('/dashboard', StaffDashboardController::class)
+            ->middleware(['auth', 'auth.session', RequireOperationsPermission::class.':workspace'])->name('dashboard');
+    });
+
     Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::middleware('guest')->group(function (): void {
             Route::view('/login', 'sinichi::admin.login')->name('login');
             Route::post('/login', [SessionController::class, 'admin'])->middleware('throttle:account-login');
         });
         Route::middleware(['auth', 'auth.session', RequireVerifiedAdmin::class])->group(function (): void {
-            Route::get('/doctors', [DoctorReviewController::class, 'index'])->name('doctors');
+            Route::get('/staff', [StaffController::class, 'index'])->name('staff');
+            Route::post('/staff', [StaffController::class, 'invite'])->middleware('throttle:5,10,staff-invite:')->name('staff.invite');
+            Route::post('/staff/{staff}', [StaffController::class, 'update'])->whereNumber('staff')->middleware('throttle:10,1,staff-update:')->name('staff.update');
+        });
+        Route::middleware(['auth', 'auth.session', RequireOperationsPermission::class.':billing'])->group(function (): void {
             Route::get('/settlements', [SettlementController::class, 'index'])->name('settlements');
             Route::post('/settlements/{consultation}', [SettlementController::class, 'review'])->whereNumber('consultation')->middleware('throttle:5,1,settlement-review:')->name('settlements.review');
+        });
+        Route::middleware(['auth', 'auth.session', RequireOperationsPermission::class.':verification'])->group(function (): void {
+            Route::get('/doctors', [DoctorReviewController::class, 'index'])->name('doctors');
             Route::post('/doctor-invitations', [DoctorInvitationController::class, 'store'])->middleware('throttle:5,10')->name('doctor-invitations.store');
             Route::get('/doctors/{doctor}', [DoctorReviewController::class, 'show'])->whereNumber('doctor')->name('doctors.show');
             Route::get('/doctors/{doctor}/evidence/{credential}', [DoctorReviewController::class, 'evidence'])->whereNumber(['doctor', 'credential'])->middleware('throttle:30,1')->name('doctors.evidence');

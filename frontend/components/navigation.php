@@ -1,6 +1,7 @@
 <?php $doctorAccount = auth()->user()?->role === 'doctor' && ! config('pilot.synthetic_only'); ?>
 <?php $adminAccount = auth()->user()?->role === 'admin'; ?>
-<?php $dashboardRoute = $adminAccount ? 'admin.doctors' : ($doctorAccount ? 'doctor.dashboard' : 'dashboard'); ?>
+<?php $staffAccount = auth()->user()?->role === 'staff'; ?>
+<?php $dashboardRoute = $adminAccount ? 'admin.doctors' : ($staffAccount ? 'staff.dashboard' : ($doctorAccount ? 'doctor.dashboard' : 'dashboard')); ?>
 <header class="frame site-header">
     <nav class="navbar" aria-label="Main navigation">
         <a class="brand" href="<?= e(auth()->check() ? route($dashboardRoute) : route('login')) ?>">
@@ -21,12 +22,12 @@
                     <div class="account-panel">
                         <div class="account-panel-heading">
                             <strong><?= e(auth()->user()->name) ?></strong>
-                            <span><?= e($adminAccount ? 'Administrator' : ($doctorAccount ? 'Doctor account' : 'Patient account')) ?></span>
+                            <span><?= e($adminAccount ? 'Administrator' : ($staffAccount ? 'Operations staff' : ($doctorAccount ? 'Doctor account' : 'Patient account'))) ?></span>
                         </div>
                         <a class="menu-row menu-dashboard" href="<?= e(route($dashboardRoute)) ?>" <?php if (request()->routeIs($dashboardRoute)): ?> aria-current="page" <?php endif; ?>>
                             <?= view('sinichi::components.icon', ['icon' => 'dashboard'])->render() ?> Dashboard
                         </a>
-                        <?php if (! $doctorAccount && ! $adminAccount): ?>
+                        <?php if (! $doctorAccount && ! $adminAccount && ! $staffAccount): ?>
                         <a class="menu-row" href="<?= e(route('profile')) ?>" <?php if (request()->routeIs('profile')): ?> aria-current="page" <?php endif; ?>>
                             <?= view('sinichi::components.icon', ['icon' => 'user'])->render() ?> Medical profile
                         </a>
@@ -35,6 +36,7 @@
                             <a class="menu-row" href="<?= e(route('payment-methods')) ?>">Payment methods</a>
                         <?php endif; ?>
                         <?php endif; ?>
+                        <?php if ($adminAccount): ?><a class="menu-row" href="<?= e(route('admin.staff')) ?>">Manage staff</a><?php endif; ?>
                         <form method="post" action="<?= e(route('logout')) ?>">
                             <?= csrf_field() ?>
                             <button class="menu-row" type="submit">

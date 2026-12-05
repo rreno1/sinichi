@@ -4,14 +4,14 @@ $pageShell = 'shell--workspace';
 $pageSurface = 'workspace';
 ob_start();
 ?>
-<p class="kicker">Administrator · Sandbox</p>
+<p class="kicker">Operations · Sandbox</p>
 <h1 id="page-title">Payment reconciliation</h1>
 <p class="intro">Review test payment records and compare captured amounts with an external sandbox statement. Review is not proof of bank settlement and never transfers funds.</p>
 <?php
 $introHtml = ob_get_clean();
 ob_start();
 ?>
-<p><a href="<?= e(route('admin.doctors')) ?>">Back to doctor administration</a></p>
+<p><a href="<?= e(route(auth()->user()->role === 'staff' ? 'staff.dashboard' : 'admin.doctors')) ?>">Back to dashboard</a></p>
 <?php foreach ($payments as $payment): ?>
 <section class="panel">
     <h2>Payment <?= e($payment->reference) ?></h2>
@@ -25,7 +25,7 @@ ob_start();
         <form class="fields" method="post" action="<?= e(route('admin.settlements.review', $payment->consultation_id)) ?>"><?= csrf_field() ?>
             <label for="ref-<?= e($payment->consultation_id) ?>">Statement reference (test only)</label><input id="ref-<?= e($payment->consultation_id) ?>" name="reference" maxlength="100" required>
             <label for="amount-<?= e($payment->consultation_id) ?>">Observed gross amount in centavos</label><input id="amount-<?= e($payment->consultation_id) ?>" type="number" name="observed_minor" min="1" max="10000000" required>
-            <label for="pw-<?= e($payment->consultation_id) ?>">Administrator password</label><input id="pw-<?= e($payment->consultation_id) ?>" type="password" name="password" autocomplete="current-password" required>
+            <label for="pw-<?= e($payment->consultation_id) ?>">Confirm your password</label><input id="pw-<?= e($payment->consultation_id) ?>" type="password" name="password" autocomplete="current-password" required>
             <label><input type="checkbox" name="confirmed" value="1" required> I checked the external fictional statement. This does not verify bank settlement or issue a payout.</label>
             <button class="primary" type="submit">Record review</button>
         </form></details>
