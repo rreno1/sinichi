@@ -39,9 +39,9 @@ payment failure; capture is permitted only by the verified payment ledger.
 - Card payments: merchant account approval, fee and settlement policy, and
   provider-backed verification of the implemented hosted checkout are needed. Xendit documents hosted manual
   capture for cards (https://docs.xendit.co/docs/authorization-and-capture-flow-manual-capture);
-  confirm Visa/Mastercard-only merchant configuration, supported currencies,
-  authorization expiry, verified webhooks, status reconciliation, idempotent
-  capture and release. Do not activate before provider-backed tests.
+  confirm card acceptance (Visa, Mastercard and JCB), supported currencies,
+  authorization expiry, verified webhooks, status reconciliation, and
+  idempotent capture and release. Do not activate before provider-backed tests.
 - Complete valid digital signatures, post-issuance corrections and clinical
   review. Structured draft PDFs, pre-completion amendments and read audits
   are implemented; new free-text draft creation is retired.

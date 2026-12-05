@@ -85,7 +85,7 @@ class PaidConsultations
         }
 
         return DB::table('patient_payment_preferences')->where('user_id', $patient->id)
-            ->where('state', 'saved')->whereIn('network', ['VISA', 'MASTERCARD'])
+            ->where('state', 'saved')->whereIn('network', CardNetworks::codes())
             ->whereNotNull('encrypted_token')->whereNotNull('token_digest')->whereNotNull('customer_id')->first();
     }
 
@@ -102,7 +102,7 @@ class PaidConsultations
             || ($token['business_id'] ?? null) !== config('xendit.business_id')
             || ($token['status'] ?? null) !== 'ACTIVE' || ($token['channel_code'] ?? null) !== 'CARDS'
             || ($token['country'] ?? null) !== 'PH' || ($token['currency'] ?? null) !== 'PHP'
-            || strtoupper((string) data_get($token, 'channel_properties.card_details.network')) !== $card->network) {
+            || CardNetworks::fromToken($token) !== $card->network) {
             throw new XenditUnavailable;
         }
         $payment = $this->ledger->reserve($patient, $visit->id, (int) $visit->amount_minor);

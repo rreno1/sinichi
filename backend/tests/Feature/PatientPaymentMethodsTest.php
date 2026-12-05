@@ -57,10 +57,10 @@ it('keeps external payment setup disabled until configured and permits skipping'
     $this->get('/dashboard')->assertOk();
 });
 
-it('creates a consented zero amount hosted session and verifies the token via the provider', function () {
+it('creates a consented zero amount hosted session and verifies the token via the provider', function (string $network, string $providerNetwork) {
     xenditTestSettings();
     $patient = paymentPatient();
-    $this->actingAs($patient)->get('/payment-methods')->assertOk()->assertSee('Save a card for faster care');
+    $this->actingAs($patient)->get('/payment-methods')->assertOk()->assertSee('Save a card for faster care')->assertSee('Visa, Mastercard, JCB');
     $this->from('/payment-methods')->post('/payment-methods/start')->assertSessionHasErrors('consent');
     Http::fake(['https://api.xendit.co/sessions' => function (Request $request) {
         return Http::response(saveSession($request['reference_id']), 201);
@@ -81,7 +81,7 @@ it('creates a consented zero amount hosted session and verifies the token via th
         'https://api.xendit.co/v3/payment_tokens/pt-test' => Http::response([
             'payment_token_id' => 'pt-test', 'business_id' => 'test-business', 'customer_id' => 'cust-test',
             'channel_code' => 'CARDS', 'country' => 'PH', 'currency' => 'PHP', 'status' => 'ACTIVE',
-            'channel_properties' => ['card_details' => ['network' => 'VISA', 'masked_card_number' => '4111****1111']],
+            'channel_properties' => ['card_details' => ['network' => $providerNetwork, 'masked_card_number' => '4111****1111']],
         ]),
     ]);
     $event = ['event' => 'payment_session.completed', 'data' => ['payment_session_id' => 'ps-test']];
@@ -90,11 +90,16 @@ it('creates a consented zero amount hosted session and verifies the token via th
     $row = DB::table('patient_payment_preferences')->sole();
     expect($row->state)->toBe('saved');
     expect(Crypt::decryptString($row->encrypted_token))->toBe('pt-test');
+    expect($row->network)->toBe($network);
     expect($row->last_four)->toBe('1111');
-    $this->get('/payment-methods')->assertOk()->assertSee('Saved VISA')->assertSee('1111')->assertDontSee('pt-test');
+    $this->get('/payment-methods')->assertOk()->assertSee('Saved '.$network)->assertSee('1111')->assertDontSee('pt-test');
     $this->postJson('/webhooks/xendit', $event)->assertNoContent();
     $this->assertDatabaseCount('patient_payment_preferences', 1);
-});
+})->with([
+    'Visa' => ['VISA', 'VISA'],
+    'Mastercard' => ['MASTERCARD', 'MASTERCARD'],
+    'JCB' => ['JCB', 'jcb'],
+]);
 
 it('does not retry uncertain setup or allow live credentials', function () {
     xenditTestSettings();
@@ -121,13 +126,13 @@ it('prepares manual authorization and capture transport using centavos and issue
     Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/cancel'));
 });
 
-it('removes a linked card only after provider confirmation and blocks other roles', function () {
+it('removes a linked card only after provider confirmation and blocks other roles', function (string $network) {
     xenditTestSettings();
     $patient = paymentPatient();
     DB::table('patient_payment_preferences')->insert([
         'user_id' => $patient->id, 'state' => 'saved', 'reference' => 'test-removal',
         'customer_id' => 'cust-test', 'encrypted_token' => Crypt::encryptString('pt-test'),
-        'network' => 'MASTERCARD', 'last_four' => '2222',
+        'network' => $network, 'last_four' => '2222',
         'created_at' => now(), 'updated_at' => now(),
     ]);
     $token = ['payment_token_id' => 'pt-test', 'business_id' => 'test-business', 'customer_id' => 'cust-test', 'status' => 'ACTIVE'];
@@ -139,7 +144,7 @@ it('removes a linked card only after provider confirmation and blocks other role
     $this->actingAs($doctor)->post('/payment-methods/remove', ['confirm_remove' => '1'])->assertForbidden();
     $this->actingAs($patient)->post('/payment-methods/remove', ['confirm_remove' => '1'])->assertRedirect('/payment-methods');
     $this->assertDatabaseHas('patient_payment_preferences', ['user_id' => $patient->id, 'state' => 'removed', 'encrypted_token' => null]);
-});
+})->with(['MASTERCARD', 'JCB']);
 
 it('rejects a token from another customer and does not activate unsupported card networks', function () {
     xenditTestSettings();
