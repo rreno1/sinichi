@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AccountResponseHeaders;
+use App\Http\Middleware\RestrictOwnerAcceptance;
 use App\Http\Middleware\RestrictVideoSandbox;
 use App\Services\RehearsalEnvironment;
 use Illuminate\Foundation\Application;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(RestrictVideoSandbox::class);
+        $middleware->prepend(RestrictOwnerAcceptance::class);
         $middleware->trimStrings(except: ['sdp']);
         $middleware->validateCsrfTokens(except: ['webhooks/xendit']);
         $middleware->web(prepend: [AccountResponseHeaders::class]);
