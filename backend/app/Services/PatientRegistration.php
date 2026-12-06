@@ -71,23 +71,28 @@ class PatientRegistration
 
     public function verify(string $sessionToken, string $code, bool $doctor = false): bool
     {
+        return $this->verifyUser($sessionToken, $code, $doctor) !== null;
+    }
+
+    public function verifyUser(string $sessionToken, string $code, bool $doctor = false): ?User
+    {
         $id = $this->id($sessionToken);
 
         try {
-            return DB::transaction(function () use ($id, $code, $doctor): bool {
+            return DB::transaction(function () use ($id, $code, $doctor): ?User {
                 $pending = DB::table(self::TABLE)->where('id', $id)->lockForUpdate()->first();
                 if (! $pending || $doctor !== ($pending->doctor_invitation_digest !== null)
                     || Carbon::parse($pending->expires_at)->lte(now()) || $pending->attempts >= 5) {
-                    return false;
+                    return null;
                 }
                 if (! hash_equals($pending->code_digest, $this->digest($id, $code))) {
                     DB::table(self::TABLE)->where('id', $id)->increment('attempts');
 
-                    return false;
+                    return null;
                 }
 
                 if ($doctor && ! $this->activeInvitation($pending->doctor_invitation_digest, $pending->email, true)) {
-                    return false;
+                    return null;
                 }
 
                 $patient = new User(['name' => $pending->name, 'email' => $pending->email, 'password' => $pending->password_hash]);
@@ -106,13 +111,13 @@ class PatientRegistration
                 }
                 DB::table(self::TABLE)->where('id', $id)->delete();
 
-                return true;
+                return $patient;
             }, attempts: 3);
         } catch (UniqueConstraintViolationException) {
             // Another browser already completed registration for this address.
             DB::table(self::TABLE)->where('id', $id)->delete();
 
-            return false;
+            return null;
         }
     }
 

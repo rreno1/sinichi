@@ -35,7 +35,7 @@ class MedicalProfileController extends Controller
         $intent = $request->input('intent');
         abort_unless(
             is_string($revision) && strlen($revision) <= 36
-            && in_array($intent, $step === PatientMedicalProfile::REVIEW ? ['finish'] : ['save', 'continue'], true),
+            && in_array($intent, $step === PatientMedicalProfile::REVIEW ? ['finish'] : ($step === 2 ? ['save', 'continue', 'finish'] : ['save', 'continue']), true),
             422
         );
 
@@ -120,6 +120,7 @@ class MedicalProfileController extends Controller
             'fields' => PatientMedicalProfile::FIELDS,
             'sexOptions' => PatientMedicalProfile::SEX_OPTIONS,
             'fieldErrors' => $fieldErrors ?? new MessageBag,
+            'editing' => app(PatientMedicalProfile::class)->latest(auth()->user()) !== null,
         ];
     }
 }

@@ -53,11 +53,6 @@ async function mail(recipient, pattern) {
    const code=await mail(email,/verification code is\s+\**(\d{6})/i);
    await page.getByLabel('Verification code').fill(code);
    await page.getByRole('button',{name:'Verify email'}).click();
-   await page.waitForURL('**/login');
-   assert.match(await page.getByRole('status').innerText(),/Email confirmed/);
-   await page.getByLabel('Email address').fill(email);
-   await page.getByLabel('Password',{exact:true}).fill(pw);
-   await page.getByRole('button',{name:'Sign in',exact:true}).click();
    await page.waitForURL('**/onboarding');
    const stylesheet = /\/css\/account\.css(?:\?|$)/;
    await page.route(stylesheet, async route => {
@@ -83,10 +78,8 @@ async function mail(recipient, pattern) {
    assert.equal(await page.getByLabel('Date of birth').inputValue(),'1990-05-11');
    await page.getByRole('button',{name:'Continue',exact:true}).click();
    await page.waitForURL('**/onboarding/2');
-   await page.getByLabel('Known allergies').fill('Not sure');
-   await page.getByRole('button',{name:'Continue',exact:true}).click();
-   await page.waitForURL('**/onboarding/3');
-   assert.equal(await page.getByText('Not sure',{exact:true}).count(),1);
+   await page.locator('[data-quick-answers="allergies"]').getByRole('button',{name:'Not sure',exact:true}).click();
+   assert.equal(await page.getByLabel('Known allergies').inputValue(),'Not sure');
    await page.getByRole('button',{name:'Save profile'}).click();
    await page.waitForURL('**/dashboard');
    for (const width of [320,390,768,884,1440]) {

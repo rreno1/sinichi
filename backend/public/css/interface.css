@@ -132,3 +132,29 @@ dialog h2 { margin-top: 0; }
 .request-form .readiness-confirm:has(input:checked) { border-color: var(--accent); }
 .payment-help { margin-top: 1rem; text-align: start; }
 .payment-help summary { cursor: pointer; color: var(--accent); min-height: var(--tap); }
+
+/* A calm, focused patient onboarding journey. */
+.onboarding-card { max-width: 40rem; padding: clamp(1.1rem, 4vw, 2rem); }
+.onboarding-icon { display: grid; place-items: center; width: 3rem; height: 3rem; background: var(--wash); color: var(--accent); border-radius: .85rem; margin-bottom: .8rem; }
+.onboarding-icon .icon { width: 1.5rem; height: 1.5rem; }
+.onboarding-steps { grid-template-columns: repeat(2,minmax(0,1fr)); margin-block: 1.25rem; }
+.onboarding-steps--three { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.onboarding-steps .step-item { flex-direction: row; align-items: center; }
+.onboarding-person { display: flex; gap: .7rem; align-items: center; padding: .75rem; border-radius: var(--control-radius); background: var(--wash); }
+.onboarding-person .hint { margin: 0; }
+.onboarding-form { gap: 1.15rem; }
+.onboarding-form label { font-weight: 650; }
+.onboarding-form textarea { min-height: 4.5rem; }
+.optional-section { border: 1px solid var(--line); border-radius: var(--control-radius); padding: .7rem .85rem; min-width: 0; }
+.optional-section summary { cursor: pointer; font-weight: 650; min-height: var(--tap); padding-block: .55rem; }
+.optional-section summary .hint { margin-left: .4rem; font-weight: 400; }
+.optional-section .contact-fields { margin-top: .8rem; }
+.health-fields { display: grid; gap: .9rem; }
+.health-field { min-width: 0; }
+.quick-answers { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .35rem; }
+.answer-chip { min-height: var(--tap); padding: .35rem .85rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--accent); cursor: pointer; font-size: .88rem; }
+.answer-chip[aria-pressed="true"] { background: var(--wash); border-color: var(--accent); font-weight: 650; }
+.onboarding-privacy { margin: 0; color: var(--muted); font-size: .85rem; }
+.onboarding-form .form-actions { margin-top: 0; gap: .5rem; }
+.onboarding-form .form-actions .primary { width: 100%; }
+.onboarding-form .form-actions .quiet { font-size: .9rem; }

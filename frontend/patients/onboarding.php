@@ -1,22 +1,25 @@
 <?php
 $pageTitle = 'Medical profile';
 $pageShell = 'shell--workspace';
-$pageSurface = 'workspace wizard';
+$pageSurface = 'workspace wizard onboarding-card';
+$showReview = $step === 3 || $editing;
+$visibleSteps = $showReview ? $steps : array_slice($steps, 0, 2, true);
 ob_start();
 ?>
-    <p class="kicker">Medical profile <span aria-hidden="true">·</span> Step <?= e($step) ?> of <?= e(count($steps)) ?></p>
+    <div class="onboarding-icon" aria-hidden="true"><?= view('sinichi::components.icon', ['icon' => $step === 1 ? 'user' : 'check'])->render() ?></div>
+    <p class="kicker">Your health profile <span aria-hidden="true">·</span> Step <?= e($step) ?> of <?= e(count($visibleSteps)) ?></p>
     <h1 id="page-title"><?= e($steps[$step]) ?></h1>
     <p class="intro">
         <?php if ($step === 1): ?>
-            Start with the basics. An emergency contact is optional, and adding one does not notify them.
+            A few basics help your doctor understand your needs. Only your date of birth is required.
         <?php elseif ($step === 2): ?>
-            Add information that may help with your care. Leave fields blank, or enter “None” or “Not sure” where appropriate.
+            Share what you know so your doctor can care for you safely. You can leave any of these blank and update them later.
         <?php else: ?>
             Check your answers before saving your profile. You can update it later.
         <?php endif; ?>
     </p>
-    <ol class="steps" aria-label="Medical profile steps">
-        <?php foreach ($steps as $number => $title): ?>
+    <ol class="steps onboarding-steps <?= $showReview ? 'onboarding-steps--three' : '' ?>" aria-label="Medical profile steps">
+        <?php foreach ($visibleSteps as $number => $title): ?>
             <li <?php if ($number === $step): ?> aria-current="step" <?php endif; ?>>
                 <?php if ($number < $step): ?>
                     <a class="step-item" href="<?= e(route('onboarding.step', $number)) ?>">
@@ -55,11 +58,11 @@ ob_start();
         <?= view('sinichi::patients.summary', compact('fields', 'steps', 'data', 'sexOptions'))->render() ?>
     <?php endif; ?>
 
-    <form class="fields w-full" method="post" action="<?= e(route('onboarding.save', $step)) ?>">
+    <form class="fields w-full onboarding-form" method="post" action="<?= e(route('onboarding.save', $step)) ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="revision" value="<?= e($revision) ?>">
         <?php if ($step === 1): ?>
-            <p class="hint">Account name: <?= e(auth()->user()->name) ?></p>
+            <div class="onboarding-person"><span class="avatar" aria-hidden="true"><?= e(\Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(auth()->user()->name, 0, 1))) ?></span><div><strong><?= e(auth()->user()->name) ?></strong><p class="hint">Your account name</p></div></div>
             <div class="profile-columns">
                 <div>
                     <label for="birth_date"><?= e($fields[1]['birth_date']) ?></label>
@@ -78,8 +81,10 @@ ob_start();
                     </select>
                 </div>
             </div>
-            <fieldset class="fields contact-fields">
-                <legend>Emergency contact (optional)</legend>
+            <details class="optional-section" <?= ($data['emergency_name'] ?? '') || ($data['emergency_relationship'] ?? '') || ($data['emergency_phone'] ?? '') || $fieldErrors->hasAny(['emergency_name', 'emergency_relationship', 'emergency_phone']) ? 'open' : '' ?>>
+                <summary>Emergency contact <span class="hint">Optional</span></summary>
+                <p class="hint">Adding a contact does not notify them.</p>
+                <fieldset class="fields contact-fields" aria-label="Emergency contact">
                 <?php foreach (['emergency_name' => [100, 'text'], 'emergency_relationship' => [80, 'text'], 'emergency_phone' => [30, 'tel']] as $key => [$limit, $type]): ?>
                     <div>
                         <label for="<?= e($key) ?>"><?= e($fields[1][$key]) ?></label>
@@ -87,21 +92,43 @@ ob_start();
                             value="<?= e($data[$key] ?? '') ?>" <?php if ($fieldErrors->has($key)): ?> aria-invalid="true" <?php endif; ?>>
                     </div>
                 <?php endforeach; ?>
-            </fieldset>
+                </fieldset>
+            </details>
         <?php elseif ($step === 2): ?>
-            <div class="profile-columns">
-                <?php foreach ($fields[2] as $key => $label): ?>
-                    <div>
-                        <label for="<?= e($key) ?>"><?= e($label) ?></label>
-                        <textarea id="<?= e($key) ?>" name="<?= e($key) ?>" rows="3" maxlength="1200"
+            <?php $core = ['conditions', 'allergies', 'medications']; ?>
+            <div class="health-fields">
+                <?php foreach ($core as $key): ?>
+                    <div class="health-field">
+                        <label for="<?= e($key) ?>"><?= e($fields[2][$key]) ?></label>
+                        <textarea id="<?= e($key) ?>" name="<?= e($key) ?>" rows="2" maxlength="1200" placeholder="Add details if you know them"
                             <?php if ($fieldErrors->has($key)): ?> aria-invalid="true" <?php endif; ?>><?= e($data[$key] ?? '') ?></textarea>
+                        <div class="quick-answers" hidden data-quick-answers="<?= e($key) ?>">
+                            <button type="button" class="answer-chip" data-answer="None">None</button>
+                            <button type="button" class="answer-chip" data-answer="Not sure">Not sure</button>
+                        </div>
                     </div>
                 <?php endforeach; ?>
             </div>
+            <?php $extra = array_diff_key($fields[2], array_flip($core)); ?>
+            <details class="optional-section" <?= array_filter(array_intersect_key($data, $extra)) || $fieldErrors->hasAny(array_keys($extra)) ? 'open' : '' ?>>
+                <summary>More about your health <span class="hint">Optional</span></summary>
+                <p class="hint">Add other details if they are relevant to your care.</p>
+                <div class="health-fields">
+                    <?php foreach ($extra as $key => $label): ?>
+                        <div class="health-field">
+                            <label for="<?= e($key) ?>"><?= e($label) ?></label>
+                            <textarea id="<?= e($key) ?>" name="<?= e($key) ?>" rows="2" maxlength="1200"
+                                <?php if ($fieldErrors->has($key)): ?> aria-invalid="true" <?php endif; ?>><?= e($data[$key] ?? '') ?></textarea>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </details>
+            <p class="onboarding-privacy">Your health information is private and helps your treating doctor provide care.</p>
         <?php endif; ?>
         <div class="form-actions">
-            <?php if ($step === 3): ?>
-                <button class="primary" name="intent" value="finish" type="submit">Save profile</button>
+            <?php if ($step === 3 || ($step === 2 && ! $editing)): ?>
+                <button class="primary" name="intent" value="finish" type="submit">Save profile <?= view('sinichi::components.icon', ['icon' => 'arrow'])->render() ?></button>
+                <?php if ($step === 2): ?><button class="quiet" name="intent" value="continue" type="submit">Review answers</button><?php endif; ?>
             <?php else: ?>
                 <button class="primary" name="intent" value="continue" type="submit">Continue <?= view('sinichi::components.icon', ['icon' => 'arrow'])->render() ?></button>
                 <button class="quiet" name="intent" value="save" type="submit" formnovalidate>Save draft</button>

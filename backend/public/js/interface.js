@@ -21,6 +21,24 @@
         });
         wrap.append(button);
     });
+    document.querySelectorAll('[data-quick-answers]').forEach(group => {
+        const field = document.getElementById(group.dataset.quickAnswers);
+        if (!field) return;
+        const buttons = [...group.querySelectorAll('[data-answer]')];
+        const update = () => buttons.forEach(button => button.setAttribute('aria-pressed', String(field.value === button.dataset.answer)));
+        group.hidden = false;
+        field.addEventListener('input', update);
+        buttons.forEach(button => button.addEventListener('click', () => {
+            // Do not silently replace a patient's detailed response.
+            if (field.value.trim() && !buttons.some(item => item.dataset.answer === field.value)) {
+                field.focus();
+                return;
+            }
+            field.value = field.value === button.dataset.answer ? '' : button.dataset.answer;
+            update();
+        }));
+        update();
+    });
     document.querySelectorAll('[data-clinical-tabs]').forEach(container => {
         const list = container.querySelector('[data-tab-list]');
         if (!list) return;
