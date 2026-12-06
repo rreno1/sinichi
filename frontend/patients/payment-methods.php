@@ -31,6 +31,7 @@ $state = $preference->state ?? 'not_started';
         <p role="status">This card network is not supported. Remove the linked card before adding a supported card.</p>
     <?php elseif ($state === 'removing'): ?>
         <p role="status">Card removal is awaiting provider confirmation.</p>
+        <form method="post" action="<?= e(route('payment-methods.refresh')) ?>"><?= csrf_field() ?><button class="secondary" type="submit">Check removal status</button></form>
     <?php endif; ?>
     <?php if ($available && in_array($state, ['not_started','expired','removed','pending'], true)): ?>
         <p class="hint">Development test mode. Use Xendit test cards only.</p>
@@ -40,11 +41,11 @@ $state = $preference->state ?? 'not_started';
             <button class="primary" type="submit"><?= $state === 'pending' ? 'Continue card setup' : 'Add card' ?></button>
         </form>
     <?php endif; ?>
-    <?php if ($available && in_array($state, ['saved','unsupported','removing'], true)): ?>
+    <?php if ($available && in_array($state, ['saved','unsupported'], true)): ?>
         <form class="fields" method="post" action="<?= e(route('payment-methods.remove')) ?>">
             <?= csrf_field() ?>
             <label><input type="checkbox" name="confirm_remove" value="1" required> Remove this saved card from future payments.</label>
-            <button class="secondary" type="submit"><?= $state === 'removing' ? 'Check removal status' : 'Remove card' ?></button>
+            <button class="secondary" type="submit">Remove card</button>
         </form>
     <?php endif; ?>
 </section>
