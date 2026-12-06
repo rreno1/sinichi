@@ -38,8 +38,8 @@ it('resumes a private medical draft and only unlocks the dashboard when the pati
     $this->post('/onboarding/3', ['revision' => draftRevision($patient), 'intent' => 'finish'])->assertRedirect('/dashboard');
     $this->assertDatabaseCount('patient_profile_drafts', 0);
     $this->get('/dashboard')->assertOk()
-        ->assertSee('See a Doctor Now')->assertSee('Schedule a Doctor')->assertSee('Consultation History')
-        ->assertSee('disabled aria-describedby="schedule-info"', false)
+        ->assertSee('See a Doctor Now')->assertSee('My Doctor')->assertSee('Consultation History')
+        ->assertSee('Premium · Coming soon')->assertSee('About Premium')->assertDontSee('Schedule a Doctor')
         ->assertHeader('Cache-Control', 'no-store, private');
     $this->get('/onboarding')->assertRedirect('/dashboard');
 });

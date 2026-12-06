@@ -59,7 +59,7 @@ ob_start();
                 </div>
             </fieldset>
             <fieldset class="request-step"><legend>Consultation fee</legend>
-                <div class="notice fee-summary"><strong>Rehearsal fee: ₱<?= e(number_format($fee / 100, 2)) ?></strong>
+                <div class="notice fee-summary"><strong>Self-pay amount: ₱<?= e(number_format($fee / 100, 2)) ?></strong>
                 <?php if ($fee): ?><p>Test mode only. Authorize the displayed amount on Xendit's secure checkout before joining the queue. Use test cards only.</p><?php else: ?><p>No card information is collected. No money will be charged.</p><?php endif; ?></div>
                 <input type="hidden" name="accepted_fee" value="<?= e($fee) ?>">
             </fieldset>

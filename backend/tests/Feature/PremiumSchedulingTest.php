@@ -41,8 +41,8 @@ function premiumTestMembership(User $patient, CarbonImmutable $ends): int
 it('shows coming soon without any public enrollment or booking operation', function () {
     [$admin, $doctor, $patient] = premiumTestActors();
     $this->actingAs($patient)->get('/dashboard')->assertOk()->assertSee('Coming soon')
-        ->assertSee('disabled aria-describedby="schedule-info"', false);
-    $this->get('/premium')->assertOk()->assertSee('Sinichi Premium')->assertSee('No subscription is available for purchase yet.');
+        ->assertSee('My Doctor')->assertSee('About Premium')->assertDontSee('Schedule a Doctor');
+    $this->get('/premium')->assertOk()->assertSee('agac telecare Premium')->assertSee('No subscription is available for purchase yet.');
     $this->post('/premium', [])->assertMethodNotAllowed();
     $this->post('/appointments', [])->assertNotFound();
     expect(app(Scheduling::class)->enabled())->toBeFalse();

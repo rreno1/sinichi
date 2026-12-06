@@ -93,7 +93,8 @@ async function mail(recipient, pattern) {
      await page.setViewportSize({width,height:780});
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
      assert.equal(await page.getByRole('button',{name:'See a Doctor Now'}).isDisabled(), true);
-     assert.equal(await page.getByRole('button',{name:'Schedule a Doctor'}).isDisabled(), true);
+     assert.equal(await page.getByRole('button',{name:'Schedule a Doctor'}).count(), 0);
+     assert.equal(await page.getByRole('link',{name:'About Premium'}).isVisible(), true);
      const aligned = await page.evaluate(() => {
        const nav = document.querySelector('.navbar').getBoundingClientRect();
        const content = document.querySelector('main').getBoundingClientRect();
