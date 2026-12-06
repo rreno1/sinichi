@@ -22,6 +22,10 @@ async function mail(recipient, pattern) {
      const page = await browser.newPage({viewport:{width,height:820},colorScheme});
      await page.goto(base+'/register');
      assert.equal(await page.locator('h1').textContent(),'Create your account');
+     assert.equal(await page.locator('.brand').innerText(),'agac telecare');
+     await page.evaluate(()=>document.fonts.ready);
+     assert.equal(await page.locator('.brand').evaluate(el=>getComputedStyle(el).fontWeight),'600');
+     assert.equal(await page.evaluate(()=>[...document.fonts].some(face=>face.family.replace(/["']/g,'')==='Poppins' && face.weight==='600' && face.status==='loaded')),true);
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
      assert.equal(await page.locator('.card').evaluate(x=>getComputedStyle(x).borderRadius),'14px');
      assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light');
