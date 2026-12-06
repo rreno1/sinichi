@@ -170,3 +170,61 @@ it('rejects a token from another customer and does not activate unsupported card
     $this->post('/payment-methods/refresh')->assertRedirect('/payment-methods');
     $this->assertDatabaseHas('patient_payment_preferences', ['user_id' => $patient->id, 'state' => 'unsupported', 'network' => null]);
 });
+
+it('allows a new SAVE attempt after a definitive provider rejection only', function () {
+    xenditTestSettings();
+    $patient = paymentPatient();
+    Http::fake(['https://api.xendit.co/sessions' => function (Request $request) {
+        return count(Http::recorded()) === 0
+            ? Http::response(['error_code' => 'REQUEST_FORBIDDEN_ERROR'], 403)
+            : Http::response(saveSession($request['reference_id']), 201);
+    }]);
+
+    $this->actingAs($patient)->post('/payment-methods/start', ['consent' => '1'])
+        ->assertRedirect('/payment-methods')->assertSessionHasErrors('payment');
+    $this->assertDatabaseHas('patient_payment_preferences', [
+        'user_id' => $patient->id, 'state' => 'not_started', 'reference' => null, 'consented_at' => null,
+    ]);
+    $this->post('/payment-methods/start', ['consent' => '1'])
+        ->assertRedirect('https://checkout-staging.xendit.co/sessions/ps-test');
+    $this->assertDatabaseHas('patient_payment_preferences', ['user_id' => $patient->id, 'state' => 'pending']);
+    Http::assertSentCount(2);
+});
+
+it('reconciles an uncertain cancellation from an ownership-checked status read without replaying it', function (bool $immediate) {
+    xenditTestSettings();
+    $patient = paymentPatient();
+    DB::table('patient_payment_preferences')->insert([
+        'user_id' => $patient->id, 'state' => 'saved', 'reference' => 'test-removal',
+        'customer_id' => 'cust-test', 'encrypted_token' => Crypt::encryptString('pt-test'),
+        'token_digest' => str_repeat('0', 64), 'network' => 'VISA', 'last_four' => '2222',
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $active = ['payment_token_id' => 'pt-test', 'business_id' => 'test-business', 'customer_id' => 'cust-test', 'status' => 'ACTIVE'];
+    $canceled = array_replace($active, ['status' => 'CANCELED']);
+    $reads = Http::sequence()->push($active);
+    if (! $immediate) {
+        $reads->push($active)->push(array_replace($canceled, ['customer_id' => 'cust-other']));
+    }
+    $reads->push($canceled);
+    Http::fake([
+        'https://api.xendit.co/v3/payment_tokens/pt-test/cancel' => Http::response([], 503),
+        'https://api.xendit.co/v3/payment_tokens/pt-test' => $reads,
+    ]);
+
+    $response = $this->actingAs($patient)->post('/payment-methods/remove', ['confirm_remove' => '1'])
+        ->assertRedirect('/payment-methods');
+    if (! $immediate) {
+        $response->assertSessionHasErrors('payment');
+        $this->assertDatabaseHas('patient_payment_preferences', ['user_id' => $patient->id, 'state' => 'removing']);
+        $this->get('/payment-methods')->assertSee('Check removal status')->assertDontSee('Remove this saved card');
+        $this->post('/payment-methods/refresh')->assertSessionHasErrors('payment');
+        $this->assertDatabaseHas('patient_payment_preferences', ['user_id' => $patient->id, 'state' => 'removing']);
+        $this->post('/payment-methods/refresh')->assertRedirect('/payment-methods');
+    }
+    $this->assertDatabaseHas('patient_payment_preferences', [
+        'user_id' => $patient->id, 'state' => 'removed', 'encrypted_token' => null, 'token_digest' => null,
+        'network' => null, 'last_four' => null,
+    ]);
+    expect(Http::recorded(fn (Request $r) => $r->method() === 'POST'))->toHaveCount(1);
+})->with(['immediate status' => true, 'delayed status' => false]);

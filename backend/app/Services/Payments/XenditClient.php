@@ -189,6 +189,12 @@ class XenditClient
             }
             // Never automatically retry a financial mutation after ambiguous network failure.
             $response = $method === 'GET' ? $client->get($path) : $client->post($path, $body);
+            // Only an explicit provider denial proves that this SAVE was not created.
+            if ($method === 'POST' && $path === '/sessions' && ($body['session_type'] ?? null) === 'SAVE'
+                && (($response->status() === 403 && $response->json('error_code') === 'REQUEST_FORBIDDEN_ERROR')
+                    || ($response->status() === 401 && $response->json('error_code') === 'INVALID_API_KEY'))) {
+                throw new XenditSaveRejected;
+            }
             if (! $response->successful() || ! is_array($response->json())) {
                 throw new XenditUnavailable;
             }

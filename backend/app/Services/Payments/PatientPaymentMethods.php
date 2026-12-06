@@ -54,12 +54,21 @@ class PatientPaymentMethods
 
         // Use account identity only; never include symptoms or medical records.
         $name = Str::limit(trim($patient->name), 100, '');
-        $session = $this->client->createSaveSession($reference, [
-            'reference_id' => 'sinichi-patient-'.$patient->id,
-            'type' => 'INDIVIDUAL',
-            'email' => $patient->email,
-            'individual_detail' => ['given_names' => $name],
-        ]);
+        try {
+            $session = $this->client->createSaveSession($reference, [
+                'reference_id' => 'sinichi-patient-'.$patient->id,
+                'type' => 'INDIVIDUAL',
+                'email' => $patient->email,
+                'individual_detail' => ['given_names' => $name],
+            ]);
+        } catch (XenditSaveRejected $error) {
+            DB::table('patient_payment_preferences')->where('user_id', $patient->id)->where('reference', $reference)
+                ->where('state', 'creating')->update([
+                    'state' => 'not_started', 'reference' => null, 'consented_at' => null, 'updated_at' => now(),
+                ]);
+
+            throw $error;
+        }
         $this->assertSession($session, $reference);
         if (($session['status'] ?? null) !== 'ACTIVE') {
             throw new XenditUnavailable;
@@ -79,6 +88,11 @@ class PatientPaymentMethods
     public function sync(User $patient): void
     {
         $row = $this->preference($patient);
+        if ($row?->state === 'removing') {
+            $this->reconcileRemoval($row);
+
+            return;
+        }
         if (! $row || $row->state !== 'pending') {
             return;
         }
@@ -122,29 +136,75 @@ class PatientPaymentMethods
 
     public function remove(User $patient): void
     {
-        $row = $this->locked($patient, function () use ($patient): object {
-            $row = $this->preference($patient);
-            abort_unless(in_array($row->state, ['saved', 'unsupported', 'removing'], true), 409);
-            DB::table('patient_payment_preferences')->where('user_id', $patient->id)->update(['state' => 'removing', 'updated_at' => now()]);
+        abort_unless($patient->role === 'patient' && $patient->email_verified_at !== null, 403);
+        $row = $this->preference($patient);
+        abort_unless($row && in_array($row->state, ['saved', 'unsupported', 'removing'], true), 409);
+        if ($row->state === 'removing') {
+            $this->reconcileRemoval($row);
 
-            return $row;
-        });
+            return;
+        }
+
         $id = Crypt::decryptString($row->encrypted_token);
+        $token = $this->ownedToken($row, $id);
+        $claimed = DB::table('patient_payment_preferences')->where('user_id', $patient->id)->where('reference', $row->reference)
+            ->whereIn('state', ['saved', 'unsupported'])->update(['state' => 'removing', 'updated_at' => now()]);
+        if ($claimed !== 1) {
+            throw new XenditUnavailable;
+        }
+
+        if (! $this->isCanceled($token)) {
+            try {
+                $token = $this->client->cancelToken($id);
+                if (($token['payment_token_id'] ?? null) === $id && $this->isCanceled($token)) {
+                    $this->clearRemovedCard($row);
+
+                    return;
+                }
+            } catch (XenditUnavailable) {
+                // The provider may have canceled the card even if the response failed.
+                // Reconcile with a GET, never another cancellation.
+            }
+            $this->reconcileRemoval($row);
+
+            return;
+        }
+
+        $this->clearRemovedCard($row);
+    }
+
+    private function reconcileRemoval(object $row): void
+    {
+        $id = Crypt::decryptString($row->encrypted_token);
+        if (! $this->isCanceled($this->ownedToken($row, $id))) {
+            throw new XenditUnavailable;
+        }
+
+        $this->clearRemovedCard($row);
+    }
+
+    private function ownedToken(object $row, string $id): array
+    {
         $token = $this->client->token($id);
         if (($token['payment_token_id'] ?? null) !== $id || ($token['business_id'] ?? null) !== config('xendit.business_id')
             || ($token['customer_id'] ?? null) !== $row->customer_id) {
             throw new XenditUnavailable;
         }
-        if (! in_array($token['status'] ?? null, ['CANCELED', 'EXPIRED'], true)) {
-            $token = $this->client->cancelToken($id);
-        }
-        if (($token['payment_token_id'] ?? null) !== $id || ! in_array($token['status'] ?? null, ['CANCELED', 'EXPIRED'], true)) {
-            throw new XenditUnavailable;
-        }
-        DB::table('patient_payment_preferences')->where('user_id', $patient->id)->where('reference', $row->reference)->where('state', 'removing')->update([
+
+        return $token;
+    }
+
+    private function isCanceled(array $token): bool
+    {
+        return in_array($token['status'] ?? null, ['CANCELED', 'EXPIRED'], true);
+    }
+
+    private function clearRemovedCard(object $row): void
+    {
+        $this->transition($row, [
             'state' => 'removed', 'encrypted_token' => null, 'token_digest' => null,
-            'network' => null, 'last_four' => null, 'updated_at' => now(),
-        ]);
+            'network' => null, 'last_four' => null,
+        ], 'removing');
     }
 
     private function assertSession(array $session, string $reference): void
@@ -156,10 +216,10 @@ class PatientPaymentMethods
         }
     }
 
-    private function transition(object $row, array $data): void
+    private function transition(object $row, array $data, string $expectedState = 'pending'): void
     {
         DB::table('patient_payment_preferences')->where('user_id', $row->user_id)->where('reference', $row->reference)
-            ->where('state', 'pending')->update($data + ['updated_at' => now()]);
+            ->where('state', $expectedState)->update($data + ['updated_at' => now()]);
     }
 
     private function locked(User $patient, callable $callback): mixed
