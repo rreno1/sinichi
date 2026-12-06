@@ -4,7 +4,6 @@ $pageShell = 'shell--workspace';
 $pageSurface = 'workspace wizard';
 ob_start();
 ?>
-<p class="kicker">Administrator only</p>
 <h1 id="page-title">Manage staff</h1>
 <p class="intro">Invite individual Operations accounts and control their access. No shared logins.</p>
 <?php

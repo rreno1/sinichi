@@ -4,8 +4,7 @@ $pageShell = 'shell--workspace';
 $pageSurface = 'workspace wizard';
 ob_start();
 ?>
-<p class="kicker">Coming soon</p>
-<h1 id="page-title">Sinichi Premium</h1>
+<h1 id="page-title">Agac Telecare Premium</h1>
 <p class="intro">A future membership option for patients who prefer to plan their consultations in advance.</p>
 <?php
 $introHtml = ob_get_clean();

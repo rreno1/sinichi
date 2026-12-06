@@ -6,7 +6,6 @@ ob_start();
 ?>
     <div class="workspace-heading">
         <div>
-            <p class="kicker">Doctor workspace</p>
             <h1 id="page-title">Doctor application</h1>
             <p class="intro">Your email is verified. Professional verification is required before you can consult.</p>
         </div>

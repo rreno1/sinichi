@@ -6,7 +6,6 @@ ob_start();
 ?>
     <div class="workspace-heading">
         <div>
-            <p class="kicker">Patient workspace</p>
             <h1 id="page-title">Dashboard</h1>
             <p class="intro">Start a consultation or find a record of a past visit.</p>
         </div>
@@ -15,12 +14,12 @@ ob_start();
 $introHtml = ob_get_clean();
 ob_start();
 ?>
-    <section class="care" aria-labelledby="care-title">
+    <section class="care dashboard-section" aria-labelledby="care-title">
         <h2 class="section-title" id="care-title">Consultations</h2>
         <div class="care-options">
             <section class="care-option care-option--featured" aria-labelledby="ondemand-title">
                 <span class="care-icon"><?= view('sinichi::components.icon', ['icon' => 'video'])->render() ?></span>
-                <h3 id="ondemand-title">On demand</h3>
+                <h3 id="ondemand-title">See a doctor</h3>
                 <?php if (app(\App\Services\ConsultationWorkflow::class)->enabled()): ?>
                     <p id="ondemand-info"><?= app(\App\Services\Payments\PaidConsultations::class)->enabled() ? 'Fictional sandbox checkout only.' : 'Fictional no-charge rehearsal only.' ?></p>
                     <a class="primary care-action" href="<?= e(route('consultations.index')) ?>">See a Doctor Now</a>
@@ -33,16 +32,16 @@ ob_start();
             </section>
             <section class="care-option" aria-labelledby="scheduled-title">
                 <span class="care-icon"><?= view('sinichi::components.icon', ['icon' => 'calendar'])->render() ?></span>
-                <h3 id="scheduled-title">By appointment <span class="status-pill">Premium</span></h3>
-                <p id="schedule-info">Coming soon · Premium members will be able to schedule consultations with participating in-house doctors.</p>
+                <h3 id="scheduled-title">Schedule a visit <span class="status-pill">Coming soon</span></h3>
+                <p id="schedule-info">Premium members will be able to book with participating in-house doctors.</p>
                 <button class="secondary care-action" type="button" disabled aria-describedby="schedule-info">
                     Schedule a Doctor <?= view('sinichi::components.icon', ['icon' => 'arrow'])->render() ?>
                 </button>
-                <a href="<?= e(route('premium')) ?>">About Premium</a>
+                <a class="inline-link" href="<?= e(route('premium')) ?>">About Premium</a>
             </section>
         </div>
     </section>
-    <section class="history" aria-labelledby="history-title">
+    <section class="history dashboard-section" aria-labelledby="history-title">
         <h2 class="section-title" id="history-title">Consultation History</h2>
         <?php foreach ($history ?? [] as $visit): ?>
             <div class="history-item">

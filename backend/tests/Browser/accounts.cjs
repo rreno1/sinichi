@@ -23,7 +23,21 @@ async function mail(recipient, pattern) {
      await page.goto(base+'/register');
      assert.equal(await page.locator('h1').textContent(),'Create your account');
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
-     assert.match(await page.locator('.card').evaluate(x=>getComputedStyle(x).borderRadius),/20px/);
+     assert.ok(await page.locator('.auth-card').evaluate(x=>parseFloat(getComputedStyle(x).borderRadius))>=20);
+     assert.equal(await page.locator('.auth-aside').isVisible(),width>=928,'Only the mobile form is shown on narrow screens');
+     assert.equal(await page.locator('.auth-safety').isVisible(),true,'Emergency guidance remains visible at every width');
+     assert.equal(await page.getByLabel('Email address').evaluate(x=>x.getBoundingClientRect().height>=44),true);
+     const primary=page.getByRole('button',{name:'Send verification code'});
+     assert.equal(await primary.evaluate(x=>x.getBoundingClientRect().height>=44),true);
+     const contrast=await primary.evaluate(x=>{
+       const s=getComputedStyle(x);
+       const l=c=>c.match(/\d+/g).slice(0,3).map(n=>Number(n)/255)
+         .map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4)
+         .reduce((sum,n,i)=>sum+n*[.2126,.7152,.0722][i],0);
+       const a=l(s.backgroundColor),b=l(s.color);
+       return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+     });
+     assert.ok(contrast>=4.5,'Primary action should meet normal-text contrast');
      await page.keyboard.press('Tab');
      assert.equal(await page.evaluate(()=>document.activeElement.textContent.trim()),'Skip to content');
      await page.close();
@@ -94,6 +108,8 @@ async function mail(recipient, pattern) {
        return Math.abs(nav.left - content.left) < 1 && Math.abs(nav.width - content.width) < 1;
      });
      assert.equal(aligned, true, 'The navbar and content should align');
+     const cards = await page.locator('.care-option').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().top));
+     assert.equal(cards[0]===cards[1],width>=672,'Care cards stack on narrow layouts');
    }
    await page.setViewportSize({width:390,height:780});
    const menu = page.getByLabel('Profile menu');

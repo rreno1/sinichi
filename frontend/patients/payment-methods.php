@@ -4,18 +4,17 @@ $pageShell = 'shell--workspace';
 $pageSurface = 'workspace wizard';
 ob_start();
 ?>
-<p class="kicker">Payment preferences · Optional</p>
 <h1 id="page-title">Save a card for faster care</h1>
-<p class="intro">Save a supported debit or credit card so you don’t have to enter the details each time. Supported networks: <?= e(implode(', ', $cardNetworks)) ?>.</p>
+<p class="intro">Saving a card is optional. Add a supported debit or credit card so you don’t have to enter the details each time. Supported networks: <?= e(implode(', ', $cardNetworks)) ?>.</p>
 <?php
 $introHtml = ob_get_clean();
 ob_start();
 $state = $preference->state ?? 'not_started';
 ?>
-<div class="card-preview" aria-hidden="true"><strong>Sinichi</strong><span>•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</span><small><?= e(implode(' / ', $cardNetworks)) ?></small></div>
+<div class="card-preview" aria-hidden="true"><strong>Agac Telecare</strong><span>•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</span><small><?= e(implode(' / ', $cardNetworks)) ?></small></div>
 <section class="care panel">
     <h2>Secure card setup</h2><ul class="benefits"><?php foreach (["Faster checkout when you need prompt medical advice", "No consultation charge for saving a card", "Confirm every consultation payment"] as $benefit): ?><li><?= view('sinichi::components.icon', ['icon' => 'check'])->render() ?><?= e($benefit) ?></li><?php endforeach; ?></ul>
-    <p>Your card details are entered on Xendit's secure page, not stored by Sinichi. Saving a card does not charge a consultation fee. Your bank may request verification or place a temporary verification hold.</p>
+    <p>Your card details are entered on Xendit's secure page, not stored by Agac Telecare. Saving a card does not charge a consultation fee. Your bank may request verification or place a temporary verification hold.</p>
     <p>We will still ask you to confirm the price and authorize payment for each consultation. You may skip this step and add or remove a card later.</p>
     <p class="notice notice--caution">For a medical emergency, seek emergency care immediately instead of waiting for online payment or a doctor.</p>
     <?php if (! $available): ?>

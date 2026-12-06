@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Sinichi test document</title>
+<head><meta charset="utf-8"><title>Agac Telecare test document</title>
 <style>
 @page { margin: 38pt 42pt; }
 body { font-family: "DejaVu Sans", sans-serif; font-size: 10pt; color: #18352b; line-height: 1.45; overflow-wrap: break-word; }
@@ -13,7 +13,7 @@ p { margin: 0 0 6pt; }
 .footer { margin-top: 20pt; padding-top: 8pt; border-top: 1px solid #a9c5bc; font-size: 9pt; }
 </style></head>
 <body>
-<div class="brand">Sinichi</div>
+<div class="brand">Agac Telecare</div>
 <p class="warning">FICTIONAL TEST DRAFT — NOT VALID FOR MEDICAL USE OR DISPENSING. UNSIGNED.</p>
 <h1><?= e(\App\Services\ConsultationWorkflow::DOCUMENTS[$draft->kind]) ?></h1>
 <div class="meta">

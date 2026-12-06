@@ -2,8 +2,7 @@
 $pageTitle = 'Sign in';
 ob_start();
 ?>
-    <p class="kicker">Welcome back</p>
-    <h1 id="page-title"><?= e(($doctor ?? false) ? 'Doctor sign in' : 'Sign in to Sinichi') ?></h1>
+    <h1 id="page-title"><?= e(($doctor ?? false) ? 'Doctor sign in' : 'Sign in to Agac Telecare') ?></h1>
     <p class="intro">Use your verified email address to access your <?= e(($doctor ?? false) ? 'doctor' : 'patient') ?> account.</p>
 <?php
 $introHtml = ob_get_clean();

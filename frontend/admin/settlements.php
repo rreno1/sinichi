@@ -4,7 +4,6 @@ $pageShell = 'shell--workspace';
 $pageSurface = 'workspace';
 ob_start();
 ?>
-<p class="kicker">Operations · Sandbox</p>
 <h1 id="page-title">Payment reconciliation</h1>
 <p class="intro">Review test payment records and compare captured amounts with an external sandbox statement. Review is not proof of bank settlement and never transfers funds.</p>
 <?php

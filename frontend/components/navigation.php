@@ -8,7 +8,7 @@
             <span class="brand-mark" aria-hidden="true">
                 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" focusable="false"><path d="M10 4.5v11M4.5 10h11"></path></svg>
             </span>
-            <span>Sinichi</span>
+            <span>Agac Telecare</span>
         </a>
         <?php if (auth()->check()): ?>
             <div class="nav-end">
@@ -31,9 +31,9 @@
                         <a class="menu-row" href="<?= e(route('profile')) ?>" <?php if (request()->routeIs('profile')): ?> aria-current="page" <?php endif; ?>>
                             <?= view('sinichi::components.icon', ['icon' => 'user'])->render() ?> Medical profile
                         </a>
-                        <a class="menu-row" href="<?= e(route('premium')) ?>">Premium · Coming soon</a>
+                        <a class="menu-row" href="<?= e(route('premium')) ?>" <?= request()->routeIs('premium') ? 'aria-current="page"' : '' ?>>Premium · Coming soon</a>
                         <?php if (! config('pilot.synthetic_only')): ?>
-                            <a class="menu-row" href="<?= e(route('payment-methods')) ?>">Payment methods</a>
+                            <a class="menu-row" href="<?= e(route('payment-methods')) ?>" <?= request()->routeIs('payment-methods') ? 'aria-current="page"' : '' ?>>Payment methods</a>
                         <?php endif; ?>
                         <?php endif; ?>
                         <?php if ($adminAccount): ?><a class="menu-row" href="<?= e(route('admin.staff')) ?>">Manage staff</a><?php endif; ?>

@@ -42,7 +42,7 @@ it('shows coming soon without any public enrollment or booking operation', funct
     [$admin, $doctor, $patient] = premiumTestActors();
     $this->actingAs($patient)->get('/dashboard')->assertOk()->assertSee('Coming soon')
         ->assertSee('disabled aria-describedby="schedule-info"', false);
-    $this->get('/premium')->assertOk()->assertSee('Sinichi Premium')->assertSee('No subscription is available for purchase yet.');
+    $this->get('/premium')->assertOk()->assertSee('Agac Telecare Premium')->assertSee('No subscription is available for purchase yet.');
     $this->post('/premium', [])->assertMethodNotAllowed();
     $this->post('/appointments', [])->assertNotFound();
     expect(app(Scheduling::class)->enabled())->toBeFalse();
