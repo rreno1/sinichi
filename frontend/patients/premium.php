@@ -5,7 +5,7 @@ $pageSurface = 'workspace wizard';
 ob_start();
 ?>
 <p class="kicker">Coming soon</p>
-<h1 id="page-title">Sinichi Premium</h1>
+<h1 id="page-title">agac telecare Premium</h1>
 <p class="intro">My Doctor: a future membership option for patients who prefer a more consistent care experience.</p>
 <?php
 $introHtml = ob_get_clean();

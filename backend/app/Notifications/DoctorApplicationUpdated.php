@@ -20,8 +20,8 @@ class DoctorApplicationUpdated extends Notification implements ShouldBeEncrypted
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Sinichi doctor application update')
+            ->subject('agac telecare doctor application update')
             ->line('Your doctor application has been updated.')
-            ->line('Sign in to your Sinichi doctor account to view your current status.');
+            ->line('Sign in to your agac telecare doctor account to view your current status.');
     }
 }

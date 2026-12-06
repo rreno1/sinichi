@@ -9,7 +9,7 @@
             <span class="brand-mark" aria-hidden="true">
                 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" focusable="false"><path d="M10 4.5v11M4.5 10h11"></path></svg>
             </span>
-            <span>Sinichi</span>
+            <span>agac telecare</span>
         </a>
         <?php if ($patientNav): ?>
             <div class="patient-nav" aria-label="Care navigation">
