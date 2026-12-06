@@ -1,21 +1,26 @@
 <?php
 $pageTitle = 'Consultation workspace';
 $videoEnabled = app(\App\Services\ConsultationVideo::class)->enabled() && in_array($row->status, ['in_room', 'ready'], true);
+$videoAvailable = $videoEnabled || ($row->status === 'matched' && app(\App\Services\ConsultationVideo::class)->enabled());
+$joined = $doctor ? $row->doctor_joined_at : $row->patient_joined_at;
+$needsJoin = in_array($row->status, ['matched', 'in_room'], true) && ! $joined;
 $pageShell = 'shell--workspace';
 $pageSurface = 'workspace room-workspace';
 $pageStyles = true;
 ob_start();
 ?>
 <h1 id="page-title">Consultation workspace</h1>
-<p class="intro">Fictional rehearsal. <?= $videoEnabled ? 'Private video testing is available; no real medical care.' : 'Video and live medical care are not enabled.' ?></p>
+<p class="intro">Fictional rehearsal. <?= $videoAvailable ? 'Use fictional information only. No recording.' : 'Video and live medical care are not enabled.' ?></p>
 <?php
 $introHtml = ob_get_clean();
 ob_start();
 ?>
 <p><a href="<?= e(route($doctor ? 'doctor.dashboard' : 'consultations.index')) ?>">Back to consultations</a></p>
 <p class="status-pill" role="status" data-room-status="<?= e($row->status) ?>" data-status-url="<?= e(route('consultations.status', $row->id)) ?>">Status: <?= e($row->status) ?></p>
+<?php if (! $videoAvailable): ?>
 <p>Reference: <?= e($row->reference) ?></p>
 <p>Concern: <?= e($concern) ?></p>
+<?php endif; ?>
 <?php if (! $doctor && $row->status === 'awaiting_payment'): ?>
 <section class="panel"><h2>Authorize consultation payment</h2><p>Sandbox amount: ₱<?= e(number_format($row->amount_minor / 100, 2)) ?>. No real money will move. Authorize on Xendit using test cards; capture is requested only after successful completion.</p>
     <?php if (! $payment || $payment->state === 'awaiting_authorization'): ?>
@@ -27,36 +32,72 @@ ob_start();
 <?php if ($row->status === 'queued'): ?>
 <section class="panel waiting-panel"><div class="waiting-ring" aria-hidden="true"></div><h2>Waiting for an available doctor</h2><p>We are checking availability. The request expires after five minutes if no doctor accepts.</p><p class="hint">Keep this page open. If your condition becomes an emergency, seek immediate in-person care.</p></section>
 <?php endif; ?>
-<?php if (in_array($row->status, ['matched','in_room'], true) && ! ($doctor ? $row->doctor_joined_at : $row->patient_joined_at)): ?>
+<?php if ($needsJoin && ! $videoAvailable): ?>
     <form method="post" action="<?= e(route('consultations.join', $row->id)) ?>"><?= csrf_field() ?>
         <label><input type="checkbox" name="consent" value="1" required> Join the fictional workspace rehearsal.</label>
         <button class="primary" type="submit">Join workspace</button>
     </form>
 <?php endif; ?>
 <div class="room-layout <?= $videoEnabled && $doctor ? 'room-layout--doctor' : '' ?>">
-<?php if ($videoEnabled): ?>
-    <section class="care panel video-panel" data-video-room data-role="<?= $doctor ? 'doctor' : 'patient' ?>"
+<?php if ($videoAvailable): ?>
+    <section class="care panel video-panel" aria-labelledby="call-title" data-video-room data-role="<?= $doctor ? 'doctor' : 'patient' ?>"
+        data-video-ready="<?= $videoEnabled ? 'yes' : 'no' ?>"
         data-connect="<?= e(route('consultations.video.connect', $row->id)) ?>"
         data-poll="<?= e(route('consultations.video.poll', $row->id)) ?>"
         data-signal="<?= e(route('consultations.video.signal', $row->id)) ?>"
         data-disconnect="<?= e(route('consultations.video.disconnect', $row->id)) ?>">
-        <h2>Private video call</h2>
-        <p role="status" data-video-status>Join when ready. Camera and microphone require your permission.</p>
-        <div class="video-grid">
-            <div><p>Other participant</p><video data-remote-video autoplay playsinline class="w-full"></video></div>
-            <div><p>Your preview</p><video data-local-video autoplay muted playsinline class="w-full"></video></div>
+        <div class="call-heading">
+            <h2 id="call-title">Video call</h2>
+            <p class="call-status" role="status" aria-live="polite" data-video-status><?= $videoEnabled ? 'Ready to join.' : ($joined ? 'Waiting for the other participant…' : 'Ready when you are.') ?></p>
         </div>
-        <div class="form-actions">
-            <button class="primary" type="button" data-video-start>Connect video</button>
-            <button class="secondary" type="button" data-video-mic disabled>Mute microphone</button>
-            <button class="secondary" type="button" data-video-camera disabled>Turn camera off</button>
-            <button class="secondary" type="button" data-video-play>Enable remote audio</button>
-            <button class="secondary" type="button" data-video-stop disabled>Disconnect video</button>
+        <div class="video-grid" aria-label="Call video">
+            <div class="call-remote">
+                <video data-remote-video autoplay playsinline aria-label="<?= $doctor ? 'Patient video' : 'Doctor video' ?>"></video>
+                <div class="call-avatar" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="3.25"/><path d="M5 20v-1a7 7 0 0 1 14 0v1" stroke-linecap="round"/></svg>
+                </div>
+                <span class="call-name"><?= $doctor ? 'Patient' : 'Doctor' ?></span>
+            </div>
+            <div class="call-local" data-video-local-preview hidden>
+                <video data-local-video autoplay muted playsinline aria-label="Your preview"></video>
+                <span class="call-name">You</span>
+                <span class="call-camera-off" data-video-camera-off hidden>Camera off</span>
+            </div>
         </div>
-        <p class="hint">No recording. Disconnecting video does not complete the consultation or charge a payment. Reconnect if the connection is interrupted.</p>
+        <div class="call-controls">
+            <?php if ($needsJoin): ?>
+                <form method="post" data-video-join action="<?= e(route('consultations.join', $row->id)) ?>">
+                    <?= csrf_field() ?><input type="hidden" name="consent" value="1">
+                    <button class="primary call-join" type="submit" aria-describedby="call-permissions">Join call</button>
+                </form>
+            <?php endif; ?>
+            <button class="primary call-join" type="button" data-video-start aria-describedby="call-permissions" <?= $videoEnabled ? '' : 'hidden' ?>>Join call</button>
+            <div class="call-active" data-video-controls hidden>
+                <button class="call-control" type="button" data-video-mic aria-label="Mute microphone" disabled>
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 10.5v1a6.5 6.5 0 0 0 13 0v-1M12 18v3.5m-3 0h6"/><path class="call-off-mark" d="m4 4 16 16"/></svg>
+                    <span data-control-copy>Mute</span>
+                </button>
+                <button class="call-control" type="button" data-video-camera aria-label="Turn camera off" disabled>
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 5-3v10l-5-3"/><path class="call-off-mark" d="m3 3 18 18"/></svg>
+                    <span data-control-copy>Camera</span>
+                </button>
+                <button class="call-control call-end" type="button" data-video-stop aria-label="End video" disabled>
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15h4l1-3a13 13 0 0 1 8 0l1 3h4v-3c-4-4-14-4-18 0z"/></svg>
+                    <span data-control-copy>End video</span>
+                </button>
+            </div>
+            <button class="secondary call-audio" type="button" data-video-play hidden>Play call audio</button>
+        </div>
+        <p class="hint call-hint" id="call-permissions">By joining, you agree to enter this private call and allow camera and microphone access. Your browser will ask for permission. Ending video won’t end the consultation.</p>
     </section>
 <?php endif; ?>
 <div class="room-clinical" <?= $doctor && $row->status === 'in_room' ? 'data-clinical-tabs' : '' ?>>
+<?php if ($videoAvailable): ?>
+    <details class="call-details"><summary>Consultation details</summary>
+        <p>Reference: <?= e($row->reference) ?></p>
+        <p>Concern: <?= e($concern) ?></p>
+    </details>
+<?php endif; ?>
 <?php if ($doctor && $row->status === 'in_room'): ?>
     <div class="clinical-nav" data-tab-list hidden aria-label="Clinical workspace">
         <button type="button" data-tab-target="clinical-notes">Notes</button>
@@ -110,12 +151,12 @@ ob_start();
 </section><?php endif; ?>
 <?php if ($row->status === 'completed'): ?><section class="panel"><h2>Billing</h2><?php if ($row->amount_minor): ?><p>Sandbox billing: ₱<?= e(number_format($row->amount_minor / 100, 2)) ?> · <?= e(str_replace('_', ' ', $row->payment_status)) ?></p><p>Self-pay consultation. No real money or payout.</p><?php else: ?><p>Billing: ₱0. No charge or payout occurred.</p><?php endif; ?></section><?php endif; ?>
 <?php if (in_array($row->status, \App\Services\ConsultationWorkflow::ACTIVE, true)): ?>
-    <form class="fields" method="post" action="<?= e(route('consultations.leave', $row->id)) ?>"><?= csrf_field() ?>
+    <form class="fields" method="post" data-call-leave action="<?= e(route('consultations.leave', $row->id)) ?>"><?= csrf_field() ?>
         <label><input type="checkbox" name="confirm_leave" value="1" required> I understand leaving is not successful completion.</label>
         <button class="secondary" type="submit">Leave or cancel rehearsal</button>
     </form>
 <?php endif; ?>
-<?php if ($videoEnabled): ?>
+<?php if ($videoAvailable): ?>
     <p role="status" class="save-feedback" data-save-status></p>
     <script defer src="<?= e(asset('js/consultation-video.js')) ?>"></script>
 <?php endif; ?>

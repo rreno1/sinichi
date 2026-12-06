@@ -12,10 +12,42 @@
     const mic = root.querySelector('[data-video-mic]');
     const camera = root.querySelector('[data-video-camera]');
     const role = root.dataset.role;
+    const joinForm = root.querySelector('[data-video-join]');
+    const controls = root.querySelector('[data-video-controls]');
+    const localPreview = root.querySelector('[data-video-local-preview]');
+    const cameraOff = root.querySelector('[data-video-camera-off]');
+    const playAudio = root.querySelector('[data-video-play]');
+    const ready = root.dataset.videoReady === 'yes';
+    const intentKey = 'agac-call-intent:' + location.pathname;
+    const intentTtl = 5 * 60 * 1000;
+    // Remember the explicit tap only through this room's same-tab redirect/wait.
+    // This is presentation state only; both join and connect still validate consent.
+    if (joinForm) joinForm.addEventListener('submit', () => {
+        try { sessionStorage.setItem(intentKey, String(Date.now())); } catch { /* Manual join remains available. */ }
+    });
+    document.querySelector('[data-call-leave]')?.addEventListener('submit', clearIntent);
+    function clearIntent() {
+        try { sessionStorage.removeItem(intentKey); } catch { /* No persisted intent. */ }
+    }
+    function consumeIntent() {
+        try {
+            const age = Date.now() - Number(sessionStorage.getItem(intentKey));
+            clearIntent();
+            return age >= 0 && age < intentTtl;
+        } catch { return false; }
+    }
     let stream, peer, iceServers, generation, timer, active = false, busy = false, sent = false;
     let failures = 0;
     let lifecycle = 0;
-    const status = text => { message.textContent = text; };
+    const status = (text, state = 'idle') => {
+        if (message.textContent !== text) message.textContent = text;
+        root.dataset.callState = state;
+    };
+    function setControl(button, disabledTrack, label, copy) {
+        button.toggleAttribute('data-off', disabledTrack);
+        button.setAttribute('aria-label', label);
+        button.querySelector('[data-control-copy]').textContent = copy;
+    }
 
     async function post(endpoint, data = {}) {
         const response = await fetch(root.dataset[endpoint], {
@@ -38,6 +70,8 @@
         }
         peer = undefined;
         remote.srcObject = null;
+        root.removeAttribute('data-remote-visible');
+        playAudio.hidden = true;
         sent = false;
     }
     function closeLocal() {
@@ -49,23 +83,30 @@
         generation = undefined;
         mic.disabled = true;
         camera.disabled = true;
-        mic.textContent = 'Mute microphone';
-        camera.textContent = 'Turn camera off';
+        setControl(mic, false, 'Mute microphone', 'Mute');
+        setControl(camera, false, 'Turn camera off', 'Camera');
         stopButton.disabled = true;
+        controls.hidden = true;
+        localPreview.hidden = true;
+        cameraOff.hidden = true;
+        startButton.hidden = !ready;
         startButton.disabled = false;
     }
-    async function stop(notify = true, text = 'Video disconnected. You may reconnect.') {
+    async function stop(notify = true, text = 'Video ended. You can rejoin the call.') {
         const wasActive = active;
         lifecycle++;
         active = false;
         clearInterval(timer);
+        const focusReturn = controls.contains(document.activeElement);
         closeLocal();
         status(text);
+        if (ready) startButton.textContent = 'Rejoin call';
         if (notify && wasActive) {
             startButton.disabled = true;
             try { await post('disconnect'); } catch { /* Lease expires if delivery fails. */ }
             finally { startButton.disabled = false; }
         }
+        if (ready && focusReturn && !startButton.hidden && document.activeElement === document.body) startButton.focus();
     }
     function newPeer() {
         const pc = new RTCPeerConnection({iceServers, iceTransportPolicy: 'relay'});
@@ -75,15 +116,26 @@
         pc.ontrack = event => {
             if (peer !== pc) return;
             if (!incoming.getTracks().some(track => track.id === event.track.id)) incoming.addTrack(event.track);
-            remote.play().catch(() => status('Remote media received. Select Enable remote audio if playback is blocked.'));
+            if (event.track.kind === 'video') {
+                const showLiveVideo = () => {
+                    if (peer === pc) root.setAttribute('data-remote-visible', '');
+                };
+                if (event.track.muted) event.track.addEventListener('unmute', showLiveVideo, {once: true});
+                else showLiveVideo();
+            }
+            remote.play().then(() => {
+                if (peer === pc) playAudio.hidden = true;
+            }).catch(() => {
+                if (peer === pc) playAudio.hidden = false;
+            });
         };
         pc.onconnectionstatechange = () => {
             if (peer !== pc || !active) return;
-            if (pc.connectionState === 'connected') status('Private video connected.');
-            else if (pc.connectionState === 'connecting') status('Connecting through the private relay…');
-            else if (pc.connectionState === 'disconnected') status('Video connection interrupted. Reconnect if it does not recover.');
+            if (pc.connectionState === 'connected') status('Connected', 'connected');
+            else if (pc.connectionState === 'connecting') status('Connecting…', 'pending');
+            else if (pc.connectionState === 'disconnected') status('Connection interrupted. Rejoin if it doesn’t recover.', 'pending');
             else if (pc.connectionState === 'failed') {
-                void stop(true, 'Video connection failed. Select Connect video to retry.');
+                void stop(true, 'Couldn’t connect. Tap Rejoin call to try again.');
             }
         };
         return pc;
@@ -110,7 +162,7 @@
         }
         if (!snapshot.peerPresent) {
             closePeer();
-            status('Waiting for the other participant to connect video.');
+            status('Waiting for the other participant…', 'pending');
             return;
         }
         if (!peer) peer = newPeer();
@@ -144,23 +196,26 @@
         } catch (error) {
             if (!active || lifecycle !== cycle) return;
             if ([401, 403, 404, 409, 422].includes(error.code) || !error.code || ++failures >= 3) {
-                await stop(true, 'Video session unavailable. Reconnect when both participants are ready.');
-            } else status('Signaling temporarily unavailable.');
+                await stop(true, 'Call unavailable. Tap Rejoin call when you’re both ready.');
+            } else status('Connection interrupted. Trying again…', 'pending');
         } finally { busy = false; }
     }
     startButton.addEventListener('click', async () => {
-        if (active || startButton.disabled) return;
+        if (!ready || active || startButton.disabled) return;
         if (!csrf || !navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
             status('This browser or connection does not support secure video.');
             return;
         }
         startButton.disabled = true;
+        startButton.textContent = 'Joining…';
+        status('Allow your camera and microphone to join.', 'pending');
         const cycle = ++lifecycle;
         try {
             const acquired = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 360}}, audio: true});
             if (lifecycle !== cycle) { acquired.getTracks().forEach(track => track.stop()); return; }
             stream = acquired;
             local.srcObject = stream;
+            localPreview.hidden = false;
             active = true;
             const snapshot = await post('connect', {consent: true});
             if (!active || lifecycle !== cycle) return;
@@ -168,28 +223,53 @@
             stopButton.disabled = false;
             mic.disabled = false;
             camera.disabled = false;
+            const focusControls = document.activeElement === startButton;
+            startButton.hidden = true;
+            controls.hidden = false;
+            if (focusControls) mic.focus();
             failures = 0;
-            status('Waiting for private video connection…');
+            status('Waiting for the other participant…', 'pending');
             timer = setInterval(tick, 3000);
             void tick();
-        } catch {
-            if (lifecycle === cycle) await stop(true, 'Unable to connect. Check permissions, or wait for the previous browser lease to expire.');
+        } catch (error) {
+            if (lifecycle === cycle) {
+                const permission = ['NotAllowedError', 'SecurityError'].includes(error.name);
+                const device = ['NotFoundError', 'NotReadableError'].includes(error.name);
+                await stop(true, permission ? 'Camera or microphone permission was denied. Check your browser settings and rejoin.'
+                    : device ? 'Camera or microphone unavailable. Check your devices and rejoin.'
+                    : 'Couldn’t connect. Tap Rejoin call to try again.');
+            }
         }
     });
-    function toggle(kind, button, onLabel, offLabel) {
+    if (ready && !joinForm && consumeIntent()) {
+        // Do not activate media in a background tab.
+        if (!document.hidden) startButton.click();
+        else document.addEventListener('visibilitychange', function startOnFocus() {
+            if (document.hidden) return;
+            document.removeEventListener('visibilitychange', startOnFocus);
+            if (root.dataset.callState !== 'closed') startButton.click();
+        });
+    }
+    function toggle(kind, button, onLabel, offLabel, onCopy, offCopy) {
         const tracks = kind === 'audio' ? stream?.getAudioTracks() : stream?.getVideoTracks();
         if (!tracks?.length) return;
         const enabled = !tracks[0].enabled;
         tracks.forEach(track => { track.enabled = enabled; });
-        button.textContent = enabled ? onLabel : offLabel;
+        setControl(button, !enabled, enabled ? onLabel : offLabel, enabled ? onCopy : offCopy);
+        if (kind === 'video') cameraOff.hidden = enabled;
     }
-    mic.addEventListener('click', () => toggle('audio', mic, 'Mute microphone', 'Unmute microphone'));
-    camera.addEventListener('click', () => toggle('video', camera, 'Turn camera off', 'Turn camera on'));
+    mic.addEventListener('click', () => toggle('audio', mic, 'Mute microphone', 'Unmute microphone', 'Mute', 'Unmute'));
+    camera.addEventListener('click', () => toggle('video', camera, 'Turn camera off', 'Turn camera on', 'Camera', 'Camera off'));
     stopButton.addEventListener('click', () => void stop());
-    root.querySelector('[data-video-play]').addEventListener('click', () => remote.play().catch(() => status('Remote audio is not available yet.')));
+    playAudio.addEventListener('click', () => remote.play().then(() => { playAudio.hidden = true; })
+        .catch(() => status('Audio isn’t available yet. Try again when connected.', 'pending')));
     root.addEventListener('consultation-state', event => {
         if (event.detail === 'ready') return;
+        clearIntent();
         void stop(false, 'Consultation closed.');
+        root.dataset.callState = 'closed';
+        startButton.hidden = true;
+        joinForm?.setAttribute('hidden', '');
     });
     window.addEventListener('pagehide', () => {
         active = false;

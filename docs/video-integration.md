@@ -34,9 +34,9 @@ Use fictional accounts and no real clinical information.
 
 In separate authenticated browser profiles, complete patient onboarding,
 approve and onboard a test doctor, start consulting, submit a fictional
-request, accept it and both join the workspace. Select Connect video in both
-browsers. Confirm remote audio/video, mute, camera toggle, disconnect and
-reconnect. Save notes and document drafts without navigating away. Mark ready,
+request and accept it. Select **Join call** in both browsers and grant camera
+and microphone permission. Confirm remote audio/video and use the mute, camera,
+**End video**, and **Rejoin call** controls. Save notes and document drafts without navigating away. Mark ready,
 then patient confirms completion. Verify both pages stop their media tracks.
 Test mobile Safari/Chrome, two different networks, TURN TLS and UDP, restrictive
 firewalls, poor bandwidth, interruption and loss of signaling.
@@ -54,7 +54,7 @@ signaling. TURN credentials are time-limited but not consultation-specific
 enforcement by the relay. For real clinical use, evaluate a managed or
 self-hosted room/SFU service with server-controlled participant removal,
 authoritative connectivity, revocation, audit, capacity and failover.
-No live TURN relay or real two-browser media test has been performed here.
+The private staging relay passed a two-browser audio/video test and a two-device test in the Philippines. This does not remove the production gates.
 
 References: https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/RTCPeerConnection
 and https://github.com/coturn/coturn/wiki/turnserver
