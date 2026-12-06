@@ -29,11 +29,11 @@ async function fit(page) {
     await patient.waitForURL('**/consultations');
     await patient.getByLabel('Fictional consultation concern').fill('Fictional concern');
     assert.equal(await patient.getByRole('button',{name:'Continue',exact:true}).count(), 0);
-    assert.equal(await patient.getByRole('button',{name:'Request rehearsal consultation'}).isVisible(), true);
+    assert.equal(await patient.getByRole('button',{name:'Find a Doctor'}).isVisible(), true);
     const checks = await patient.locator('.request-form input[type="checkbox"]').all();
-    assert.equal(checks.length, 5);
+    assert.equal(checks.length, 1);
     for(const field of checks) await field.check();
-    await patient.getByRole('button',{name:'Request rehearsal consultation'}).click();
+    await patient.getByRole('button',{name:'Find a Doctor'}).click();
     await patient.getByRole('heading',{name:'Waiting for an available doctor'}).waitFor();
     await doctor.getByRole('dialog').waitFor({timeout:15000});
     await doctor.getByRole('button',{name:'Accept',exact:true}).click();

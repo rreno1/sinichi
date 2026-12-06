@@ -69,8 +69,8 @@ class XenditClient
             'channel_properties' => [
                 'card_on_file_type' => 'CUSTOMER_UNSCHEDULED',
                 'skip_three_ds' => false,
-                'success_return_url' => rtrim((string) config('xendit.return_origin'), '/').'/consultations',
-                'failure_return_url' => rtrim((string) config('xendit.return_origin'), '/').'/consultations',
+                'success_return_url' => rtrim((string) config('xendit.return_origin'), '/').'/consultations?payment_return=1',
+                'failure_return_url' => rtrim((string) config('xendit.return_origin'), '/').'/consultations?payment_return=1',
             ],
         ]);
     }
@@ -90,8 +90,8 @@ class XenditClient
             'country' => 'PH',
             'customer' => $customer,
             'allowed_payment_channels' => ['CARDS'],
-            'success_return_url' => rtrim((string) config('xendit.return_origin'), '/').'/consultations',
-            'cancel_return_url' => rtrim((string) config('xendit.return_origin'), '/').'/consultations',
+            'success_return_url' => rtrim((string) config('xendit.return_origin'), '/').'/consultations?payment_return=1',
+            'cancel_return_url' => rtrim((string) config('xendit.return_origin'), '/').'/consultations?payment_return=1',
         ]);
     }
 

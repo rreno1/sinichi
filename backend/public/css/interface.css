@@ -122,3 +122,13 @@ dialog h2 { margin-top: 0; }
 .empty-state { border-style: solid; }
 @media (min-width: 48rem) { .care-options { grid-template-columns: minmax(0, 1.5fr) minmax(0,1fr); } .request-form .actions .primary { width: auto; } }
 @media (max-width: 47.99rem) { .navbar:has(.patient-nav) { flex-wrap: wrap; } .patient-nav { order: 3; flex-basis: 100%; border-top: 1px solid var(--line); padding-top: .25rem; } .patient-nav a { flex: 1; justify-content: center; padding-inline: .25rem; } }
+
+/* One-screen consultation request; only one primary action. */
+.request-form { max-width: 40rem; }
+.request-form .fee-summary { padding: .85rem 0; border-block: 1px solid var(--line); }
+.request-form .payment-choice label { margin-bottom: .35rem; }
+.request-form .payment-choice p { margin: 0; color: var(--muted); }
+.request-form .readiness-confirm { background: var(--wash); border: 1px solid var(--line); padding: .75rem; border-radius: var(--control-radius); }
+.request-form .readiness-confirm:has(input:checked) { border-color: var(--accent); }
+.payment-help { margin-top: 1rem; text-align: start; }
+.payment-help summary { cursor: pointer; color: var(--accent); min-height: var(--tap); }

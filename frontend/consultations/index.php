@@ -10,7 +10,7 @@ ob_start();
 <div class="workspace-heading"><div>
     <p class="kicker"><?= $isDoctor ? 'Doctor workspace' : 'Patient workspace' ?></p>
     <h1 id="page-title"><?= $isDoctor ? 'Dashboard' : 'Consultations' ?></h1>
-    <p class="intro">Fictional workflow rehearsal only. No clinical care or real money movement.</p>
+    <p class="intro"><?= $isDoctor ? 'Fictional workflow rehearsal only. No clinical care or real money movement.' : 'Private video consultations. Test mode only.' ?></p>
 </div></div>
 <?php
 $introHtml = ob_get_clean();
@@ -48,22 +48,33 @@ ob_start();
         <p class="notice notice--caution">For emergencies or severe symptoms, seek emergency care immediately. Do not wait in a consultation queue.</p>
         <form class="fields request-form" method="post" action="<?= e(route('consultations.request')) ?>">
             <?= csrf_field() ?>
-            <fieldset class="request-step"><legend>Reason for consultation</legend>
-                <label for="concern">Fictional consultation concern</label><textarea id="concern" name="concern" maxlength="1200" required></textarea>
-            </fieldset>
-            <fieldset class="request-step"><legend>Before your visit</legend>
-                <div class="fields">
-                <?php foreach (['internet' => 'I have a stable internet connection.', 'power' => 'My device has sufficient charge or a reliable power supply.', 'privacy' => 'I am in a private, suitable environment.', 'non_emergency' => 'This is not an emergency.', 'fictional' => 'I will use fictional test information only.'] as $key => $label): ?>
-                    <label><input type="checkbox" name="<?= e($key) ?>" value="1" required> <?= e($label) ?></label>
-                <?php endforeach; ?>
-                </div>
-            </fieldset>
-            <fieldset class="request-step"><legend>Consultation fee</legend>
-                <div class="notice fee-summary"><strong>Self-pay amount: ₱<?= e(number_format($fee / 100, 2)) ?></strong>
-                <?php if ($fee): ?><p>Test mode only. Authorize the displayed amount on Xendit's secure checkout before joining the queue. Use test cards only.</p><?php else: ?><p>No card information is collected. No money will be charged.</p><?php endif; ?></div>
+            <div>
+                <label for="concern">Fictional consultation concern</label>
+                <textarea id="concern" name="concern" maxlength="1200" placeholder="Describe how you are feeling..." required></textarea>
+            </div>
+            <div class="fee-summary">
+                <strong>Self-pay amount: ₱<?= e(number_format($fee / 100, 2)) ?></strong>
                 <input type="hidden" name="accepted_fee" value="<?= e($fee) ?>">
-            </fieldset>
-            <div class="actions"><button class="primary" type="submit">Request rehearsal consultation</button></div>
+                <?php if ($fee): ?>
+                    <p class="hint">Test cards only. Payment is authorized now and captured only after successful completion.</p>
+                <?php else: ?><p class="hint">No card information is collected. No money will be charged.</p><?php endif; ?>
+            </div>
+            <?php if ($fee): ?>
+                <fieldset class="payment-choice request-step"><legend>Payment method</legend>
+                    <?php if ($savedCard ?? null): ?>
+                        <label><input type="radio" name="method" value="saved" required checked> <?= e($savedCard->network) ?> ending <?= e($savedCard->last_four ?? '••••') ?></label>
+                        <label><input type="radio" name="method" value="new" required> Use another card</label>
+                    <?php else: ?>
+                        <input type="hidden" name="method" value="new">
+                        <p>Visa or Mastercard · secure Xendit checkout</p>
+                    <?php endif; ?>
+                </fieldset>
+            <?php endif; ?>
+            <label class="readiness-confirm"><input type="checkbox" name="readiness" value="1" required> <span>I confirm this is not an emergency, I have a stable internet connection, sufficient battery or power, and a private space. I will use fictional test information only.</span></label>
+            <div class="actions">
+                <?php if ($fee): ?><button class="primary" type="submit" name="authorize" value="1">Authorize &amp; Find a Doctor</button>
+                <?php else: ?><button class="primary" type="submit">Find a Doctor</button><?php endif; ?>
+            </div>
         </form>
     </section>
 <?php endif; ?>

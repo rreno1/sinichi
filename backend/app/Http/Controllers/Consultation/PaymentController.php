@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Services\ConsultationWorkflow;
 use App\Services\Payments\PaidConsultations;
 use App\Services\Payments\XenditUnavailable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PaymentController extends Controller
 {
@@ -23,13 +25,23 @@ class PaymentController extends Controller
         }
     }
 
-    public function refresh(Request $request, ConsultationWorkflow $workflow, PaidConsultations $payments, int $consultation): RedirectResponse
+    public function refresh(Request $request, ConsultationWorkflow $workflow, PaidConsultations $payments, int $consultation): RedirectResponse|JsonResponse
     {
         $workflow->participant($request->user(), $consultation);
         try {
             $payments->reconcile($consultation);
         } catch (XenditUnavailable) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Payment status could not be verified. No additional payment has been initiated.'], 503);
+            }
+
             return back()->withErrors(['payment' => 'Payment status could not be verified. No additional payment has been initiated.']);
+        }
+        if ($request->expectsJson()) {
+            $visit = $workflow->participant($request->user(), $consultation);
+            $payment = DB::table('consultation_payments')->where('consultation_id', $consultation)->first(['state', 'encrypted_checkout']);
+
+            return response()->json(['status' => $visit->status, 'payment_state' => $payment?->state, 'checkout_available' => (bool) $payment?->encrypted_checkout]);
         }
 
         return to_route('consultations.show', $consultation);

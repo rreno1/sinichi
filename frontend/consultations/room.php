@@ -1,5 +1,5 @@
 <?php
-$pageTitle = 'Consultation workspace';
+$pageTitle = $doctor ? 'Consultation workspace' : 'Consultation';
 $videoEnabled = app(\App\Services\ConsultationVideo::class)->enabled() && in_array($row->status, ['in_room', 'ready'], true);
 $videoAvailable = $videoEnabled || ($row->status === 'matched' && app(\App\Services\ConsultationVideo::class)->enabled());
 $joined = $doctor ? $row->doctor_joined_at : $row->patient_joined_at;
@@ -9,7 +9,7 @@ $pageSurface = 'workspace room-workspace';
 $pageStyles = true;
 ob_start();
 ?>
-<h1 id="page-title">Consultation workspace</h1>
+<h1 id="page-title"><?= e($pageTitle) ?></h1>
 <p class="intro">Fictional rehearsal. <?= $videoAvailable ? 'Use fictional information only. No recording.' : 'Video and live medical care are not enabled.' ?></p>
 <?php
 $introHtml = ob_get_clean();
@@ -22,11 +22,16 @@ ob_start();
 <p>Concern: <?= e($concern) ?></p>
 <?php endif; ?>
 <?php if (! $doctor && $row->status === 'awaiting_payment'): ?>
-<section class="panel"><h2>Authorize consultation payment</h2><p>Sandbox amount: ₱<?= e(number_format($row->amount_minor / 100, 2)) ?>. No real money will move. Authorize on Xendit using test cards; capture is requested only after successful completion.</p>
-    <?php if (! $payment || $payment->state === 'awaiting_authorization'): ?>
+<section class="panel waiting-panel" <?= $payment?->state === 'awaiting_authorization' ? 'data-payment-watch' : '' ?> data-payment-url="<?= e(route('consultations.payment.refresh', $row->id)) ?>" data-payment-state="<?= e($payment?->state ?? '') ?>" data-checkout-available="<?= $payment?->encrypted_checkout ? 'yes' : 'no' ?>">
+    <h2><?= $payment ? 'Confirming your payment' : 'Authorize consultation payment' ?></h2>
+    <p>Sandbox amount: ₱<?= e(number_format($row->amount_minor / 100, 2)) ?>. No real money will move. Capture is requested only after successful completion.</p>
+    <?php if ($payment?->state === 'awaiting_authorization'): ?>
+        <div class="waiting-ring" aria-hidden="true"></div><p role="status" data-payment-message>Checking your payment automatically. Please do not start another payment.</p>
+    <?php elseif ($payment): ?><p role="status">Payment status: <?= e(str_replace('_', ' ', $payment->state)) ?>. Contact support if the status remains uncertain.</p><?php endif; ?>
+    <?php if (! $payment || ($payment->state === 'awaiting_authorization' && $payment->encrypted_checkout)): ?>
         <form method="post" class="fields" action="<?= e(route('consultations.payment.start', $row->id)) ?>"><?= csrf_field() ?><?php if ($savedCard ?? null): ?><fieldset><legend>Payment method</legend><label><input type="radio" name="method" value="saved" required> <?= e($savedCard->network) ?> ending <?= e($savedCard->last_four ?? '••••') ?></label><label><input type="radio" name="method" value="new" required checked> Use another card</label></fieldset><?php endif; ?><label><input type="checkbox" name="authorize" value="1" required> I authorize this sandbox amount.</label><button class="primary" type="submit"><?= $payment ? 'Continue secure checkout' : 'Authorize payment' ?></button></form>
     <?php endif; ?>
-    <?php if ($payment): ?><p>Payment status: <?= e(str_replace('_', ' ', $payment->state)) ?></p><form method="post" action="<?= e(route('consultations.payment.refresh', $row->id)) ?>"><?= csrf_field() ?><button class="secondary" type="submit">Check payment status</button></form><?php endif; ?>
+    <?php if ($payment): ?><details class="payment-help"><summary>Payment status help</summary><form method="post" action="<?= e(route('consultations.payment.refresh', $row->id)) ?>"><?= csrf_field() ?><button class="secondary" type="submit">Check payment status</button></form></details><?php endif; ?>
 </section>
 <?php endif; ?>
 <?php if ($row->status === 'queued'): ?>
