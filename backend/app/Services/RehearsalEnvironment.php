@@ -6,7 +6,7 @@ final class RehearsalEnvironment
 {
     public static function allows(): bool
     {
-        return app()->environment('local', 'testing') || self::videoStagingReady();
+        return app()->environment('local', 'testing') || self::videoStagingReady() || OwnerAcceptance::ready();
     }
 
     public static function videoStagingRequested(): bool
