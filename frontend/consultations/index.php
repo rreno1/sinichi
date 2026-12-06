@@ -62,6 +62,7 @@ ob_start();
             <?php if ($fee): ?>
                 <fieldset class="payment-choice request-step"><legend>Payment method</legend>
                     <?php if ($savedCard ?? null): ?>
+                        <input type="hidden" name="card_reference" value="<?= e($savedCard->reference) ?>">
                         <label><input type="radio" name="method" value="saved" required checked> <?= e($savedCard->network) ?> ending <?= e($savedCard->last_four ?? '••••') ?></label>
                         <label><input type="radio" name="method" value="new" required> Use another card</label>
                     <?php else: ?>

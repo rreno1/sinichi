@@ -49,6 +49,7 @@ class WorkflowController extends Controller
             ...($combined && $payments->enabled() ? [
                 'authorize' => ['accepted'],
                 'method' => ['required', 'in:new,saved'],
+                'card_reference' => ['required_if:method,saved', 'nullable', 'string', 'max:100'],
             ] : []),
         ]);
         if ($validator->fails()) {
@@ -57,12 +58,13 @@ class WorkflowController extends Controller
         $data = $validator->validated();
         $saved = ($data['method'] ?? null) === 'saved';
         if ($combined && $saved) {
-            abort_unless($payments->savedCard($request->user()), 409);
+            $card = $payments->savedCard($request->user());
+            abort_unless($card && hash_equals($card->reference, $data['card_reference']), 409);
         }
         $id = $workflow->request($request->user(), $data['concern'], isset($data['accepted_fee']) ? (int) $data['accepted_fee'] : null);
         if ($combined && isset($data['authorize'])) {
             try {
-                $url = $payments->start($request->user(), $id, $saved);
+                $url = $payments->start($request->user(), $id, $saved, $data['card_reference'] ?? null);
                 if ($url) {
                     return redirect()->away($url);
                 }

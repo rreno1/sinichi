@@ -27,7 +27,7 @@ class PaidConsultations
         return (int) config('xendit.consultation_fee_minor');
     }
 
-    public function start(User $patient, int $id, bool $saved = false): ?string
+    public function start(User $patient, int $id, bool $saved = false, ?string $expectedCardReference = null): ?string
     {
         abort_unless($this->enabled(), 503);
         $visit = app(ConsultationWorkflow::class)->participant($patient, $id);
@@ -48,7 +48,7 @@ class PaidConsultations
         }
         abort_unless((int) config('xendit.doctor_fee_minor') <= (int) $visit->amount_minor, 409);
         if ($saved) {
-            return $this->startSaved($patient, $visit);
+            return $this->startSaved($patient, $visit, $expectedCardReference);
         }
         $payment = $this->ledger->reserve($patient, $id, (int) $visit->amount_minor);
         DB::table('consultation_payments')->where('consultation_id', $id)->update([
@@ -89,10 +89,10 @@ class PaidConsultations
             ->whereNotNull('encrypted_token')->whereNotNull('token_digest')->whereNotNull('customer_id')->first();
     }
 
-    private function startSaved(User $patient, object $visit): ?string
+    private function startSaved(User $patient, object $visit, ?string $expectedCardReference): ?string
     {
         $card = $this->savedCard($patient);
-        abort_unless($card, 409);
+        abort_unless($card && ($expectedCardReference === null || hash_equals($card->reference, $expectedCardReference)), 409);
         $tokenId = $this->client->identifier(Crypt::decryptString($card->encrypted_token));
         $digest = hash_hmac('sha256', $tokenId, config('app.key'));
         $token = $this->client->token($tokenId);
