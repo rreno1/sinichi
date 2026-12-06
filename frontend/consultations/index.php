@@ -79,6 +79,9 @@ ob_start();
         </form>
     </section>
 <?php endif; ?>
+<?php if (! $isDoctor): ?>
+    <?= view('sinichi::patients.consultation-history', compact('history'))->render() ?>
+<?php else: ?>
 <section class="history"><h2>Consultation history</h2>
     <div class="history-list">
     <?php foreach ($history as $item): ?>
@@ -89,6 +92,7 @@ ob_start();
     <div class="actions"><?php if ($history->previousPageUrl()): ?><a class="secondary" href="<?= e($history->previousPageUrl()) ?>">Previous</a><?php endif; ?>
     <?php if ($history->nextPageUrl()): ?><a class="secondary" href="<?= e($history->nextPageUrl()) ?>">Next</a><?php endif; ?></div>
 </section>
+<?php endif; ?>
 <?php if ($isDoctor): ?><section class="history panel"><h2>Earnings</h2><?php if ($paid->enabled() || ($earnings['total'] ?? 0)): ?><div class="history-list"><?php foreach (['today' => 'Today', 'week' => 'This week', 'month' => 'This month', 'total' => 'Total recorded', 'pending' => 'Pending statement review', 'reviewed' => 'Statement reviewed'] as $key => $label): ?><div class="history-item"><strong><?= e($label) ?></strong><span>₱<?= e(number_format(($earnings[$key] ?? 0) / 100, 2)) ?></span></div><?php endforeach; ?></div><p class="hint">Sandbox accounting only. Statement review is not bank settlement. No actual payout.</p><?php else: ?><p>No earnings or payouts are created in the rehearsal.</p><?php endif; ?></section><?php endif; ?>
 <script defer src="<?= e(asset('js/consultations.js')) ?>"></script>
 <?php

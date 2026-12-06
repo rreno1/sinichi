@@ -1,6 +1,6 @@
 <?php
 $pageTitle = 'Patient dashboard';
-$activeVisit = ($history ?? collect())->first(fn ($visit) => in_array($visit->status, \App\Services\ConsultationWorkflow::ACTIVE, true));
+$activeVisit = $activeVisit ?? null;
 $pageShell = 'shell--workspace';
 $pageSurface = 'workspace';
 ob_start();
@@ -44,29 +44,7 @@ ob_start();
             </section>
         </div>
     </section>
-    <section class="history" aria-labelledby="history-title">
-        <h2 class="section-title" id="history-title">Consultation History</h2>
-        <?php foreach ($history ?? [] as $visit): ?>
-            <div class="history-item">
-                <div>
-                    <h3><?= e($visit->doctor_name ?? 'Consultation request') ?></h3>
-                    <p><?= e($visit->requested_at) ?> · <?= e(str_replace('_', ' ', $visit->status)) ?></p>
-                    <a href="<?= e(route('consultations.show', $visit->id)) ?>"><?= $visit->status === 'completed' ? 'View billing and document drafts' : 'View consultation' ?></a>
-                </div>
-            </div>
-        <?php endforeach; ?>
-        <?php if (($history ?? collect())->isNotEmpty()): ?>
-            <p><a href="<?= e(route('consultations.index')) ?>">View all consultations</a></p>
-        <?php else: ?>
-        <div class="empty-state">
-            <span class="care-icon"><?= view('sinichi::components.icon', ['icon' => 'history'])->render() ?></span>
-            <div>
-                <h3>No consultations yet</h3>
-                <p>Visit summaries and documents will appear here after your consultations.</p>
-            </div>
-        </div>
-        <?php endif; ?>
-    </section>
+    <?= view('sinichi::patients.consultation-history', ['history' => $history ?? null])->render() ?>
 <?php
 $contentHtml = ob_get_clean();
 require __DIR__.'/../components/layout.php';
