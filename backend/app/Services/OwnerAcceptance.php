@@ -35,6 +35,7 @@ final class OwnerAcceptance
             && config('queue.default') === 'sync' && config('mail.default') === 'smtp'
             && config('mail.mailers.smtp.scheme') === 'smtps'
             && filled(config('mail.mailers.smtp.host')) && filled(config('mail.mailers.smtp.username'))
+            && filled(config('mail.mailers.smtp.password'))
             && blank(config('mail.mailers.smtp.url'))
             && filter_var(config('mail.from.address'), FILTER_VALIDATE_EMAIL) !== false
             && self::recipients() !== []
