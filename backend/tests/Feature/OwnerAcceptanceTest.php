@@ -115,6 +115,35 @@ class OwnerAcceptanceTest extends TestCase
         $this->get('https://wrong.example.test/login')->assertNotFound();
     }
 
+    public function test_free_mode_keeps_email_and_video_enabled_but_blocks_every_payment_entry(): void
+    {
+        $this->setPrivateProduction();
+        config([
+            'pilot.owner_free' => true,
+            'xendit.enabled' => false,
+            'xendit.paid_rehearsal' => false,
+            'xendit.secret_key' => null,
+            'xendit.webhook_token' => null,
+            'xendit.business_id' => null,
+            'xendit.return_origin' => null,
+            'xendit.consultation_fee_minor' => 0,
+            'xendit.doctor_fee_minor' => 0,
+        ]);
+        $this->assertTrue(OwnerAcceptance::ready());
+        $this->assertTrue(app(ConsultationWorkflow::class)->enabled());
+        $this->assertTrue(app(ConsultationVideo::class)->enabled());
+        $this->assertFalse(app(PaidConsultations::class)->enabled());
+        $this->assertFalse(app(XenditClient::class)->enabled());
+        $this->get(self::ORIGIN.'/register')->assertUnauthorized();
+        $this->withServerVariables(['PHP_AUTH_USER' => 'agac-owner', 'PHP_AUTH_PW' => self::ACCESS])
+            ->get(self::ORIGIN.'/register')->assertOk()->assertSee('Consultations are free.');
+        $this->get(self::ORIGIN.'/payment-methods')->assertNotFound();
+        $this->post(self::ORIGIN.'/consultations/1/payment')->assertNotFound();
+        $this->postJson(self::ORIGIN.'/webhooks/xendit')->assertNotFound();
+        config(['xendit.enabled' => true]);
+        $this->assertFalse(OwnerAcceptance::ready());
+    }
+
     public function test_callback_still_requires_the_provider_token(): void
     {
         $this->setPrivateProduction();

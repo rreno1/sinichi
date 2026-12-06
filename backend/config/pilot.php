@@ -2,6 +2,7 @@
 
 return [
     'owner_acceptance' => (bool) env('SINICHI_OWNER_ACCEPTANCE', false),
+    'owner_free' => (bool) env('SINICHI_OWNER_FREE', false),
     'owner_database' => env('SINICHI_OWNER_TEST_DATABASE'),
     'owner_password_hash' => env('SINICHI_OWNER_PASSWORD_HASH'),
     'owner_email_recipients' => env('SINICHI_OWNER_EMAIL_RECIPIENTS', ''),

@@ -17,6 +17,13 @@ final class RestrictOwnerAcceptance
 
         abort_unless(OwnerAcceptance::ready() && $request->getSchemeAndHttpHost() === config('app.url'), 404);
 
+        if (OwnerAcceptance::free()) {
+            abort_if(preg_match(
+                '~\A(?:payment-methods(?:/.*)?|consultations/[0-9]+/payment(?:/.*)?|webhooks/xendit)/?\z~',
+                $request->decodedPath()
+            ) === 1, 404);
+        }
+
         // Sandbox callbacks authenticate in their controller before processing any event.
         if ($request->isMethod('POST') && $request->getPathInfo() === '/webhooks/xendit') {
             return $next($request);

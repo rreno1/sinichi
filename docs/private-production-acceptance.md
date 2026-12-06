@@ -13,3 +13,7 @@ This opt-in mode runs the full workflow with Laravel in `production` on the exis
 - Verify guest requests receive 401, misconfiguration fails closed, nonallowlisted email cannot send, and callbacks with invalid tokens get rejected. From a clean profile test registration → inbox code → sign-in → approved doctor → sandbox authorization → matching → two-way call → patient-confirmed completion → one capture. Also test cancellation/release, duplicate callbacks, and reconnect. Do not switch the existing site before passing exact-commit checks and preparing rollback.
 
 Keep provider credentials out of GitHub, deployment output and chat. Public clinical and business approval is separate.
+
+## Free private mode
+
+Set `SINICHI_OWNER_FREE=true` only with the private owner acceptance gate, dedicated database, controlled mailbox, and video relay ready. Disable Xendit and both paid flags, leave all Xendit credentials and return origin unset, and set consultation and doctor fees to zero. Card setup, payment actions, and callbacks are unavailable. Use the exact HTTPS deployment origin, separate application key and session cookie, and fictional records. This mode is not a public clinical launch.

@@ -9,6 +9,11 @@ final class OwnerAcceptance
         return (bool) config('pilot.owner_acceptance');
     }
 
+    public static function free(): bool
+    {
+        return self::requested() && (bool) config('pilot.owner_free');
+    }
+
     public static function ready(): bool
     {
         $origin = (string) config('app.url');
@@ -19,15 +24,11 @@ final class OwnerAcceptance
         return self::requested() && app()->environment('production')
             && ! config('app.debug') && filled(config('app.key'))
             && preg_match('/\Ahttps:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+\z/', $origin) === 1
-            && config('xendit.return_origin') === $origin
             && ! config('pilot.synthetic_only') && ! config('pilot.video_sandbox')
             && config('pilot.doctor_review') && config('pilot.consultation_rehearsal')
             && config('video.enabled') && app(TurnixVideoCredentials::class)->enabled()
-            && config('xendit.enabled') && config('xendit.paid_rehearsal')
+            && self::paymentConfigurationAllows($origin, $fee, $share)
             && ! config('xendit.saved_card_rehearsal') && ! config('premium.rehearsal')
-            && str_starts_with((string) config('xendit.secret_key'), 'xnd_development_')
-            && filled(config('xendit.business_id')) && filled(config('xendit.webhook_token'))
-            && $fee > 0 && $fee <= 10000000 && $share > 0 && $share <= $fee
             && config('session.secure') && config('session.encrypt') && config('session.http_only')
             && config('database.default') === 'mysql' && $database !== ''
             && config('database.connections.mysql.database') === $database
@@ -40,6 +41,22 @@ final class OwnerAcceptance
             && filter_var(config('mail.from.address'), FILTER_VALIDATE_EMAIL) !== false
             && self::recipients() !== []
             && preg_match('/\A[0-9a-f]{64}\z/', (string) config('pilot.owner_password_hash')) === 1;
+    }
+
+    private static function paymentConfigurationAllows(string $origin, int $fee, int $share): bool
+    {
+        if (self::free()) {
+            return ! config('xendit.enabled') && ! config('xendit.paid_rehearsal')
+                && blank(config('xendit.secret_key')) && blank(config('xendit.webhook_token'))
+                && blank(config('xendit.business_id')) && blank(config('xendit.return_origin'))
+                && $fee === 0 && $share === 0;
+        }
+
+        return config('xendit.enabled') && config('xendit.paid_rehearsal')
+            && config('xendit.return_origin') === $origin
+            && str_starts_with((string) config('xendit.secret_key'), 'xnd_development_')
+            && filled(config('xendit.business_id')) && filled(config('xendit.webhook_token'))
+            && $fee > 0 && $fee <= 10000000 && $share > 0 && $share <= $fee;
     }
 
     public static function recipients(): array
