@@ -14,28 +14,39 @@ class ConsultationVideo
     public function enabled(): bool
     {
         return $this->workflow->enabled() && config('video.enabled')
-            && strlen((string) config('video.turn_secret')) >= 32 && $this->urls() !== [];
+            && (app(TurnixVideoCredentials::class)->enabled()
+                || (! RehearsalEnvironment::videoStagingRequested()
+                    && strlen((string) config('video.turn_secret')) >= 32 && $this->urls() !== []));
     }
 
     public function connect(User $user, int $id, string $client): array
     {
-        return $this->locked($user, $id, function (object $room) use ($user, $id, $client): array {
+        $snapshot = $this->locked($user, $id, function (object $room) use ($user, $id, $client): array {
             $role = $user->role;
             $digest = $this->digest($client);
             $key = $role.'_client';
             abort_if($room->$key !== null && ! hash_equals($room->$key, $digest), 409, 'Another browser is connected.');
             $this->update($id, [$key => $digest, $role.'_seen_at' => now()]);
-            $result = $this->snapshot($id, $role);
-            // Temporary TURN REST credentials. No application secret or clinical data leaves the backend.
-            $username = (now()->addMinutes(30)->timestamp).':'.Str::random(32);
-            $result['iceServers'] = [[
-                'urls' => $this->urls(),
-                'username' => $username,
-                'credential' => base64_encode(hash_hmac('sha1', $username, config('video.turn_secret'), true)),
-            ]];
-
-            return $result;
+            return $this->snapshot($id, $role);
         });
+
+        $turnix = app(TurnixVideoCredentials::class);
+        if ($turnix->enabled()) {
+            // Never mint relay credentials before authorization or during the database lock.
+            $servers = $turnix->mint();
+            $current = $this->poll($user, $id, $client);
+            abort_unless($current['generation'] === $snapshot['generation'], 409);
+
+            return $current + ['iceServers' => $servers];
+        }
+
+        $username = (now()->addMinutes(30)->timestamp).':'.Str::random(32);
+
+        return $snapshot + ['iceServers' => [[
+            'urls' => $this->urls(),
+            'username' => $username,
+            'credential' => base64_encode(hash_hmac('sha1', $username, config('video.turn_secret'), true)),
+        ]]];
     }
 
     public function poll(User $user, int $id, string $client): array

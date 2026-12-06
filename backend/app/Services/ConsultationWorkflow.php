@@ -27,7 +27,7 @@ class ConsultationWorkflow
     public function enabled(): bool
     {
         return config('pilot.consultation_rehearsal') && config('pilot.doctor_review')
-            && app()->environment('local', 'testing') && ! config('pilot.synthetic_only');
+            && RehearsalEnvironment::allows() && ! config('pilot.synthetic_only');
     }
 
     public function eligible(User $doctor): bool

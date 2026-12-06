@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Rules\PasswordByteLimit;
 use App\Services\OperationsAccess;
+use App\Services\RehearsalEnvironment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -55,7 +56,7 @@ class SessionController extends Controller
             'doctor' => 'doctor.dashboard',
             'admin' => 'admin.doctors',
             'staff' => 'staff.dashboard',
-            default => 'onboarding',
+            default => RehearsalEnvironment::videoStagingRequested() ? 'dashboard' : 'onboarding',
         });
     }
 

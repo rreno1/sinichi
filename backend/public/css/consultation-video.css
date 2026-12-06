@@ -1,35 +1,67 @@
-/* One persistent media element per participant; reflow does not reconnect. */
+/* Reflow changes presentation only; each participant keeps one media element. */
 .room-layout { display: grid; gap: 1rem; min-width: 0; align-items: start; }
 .room-clinical { min-width: 0; }
 .room-clinical > .care:first-child, .room-clinical > .clinical-nav + .care { margin-top: 0; }
 .video-panel { margin: 0; min-width: 0; }
-.video-grid { position: relative; display: grid; grid-template-columns: minmax(0,1fr); gap: .5rem; }
-.video-grid > div { min-width: 0; position: relative; }
-.video-grid > div > p { margin: 0; position: absolute; bottom: .5rem; left: .5rem; color: #fff; background: #10251fe0; border-radius: .35rem; padding: .15rem .35rem; font-size: .75rem; z-index: 1; }
-.video-grid video { display: block; width: 100%; aspect-ratio: 16/9; object-fit: contain; background: #12241e; border-radius: .75rem; }
-.video-grid > div:last-child { position: absolute; width: 25%; right: .5rem; top: .5rem; border: 1px solid #b1cfc3; border-radius: .65rem; }
-.video-grid > div:last-child video { aspect-ratio: 4/3; }
-.video-panel .form-actions { display: flex; gap: .4rem; margin-top: .7rem; }
-.video-panel .form-actions button { flex: 1 1 auto; font-size: .85rem; }
+.video-panel [hidden] { display: none !important; }
+.call-heading { display: flex; gap: .35rem 1rem; flex-wrap: wrap; justify-content: space-between; align-items: baseline; margin-bottom: .65rem; }
+.call-heading h2, .call-status { margin: 0; }
+.call-status { display: inline-flex; align-items: baseline; gap: .45rem; color: var(--muted); font-size: .875rem; }
+.call-status::before { content: ''; width: .45rem; height: .45rem; margin-block: auto; border-radius: 50%; flex: 0 0 auto; background: currentColor; }
+[data-call-state="pending"] .call-status::before { color: #a36104; }
+[data-call-state="connected"] .call-status::before { color: #168653; }
+
+.video-grid { position: relative; isolation: isolate; overflow: hidden; background: #10231f; border-radius: .9rem; color: #fff; }
+.call-remote, .call-local { position: relative; display: grid; place-items: center; background: #10231f; }
+.call-remote { aspect-ratio: 16/10; background: radial-gradient(ellipse at 52% 38%, #22433a, #0d211b 75%); }
+.video-grid video { display: block; width: 100%; height: 100%; min-width: 0; object-fit: contain; }
+.call-remote video { position: absolute; inset: 0; }
+.call-avatar { display: grid; place-items: center; width: 3.8rem; aspect-ratio: 1; background: #2e584a; color: #f0fff9; border-radius: 50%; z-index: 1; }
+[data-remote-visible] .call-avatar { opacity: 0; }
+.call-name { position: absolute; bottom: .5rem; left: .5rem; color: #fff; background: #081812e8; border-radius: .3rem; padding: .18rem .4rem; font-size: .72rem; line-height: 1.15; z-index: 1; }
+.call-local { position: absolute; inset: auto .55rem .55rem auto; width: clamp(4.5rem, 25%, 9rem); aspect-ratio: 4/3; overflow: hidden; border: 1px solid #91b2a9; border-radius: .65rem; z-index: 2; }
+.call-local video { position: absolute; inset: 0; object-fit: cover; transform: scaleX(-1); }
+.call-local .call-name { left: .25rem; bottom: .25rem; }
+.call-camera-off { position: relative; padding: .3rem .4rem 1.2rem; color: #e9fff8; text-align: center; font-size: .72rem; }
+.call-local:has(.call-camera-off:not([hidden])) video { visibility: hidden; }
+
+.call-controls { display: flex; gap: .6rem; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: .8rem; }
+.call-controls form { margin: 0; }
+.call-join { min-width: 8.5rem; }
+.call-active { display: flex; flex-wrap: wrap; gap: .45rem .6rem; align-items: stretch; justify-content: center; }
+.call-control { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .2rem; min-width: 4.2rem; min-height: 3.35rem; padding: .35rem .5rem; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: .9rem; font-weight: 650; font-size: .68rem; line-height: 1.12; cursor: pointer; }
+.call-control:hover, .call-control[data-off] { background: var(--mint-400); color: #04140f; }
+.call-control:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.call-control .call-off-mark { display: none; }
+.call-control[data-off] .call-off-mark { display: block; }
+.call-end, .call-end:hover { background: #a6192e; border-color: #a6192e; color: #fff; }
+.call-end:hover { background: #8b1426; }
+.call-end:focus-visible { outline-color: #d04356; }
+.call-audio { min-height: 2.75rem; }
+.call-hint { margin: .7rem 0 0; font-size: .78rem; }
+.call-details { margin: 0 0 .75rem; border: 1px solid var(--line); border-radius: .75rem; padding: .65rem .75rem; }
+.call-details summary { cursor: pointer; }
+.call-details p:last-child { margin-bottom: 0; }
+
 .clinical-nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .3rem; padding: .35rem; border: 1px solid var(--line); background: var(--surface); border-radius: .85rem; margin-bottom: .75rem; }
 .clinical-nav button { min-height: var(--tap); padding: .35rem .2rem; border: 0; border-radius: .6rem; background: transparent; color: var(--muted); font-weight: 650; font-size: .9rem; cursor: pointer; }
 .clinical-nav button[aria-selected="true"] { background: var(--mint-400); color: #04140f; }
 .save-feedback:not(:empty) { position: sticky; bottom: .5rem; padding: .65rem; border: 1px solid var(--line); background: var(--surface); border-radius: .65rem; z-index: 3; }
+@media (prefers-color-scheme: dark) {
+    [data-call-state="pending"] .call-status::before { color: #ffc66e; }
+    [data-call-state="connected"] .call-status::before { color: #65e9ab; }
+}
 @media (min-width: 64rem) {
     .room-layout--doctor { grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); }
     .room-layout--doctor .video-panel { position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow: auto; }
-    .room-layout--doctor .room-clinical { min-width: 0; }
 }
 @media (max-width: 63.99rem) and (min-height: 650px) {
     .room-layout--doctor .video-panel { position: sticky; top: 0; z-index: 2; }
-    .room-layout--doctor .video-grid > div:first-child video { max-height: min(24dvh,12rem); }
-    .room-layout--doctor .video-panel h2 { font-size: 1rem; margin: 0; }
-    .room-layout--doctor .video-panel [data-video-status] { font-size: .8rem; margin: .25rem 0; }
-    .room-layout--doctor .video-panel .hint { font-size: .75rem; }
+    .room-layout--doctor .call-remote { max-height: min(27dvh, 14rem); }
 }
 @media (max-width: 36rem) {
     .video-panel { padding: .65rem; }
-    .video-panel .form-actions button { padding-inline: .5rem; font-size: .78rem; }
+    .call-heading h2 { font-size: 1.05rem; }
+    .call-status { font-size: .8rem; }
     .clinical-nav button { font-size: .78rem; }
 }
-@media (max-height: 649px) and (max-width: 63.99rem) { .room-layout--doctor .video-panel { position: static; } }

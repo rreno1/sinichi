@@ -16,7 +16,7 @@ async function fit(page) {
   }
 }
 (async()=>{
-  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+  const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
   try{
     const patient=await browser.newPage({viewport:{width:390,height:844}});
     const doctor=await browser.newPage({viewport:{width:1440,height:900}});
@@ -37,14 +37,20 @@ async function fit(page) {
     await patient.getByRole('heading',{name:'Waiting for an available doctor'}).waitFor();
     await doctor.getByRole('dialog').waitFor({timeout:15000});
     await doctor.getByRole('button',{name:'Accept',exact:true}).click();
-    await doctor.getByRole('button',{name:'Join workspace'}).waitFor();
-    await patient.getByRole('button',{name:'Join workspace'}).waitFor({timeout:15000});
-    for(const page of [doctor,patient]){
-      await page.getByLabel('Join the fictional workspace rehearsal.').check();
-      await page.getByRole('button',{name:'Join workspace'}).click();
+    for (const page of [doctor,patient]) {
+      await page.getByRole('button',{name:'Join call',exact:true}).waitFor({timeout:15000});
+      assert.equal(await page.getByRole('button',{name:'Join call',exact:true}).count(),1);
     }
-    await doctor.getByRole('button',{name:'Connect video',exact:true}).waitFor({timeout:15000});
-    await patient.getByRole('button',{name:'Connect video',exact:true}).waitFor({timeout:15000});
+    const issued=[doctor,patient].map(p=>p.waitForResponse(r=>r.url().endsWith('/video/connect')&&r.status()===200,{timeout:20000}));
+    await Promise.all([doctor,patient].map(page=>page.locator('[data-video-join] button').click()));
+    await Promise.all(issued);
+    for (const page of [doctor,patient]) {
+      await page.getByRole('button',{name:'End video',exact:true}).waitFor();
+      assert.ok((await page.getByRole('button',{name:'End video',exact:true}).boundingBox()).height>=44);
+      await page.getByRole('button',{name:'End video',exact:true}).click();
+      await page.getByRole('button',{name:'Rejoin call',exact:true}).waitFor();
+      assert.equal(await page.locator('[data-room-status]').getAttribute('data-room-status'),'in_room');
+    }
     await fit(doctor); await fit(patient);
     assert.equal(await doctor.locator('.room-layout').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),2);
     await doctor.setViewportSize({width:884,height:1104});
