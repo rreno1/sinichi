@@ -23,7 +23,9 @@ async function mail(recipient, pattern) {
      await page.goto(base+'/register');
      assert.equal(await page.locator('h1').textContent(),'Create your account');
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
-     assert.match(await page.locator('.card').evaluate(x=>getComputedStyle(x).borderRadius),/20px/);
+     assert.equal(await page.locator('.card').evaluate(x=>getComputedStyle(x).borderRadius),'14px');
+     assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light');
+     assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(250, 249, 245)');
      await page.keyboard.press('Tab');
      assert.equal(await page.evaluate(()=>document.activeElement.textContent.trim()),'Skip to content');
      await page.close();
@@ -126,6 +128,6 @@ async function mail(recipient, pattern) {
    await page.getByLabel('Password',{exact:true}).fill(next);
    await page.getByRole('button',{name:'Sign in',exact:true}).click();
    await page.waitForURL('**/dashboard');
-   console.log('Chromium verified: 5 widths and light/dark; real local SMTP registration and recovery; profile draft, review, dashboard, slow-CSS paint order, keyboard menu, logout and new-password login.');
+   console.log('Chromium verified: 5 widths and forced light theme; real local SMTP registration and recovery; profile draft, review, dashboard, slow-CSS paint order, keyboard menu, logout and new-password login.');
  } finally { await browser.close(); }
 })().catch(e=>{console.error(e); process.exitCode=1});
