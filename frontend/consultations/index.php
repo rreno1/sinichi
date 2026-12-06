@@ -8,7 +8,6 @@ $pageSurface = 'workspace';
 ob_start();
 ?>
 <div class="workspace-heading"><div>
-    <p class="kicker"><?= $isDoctor ? 'Doctor workspace' : 'Patient workspace' ?></p>
     <h1 id="page-title"><?= $isDoctor ? 'Dashboard' : 'Consultations' ?></h1>
     <p class="intro">Fictional workflow rehearsal only. No clinical care or real money movement.</p>
 </div></div>
@@ -31,7 +30,7 @@ ob_start();
         <?php else: ?><p class="hint">Start consulting to receive requests. Ending availability does not end an active consultation.</p><?php endif; ?>
         <?php if ($offer && ! $active): ?>
             <section class="panel incoming-card" data-incoming-card aria-labelledby="incoming-title">
-                <p class="kicker">New request</p><h2 id="incoming-title">Incoming consultation request</h2>
+                <h2 id="incoming-title">Incoming consultation request</h2>
                 <p>Reference <?= e($offer->reference) ?></p><p>Accept to enter the consultation workspace, or decline to pass this request to another doctor.</p>
                 <form class="actions" method="post" action="<?= e(route('consultations.respond', $offer->id)) ?>"><?= csrf_field() ?>
                     <button class="primary" type="submit" name="accept" value="1">Accept</button>

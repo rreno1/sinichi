@@ -1,47 +1,61 @@
+/* Agac Telecare: semantic colors and a single spacing scale shared by every workspace. */
 :root {
     color-scheme: light;
-    --mint-950: #04140f;
-    --mint-800: #0b3d2e;
-    --mint-400: #2dd4a3;
-    --mint-50: #e6fff7;
-    --text: var(--mint-950);
-    --muted: #32554a;
-    --accent: var(--mint-800);
-    --on-accent: var(--mint-950);
-    --page: #f4fbf8;
-    --glow: var(--mint-50);
-    --surface: #fbfffd;
-    --glass: rgb(251 255 253 / 84%);
-    --wash: #e7f5ef;
-    --line: #c5ded3;
-    --control-line: #7c9c8e;
-    --focus: #08735a;
-    --error: #8b291f;
-    --shadow: 0 .5rem 1.75rem rgb(4 20 15 / 8%);
-    --pop-shadow: 0 1rem 2.5rem rgb(4 20 15 / 16%);
-    --frame: 66rem;
+    --mint-950: #10271e;
+    --mint-800: #174d3a;
+    --mint-400: #86d9af;
+    --mint-50: #e8f7ee;
+    --text: #18251f;
+    --muted: #4b5d54;
+    --accent: #1c654b;
+    --on-accent: #10271e;
+    --action: #19624a;
+    --action-hover: #134d3a;
+    --on-action: #fff;
+    --page: #f3f5f4;
+    --surface: #fff;
+    --glass: rgb(255 255 255 / 88%);
+    --wash: #edf3ef;
+    --feature: #e5f2eb;
+    --line: #d9e2dc;
+    --control-line: #7c8f83;
+    --focus: #1b6d51;
+    --error: #8c2c25;
+    --warning-bg: #fff4ec;
+    --shadow: 0 .12rem .35rem rgb(18 34 26 / 4%), 0 .75rem 2rem rgb(18 34 26 / 5%);
+    --pop-shadow: 0 .75rem 2.2rem rgb(18 34 26 / 15%);
+    --frame: 70rem;
     --gutter: clamp(1rem, 4vw, 2rem);
-    --radius: 1.5rem;
-    --control-radius: .8rem;
+    --space-1: .5rem;
+    --space-2: .75rem;
+    --space-3: 1rem;
+    --space-4: 1.5rem;
+    --space-5: 2rem;
+    --radius: 1.35rem;
+    --control-radius: .75rem;
     --tap: 2.75rem;
     font: 100%/1.55 system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
     :root {
         color-scheme: dark;
-        --text: var(--mint-50);
-        --muted: #b1cfc3;
-        --accent: #91efcf;
-        --page: var(--mint-950);
-        --glow: #0b3024;
-        --surface: #0c251c;
-        --glass: rgb(12 37 28 / 88%);
-        --wash: #17382b;
-        --line: #315347;
-        --control-line: #618e7c;
-        --focus: var(--mint-400);
-        --error: #ffb4a9;
-        --shadow: 0 .5rem 1.75rem rgb(0 0 0 / 20%);
+        --text: #edf3ef;
+        --muted: #b0c0b6;
+        --accent: #a4e4c3;
+        --action: #a4e4c3;
+        --action-hover: #b9eed2;
+        --on-action: #133326;
+        --page: #121816;
+        --surface: #1b2420;
+        --glass: rgb(27 36 32 / 88%);
+        --wash: #26342d;
+        --feature: #203b30;
+        --line: #394c41;
+        --control-line: #849b8c;
+        --focus: #8fe5bd;
+        --error: #ffc0b4;
+        --warning-bg: #382822;
+        --shadow: 0 .12rem .4rem rgb(0 0 0 / 16%);
         --pop-shadow: 0 1rem 2.5rem rgb(0 0 0 / 40%);
     }
 }
@@ -50,7 +64,7 @@ body {
     margin: 0;
     color: var(--text);
     min-block-size: 100svh;
-    background: radial-gradient(ellipse 48rem 26rem at 12% 0, var(--glow), transparent), var(--page);
+    background: var(--page);
 }
 button, input, textarea, select { font: inherit; }
 a { color: var(--accent); text-underline-offset: .18em; }
@@ -125,10 +139,10 @@ main:focus { outline: none; }
 .auth-card { margin-inline: auto; max-inline-size: 28rem; }
 h1 {
     margin: 0; font-size: clamp(1.95rem, 4.8vw, 3.25rem); letter-spacing: -.047em;
-    font-weight: 760; line-height: 1.13;
+    font-weight: 760; line-height: 1.12;
 }
 .auth-card h1 { font-size: clamp(1.65rem, 4.8vw, 2.25rem); }
-.kicker { margin: 0 0 .4rem; font-size: .79rem; font-weight: 720; letter-spacing: .065em; text-transform: uppercase; color: var(--accent); }
+.kicker, .progress-caption { margin: 0 0 var(--space-1); font-size: .875rem; font-weight: 650; color: var(--muted); }
 .intro { margin: .55rem 0 0; color: var(--muted); max-inline-size: 54ch; }
 .wizard { max-inline-size: 52rem; margin-inline: auto; }
 .wizard #page-title { font-size: clamp(1.8rem, 4.8vw, 2.65rem); }
@@ -168,9 +182,9 @@ textarea { resize: vertical; min-block-size: 5.5rem; }
     padding: .6rem 1rem; min-block-size: var(--tap); border: 0;
     border-radius: var(--control-radius); font-weight: 710; cursor: pointer;
 }
-.primary { background: var(--mint-400); color: var(--on-accent); }
+.primary { background: var(--action); color: var(--on-action); }
 .secondary { background: var(--surface); color: var(--accent); }
-.primary:hover:not(:disabled) { background: #68e9c3; }
+.primary:hover:not(:disabled) { background: var(--action-hover); }
 .primary:disabled, .secondary:disabled { background: var(--wash); color: var(--muted); cursor: not-allowed; }
 .care-option--featured .primary:disabled { background: var(--surface); color: var(--muted); }
 .quiet, .inline-link, .links a {
@@ -212,7 +226,7 @@ textarea { resize: vertical; min-block-size: 5.5rem; }
 }
 .care-option--featured {
     border-radius: 1.1rem;
-    background: linear-gradient(130deg, var(--wash), var(--surface));
+    background: var(--feature);
 }
 .care-icon {
     display: inline-grid; place-items: center; inline-size: 2.3rem; block-size: 2.3rem; flex: none;
@@ -233,8 +247,4 @@ textarea { resize: vertical; min-block-size: 5.5rem; }
 .pilot-notice {
     margin-block-start: .7rem; padding: .5rem .8rem; border-radius: .72rem;
     background: var(--wash); color: var(--muted); font-size: .84rem; text-align: center;
-}
-
-@supports (backdrop-filter: blur(12px)) {
-    .care-options, .auth-card { background: var(--glass); backdrop-filter: blur(12px); }
 }

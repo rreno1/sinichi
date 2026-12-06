@@ -4,7 +4,6 @@ $routePrefix = $accountRole === 'patient' ? '' : $accountRole.'.';
 $pageTitle = 'Forgot password';
 ob_start();
 ?>
-    <p class="kicker">Account recovery</p>
     <h1 id="page-title">Reset your password</h1>
     <p class="intro">Enter your account email and check your inbox for the reset link.</p>
 <?php

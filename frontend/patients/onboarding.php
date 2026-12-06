@@ -4,7 +4,7 @@ $pageShell = 'shell--workspace';
 $pageSurface = 'workspace wizard';
 ob_start();
 ?>
-    <p class="kicker">Medical profile <span aria-hidden="true">·</span> Step <?= e($step) ?> of <?= e(count($steps)) ?></p>
+    <p class="progress-caption">Step <?= e($step) ?> of <?= e(count($steps)) ?></p>
     <h1 id="page-title"><?= e($steps[$step]) ?></h1>
     <p class="intro">
         <?php if ($step === 1): ?>

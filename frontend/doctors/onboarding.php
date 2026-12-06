@@ -12,7 +12,7 @@ ob_start();
 ?>
 <form class="fields" method="post" action="<?= e(route('doctor.orientation.store')) ?>">
     <?= csrf_field() ?>
-    <h2>1. Using Sinichi</h2>
+    <h2>1. Using Agac Telecare</h2>
     <p>Start Consulting will make you available for requests. Accept only one consultation at a time. End Consulting stops new requests. Availability controls appear when the consultation rehearsal is enabled.</p>
     <label><input type="checkbox" name="orientation" value="1" required> I understand the availability and matching workflow.</label>
     <h2>2. Patient privacy and safety</h2>
