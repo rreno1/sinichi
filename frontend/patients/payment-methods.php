@@ -1,21 +1,25 @@
 <?php
 $pageTitle = 'Payment method';
 $pageShell = 'shell--workspace';
-$pageSurface = 'workspace wizard';
+$pageSurface = 'workspace wizard onboarding-card payment-onboarding';
 ob_start();
 ?>
 <p class="kicker">Payment preferences · Optional</p>
 <h1 id="page-title">Save a card for faster care</h1>
-<p class="intro">Save a Visa or Mastercard debit or credit card now so you can request a doctor more conveniently when you need prompt medical advice, without entering your card details each time.</p>
+<p class="intro">Optional. Save a Visa or Mastercard now to make your next consultation quicker.</p>
 <?php
 $introHtml = ob_get_clean();
 ob_start();
 $state = $preference->state ?? 'not_started';
 ?>
-<div class="card-preview" aria-hidden="true"><strong>Sinichi</strong><span>•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</span><small>VISA / MASTERCARD</small></div>
+<form class="payment-skip" method="post" action="<?= e(route('payment-methods.skip')) ?>">
+    <?= csrf_field() ?>
+    <button class="secondary" type="submit"><?= $state === 'saved' ? 'Continue to dashboard' : 'Skip for now' ?></button>
+</form>
+<div class="card-preview" aria-hidden="true"><strong>agac telecare</strong><span>•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</span><small>VISA / MASTERCARD</small></div>
 <section class="care panel">
     <h2>Secure card setup</h2><ul class="benefits"><?php foreach (["Faster checkout when you need prompt medical advice", "No consultation charge for saving a card", "Confirm every consultation payment"] as $benefit): ?><li><?= view('sinichi::components.icon', ['icon' => 'check'])->render() ?><?= e($benefit) ?></li><?php endforeach; ?></ul>
-    <p>Your card details are entered on Xendit's secure page, not stored by Sinichi. Saving a card does not charge a consultation fee. Your bank may request verification or place a temporary verification hold.</p>
+    <p>Card details are entered on Xendit’s secure page, not stored by agac telecare. Saving a card does not charge a consultation fee; your bank may require verification or a temporary verification hold.</p>
     <p>We will still ask you to confirm the price and authorize payment for each consultation. You may skip this step and add or remove a card later.</p>
     <p class="notice notice--caution">For a medical emergency, seek emergency care immediately instead of waiting for online payment or a doctor.</p>
     <?php if (! $available): ?>
@@ -48,10 +52,7 @@ $state = $preference->state ?? 'not_started';
         </form>
     <?php endif; ?>
 </section>
-<form method="post" action="<?= e(route('payment-methods.skip')) ?>">
-    <?= csrf_field() ?>
-    <button class="secondary" type="submit"><?= $state === 'saved' ? 'Continue to dashboard' : 'Skip for now / return to dashboard' ?></button>
-</form>
+
 <?php
 $contentHtml = ob_get_clean();
 require __DIR__.'/../components/layout.php';

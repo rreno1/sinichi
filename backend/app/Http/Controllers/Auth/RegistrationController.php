@@ -7,6 +7,7 @@ use App\Rules\PasswordByteLimit;
 use App\Services\PatientRegistration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -40,13 +41,15 @@ class RegistrationController extends Controller
             return to_route('register');
         }
         $data = $request->validate(['code' => ['required', 'string', 'regex:/\A[0-9]{6}\z/']]);
-        if (! $registration->verify($token, $data['code'])) {
+        $patient = $registration->verifyUser($token, $data['code']);
+        if (! $patient) {
             return back()->withErrors(['code' => 'This code is no longer valid or does not match. Request a new code or restart registration.']);
         }
-        $request->session()->forget('patient_registration');
+        $request->session()->forget(['patient_registration', 'doctor_registration']);
+        Auth::login($patient);
         $request->session()->regenerate(true);
 
-        return to_route('login')->with('status', 'Email confirmed. You can now sign in.');
+        return to_route('onboarding')->with('status', 'Email confirmed. Let’s set up your medical profile.');
     }
 
     public function resend(Request $request, PatientRegistration $registration): RedirectResponse

@@ -28,12 +28,12 @@ async function fit(page) {
     await patient.getByRole('link',{name:'See a Doctor Now'}).click();
     await patient.waitForURL('**/consultations');
     await patient.getByLabel('Fictional consultation concern').fill('Fictional concern');
-    await patient.getByRole('button',{name:'Continue',exact:true}).click();
-    await patient.getByText('Step 2 of 3').waitFor();
-    for(const field of await patient.locator('[data-request-step]:visible input[type="checkbox"]').all()) await field.check();
-    await patient.getByRole('button',{name:'Continue',exact:true}).click();
-    await patient.getByText('Step 3 of 3').waitFor();
-    await patient.getByRole('button',{name:'Request rehearsal consultation'}).click();
+    assert.equal(await patient.getByRole('button',{name:'Continue',exact:true}).count(), 0);
+    assert.equal(await patient.getByRole('button',{name:'Find a Doctor'}).isVisible(), true);
+    const checks = await patient.locator('.request-form input[type="checkbox"]').all();
+    assert.equal(checks.length, 1);
+    for(const field of checks) await field.check();
+    await patient.getByRole('button',{name:'Find a Doctor'}).click();
     await patient.getByRole('heading',{name:'Waiting for an available doctor'}).waitFor();
     await doctor.getByRole('dialog').waitFor({timeout:15000});
     await doctor.getByRole('button',{name:'Accept',exact:true}).click();

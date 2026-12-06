@@ -38,8 +38,8 @@ it('resumes a private medical draft and only unlocks the dashboard when the pati
     $this->post('/onboarding/3', ['revision' => draftRevision($patient), 'intent' => 'finish'])->assertRedirect('/dashboard');
     $this->assertDatabaseCount('patient_profile_drafts', 0);
     $this->get('/dashboard')->assertOk()
-        ->assertSee('See a Doctor Now')->assertSee('Schedule a Doctor')->assertSee('Consultation History')
-        ->assertSee('disabled aria-describedby="schedule-info"', false)
+        ->assertSee('See a Doctor Now')->assertSee('My Doctor')->assertSee('Consultation History')
+        ->assertSee('Premium · Coming soon')->assertSee('About Premium')->assertDontSee('Schedule a Doctor')
         ->assertHeader('Cache-Control', 'no-store, private');
     $this->get('/onboarding')->assertRedirect('/dashboard');
 });
@@ -95,4 +95,21 @@ it('gives only the published profile and no unauthorised booking or coverage end
     foreach (['/appointments', '/coverage', '/consultations'] as $unavailable) {
         $this->post($unavailable)->assertNotFound();
     }
+});
+
+it('lets a new patient finish directly after the two input screens without weakening validation', function () {
+    $patient = User::factory()->create();
+    $this->actingAs($patient)->post('/onboarding/2', ['revision' => '', 'intent' => 'finish'])->assertRedirect('/onboarding');
+    $this->assertDatabaseCount('patient_profile_versions', 0);
+    $this->post('/onboarding/1', ['revision' => '', 'intent' => 'continue', 'birth_date' => '1990-05-11'])->assertRedirect('/onboarding/2');
+    $revision = draftRevision($patient);
+    $this->post('/onboarding/2', ['revision' => $revision, 'intent' => 'finish', 'allergies' => str_repeat('a', 1201)])->assertStatus(422);
+    $this->assertDatabaseCount('patient_profile_versions', 0);
+    $this->post('/onboarding/2', ['revision' => $revision, 'intent' => 'finish', 'allergies' => 'Not sure'])->assertRedirect('/dashboard');
+    expect(PatientProfileVersion::query()->where('user_id', $patient->id)->sole()->payload['allergies'])->toBe('Not sure');
+    $this->assertDatabaseCount('patient_profile_drafts', 0);
+    $this->post('/profile/edit')->assertRedirect('/onboarding');
+    $this->post('/onboarding/1', ['revision' => draftRevision($patient), 'intent' => 'continue', 'birth_date' => '1990-05-11'])->assertRedirect('/onboarding/2');
+    $this->post('/onboarding/2', ['revision' => draftRevision($patient), 'intent' => 'finish', 'allergies' => 'None'])->assertRedirect('/onboarding');
+    $this->assertDatabaseCount('patient_profile_versions', 1);
 });

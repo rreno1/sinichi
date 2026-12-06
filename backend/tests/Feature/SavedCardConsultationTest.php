@@ -127,3 +127,37 @@ it('does not use a disabled saved-card feature or a mismatched provider token', 
     $this->assertDatabaseCount('consultation_payments', 0);
     Http::assertNotSent(fn (Request $r) => $r->method() === 'POST');
 });
+
+it('combines the request and saved-card authorization without an extra payment page', function () {
+    paidRehearsalSettings();
+    [$patient, $doctor] = paidRehearsalUsers();
+    savedCardFixture($patient);
+    $workflow = app(ConsultationWorkflow::class);
+    $workflow->availability($doctor, true);
+    $reference = DB::table('patient_payment_preferences')->where('user_id', $patient->id)->value('reference');
+    $this->actingAs($patient)->get('/consultations')->assertOk()
+        ->assertSee('VISA ending 4242')->assertSee('Authorize & Find a Doctor')->assertDontSee('pt-saved');
+    $data = [
+        'concern' => 'Fictional concern', 'readiness' => '1', 'accepted_fee' => 50000,
+        'authorize' => '1', 'method' => 'saved', 'card_reference' => $reference,
+    ];
+    $this->post('/consultations', array_replace($data, ['readiness' => '0']))->assertSessionHasErrors('readiness');
+    $this->post('/consultations', array_replace($data, ['authorize' => '0']))->assertSessionHasErrors('authorize');
+    $this->post('/consultations', array_replace($data, ['card_reference' => 'stale-card']))->assertConflict();
+    $this->assertDatabaseCount('consultations', 0);
+    Http::fake([
+        'https://api.xendit.co/v3/payment_tokens/pt-saved' => Http::response(savedCardToken()),
+        'https://api.xendit.co/v3/payment_requests' => fn (Request $r) => Http::response(savedCardRequest($r['reference_id'], 'REQUIRES_ACTION')),
+        'https://api.xendit.co/v3/payment_requests/pr-paid' => fn () => Http::response(savedCardRequest(DB::table('consultation_payments')->sole()->reference, 'REQUIRES_ACTION')),
+    ]);
+    $this->post('/consultations', $data)->assertRedirect('https://issuer-test.example/challenge');
+    $id = DB::table('consultations')->sole()->id;
+    $this->post('/consultations', $data)->assertConflict();
+    $this->get('/consultations?payment_return=1')->assertRedirect('/consultations/'.$id);
+    $this->get('/consultations/'.$id)->assertOk()->assertSee('Checking your payment automatically');
+    $this->postJson('/consultations/'.$id.'/payment/status')->assertOk()
+        ->assertJson(['status' => 'awaiting_payment', 'payment_state' => 'awaiting_authorization', 'checkout_available' => true]);
+    expect($workflow->offer($doctor))->toBeNull();
+    expect(Http::recorded(fn (Request $r) => $r->method() === 'POST')->count())->toBe(1);
+    $this->assertDatabaseCount('doctor_earnings', 0);
+});

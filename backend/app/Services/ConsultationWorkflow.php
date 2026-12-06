@@ -44,7 +44,12 @@ class ConsultationWorkflow
             abort_unless($this->eligible($user), 403);
         }
         $this->expire();
-        $history = DB::table('consultations')->where($user->role.'_id', $user->id)->orderByDesc('id')->paginate(20);
+        $history = $user->role === 'patient'
+            ? DB::table('consultations')->leftJoin('users', 'users.id', '=', 'consultations.doctor_id')
+                ->where('consultations.patient_id', $user->id)->orderByDesc('consultations.id')
+                ->paginate(5, ['consultations.id', 'consultations.status', 'consultations.requested_at', 'users.name as doctor_name'])
+                ->fragment('consultation-history')
+            : DB::table('consultations')->where('doctor_id', $user->id)->orderByDesc('id')->paginate(20);
         $active = DB::table('consultations')->where($user->role.'_id', $user->id)->whereIn('status', self::ACTIVE)->first();
         $online = $user->role === 'doctor' && $this->available($user);
         $wantsConsulting = $user->role === 'doctor' && DB::table('doctor_presence')->where('doctor_id', $user->id)->where('wants_consulting', true)->exists();

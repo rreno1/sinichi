@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\PatientProfileVersion;
 use App\Services\ClinicalDocuments;
 use App\Services\ConsultationWorkflow;
+use App\Services\Payments\PaidConsultations;
+use App\Services\Payments\XenditUnavailable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,26 +18,60 @@ use Illuminate\View\View;
 
 class WorkflowController extends Controller
 {
-    public function index(Request $request, ConsultationWorkflow $workflow): View
+    public function index(Request $request, ConsultationWorkflow $workflow, PaidConsultations $payments): View|RedirectResponse
     {
-        return view('sinichi::consultations.index', $workflow->workspace($request->user()));
+        $workspace = $workflow->workspace($request->user());
+        $patient = $request->user()->role === 'patient';
+        if ($patient && $request->boolean('payment_return') && $workspace['active']) {
+            return to_route('consultations.show', $workspace['active']->id);
+        }
+        $savedCard = $patient && ! $workspace['active'] ? $payments->savedCard($request->user()) : null;
+
+        return view('sinichi::consultations.index', $workspace + compact('savedCard'));
     }
 
-    public function request(Request $request, ConsultationWorkflow $workflow): RedirectResponse
+    public function request(Request $request, ConsultationWorkflow $workflow, PaidConsultations $payments): RedirectResponse
     {
-        $validator = Validator::make($request->all(), [
-            'concern' => ['required', 'string', 'max:1200'],
+        // The combined form explicitly affirms every readiness requirement. Older clients
+        // must still affirm each requirement individually and authorize separately.
+        $combined = $request->has('readiness') || $request->has('authorize') || $request->has('method');
+        $readiness = $combined ? ['readiness' => ['accepted']] : [
             'internet' => ['accepted'],
             'power' => ['accepted'],
             'privacy' => ['accepted'],
             'non_emergency' => ['accepted'],
             'fictional' => ['accepted'],
+        ];
+        $validator = Validator::make($request->all(), [
+            'concern' => ['required', 'string', 'max:1200'],
             'accepted_fee' => ['nullable', 'integer', 'min:0', 'max:10000000'],
+            ...$readiness,
+            ...($combined && $payments->enabled() ? [
+                'authorize' => ['accepted'],
+                'method' => ['required', 'in:new,saved'],
+                'card_reference' => ['required_if:method,saved', 'nullable', 'string', 'max:100'],
+            ] : []),
         ]);
         if ($validator->fails()) {
             return back()->withErrors($validator);
         }
-        $id = $workflow->request($request->user(), $validator->validated()['concern'], isset($validator->validated()['accepted_fee']) ? (int) $validator->validated()['accepted_fee'] : null);
+        $data = $validator->validated();
+        $saved = ($data['method'] ?? null) === 'saved';
+        if ($combined && $saved) {
+            $card = $payments->savedCard($request->user());
+            abort_unless($card && hash_equals($card->reference, $data['card_reference']), 409);
+        }
+        $id = $workflow->request($request->user(), $data['concern'], isset($data['accepted_fee']) ? (int) $data['accepted_fee'] : null);
+        if ($combined && isset($data['authorize'])) {
+            try {
+                $url = $payments->start($request->user(), $id, $saved, $data['card_reference'] ?? null);
+                if ($url) {
+                    return redirect()->away($url);
+                }
+            } catch (XenditUnavailable) {
+                return to_route('consultations.show', $id)->withErrors(['payment' => 'Payment could not be confirmed. Do not start another payment. Contact support if the status remains uncertain.']);
+            }
+        }
 
         return to_route('consultations.show', $id);
     }
@@ -86,7 +122,7 @@ class WorkflowController extends Controller
             ? DB::table('consultation_documents')->where('consultation_id', $consultation)->whereNotIn('id', DB::table('consultation_documents')->whereNotNull('supersedes_id')->select('supersedes_id'))->orderBy('id')->get(['id', 'kind', 'version'])
             : collect();
 
-        $payment = DB::table('consultation_payments')->where('consultation_id', $consultation)->first(['state', 'amount_minor']);
+        $payment = DB::table('consultation_payments')->where('consultation_id', $consultation)->first(['state', 'amount_minor', 'encrypted_checkout']);
 
         $savedCard = ! $doctor && $row->status === 'awaiting_payment' && ! $payment
             ? app(\App\Services\Payments\PaidConsultations::class)->savedCard($user) : null;

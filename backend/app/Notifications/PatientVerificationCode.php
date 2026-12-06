@@ -26,7 +26,7 @@ class PatientVerificationCode extends Notification implements ShouldBeEncrypted,
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Your Sinichi email verification code')
+            ->subject('Your agac telecare email verification code')
             ->line("Your verification code is **{$this->code}**.")
             ->line('It expires in 10 minutes. Enter it in the same browser where you registered.')
             ->line('If you did not start registration, ignore this email. Do not share this code.');

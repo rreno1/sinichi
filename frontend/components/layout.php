@@ -3,10 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#E6FFF7">
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#04140F">
-    <title><?= e($pageTitle) ?> · Sinichi</title>
+    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#FAF9F5">
+    <title><?= e($pageTitle) ?> · agac telecare</title>
     <link rel="stylesheet" href="<?= e(asset('css/output.css')) ?>?v=<?= e(filemtime(public_path('css/output.css'))) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/account.css')) ?>?v=<?= e(filemtime(public_path('css/account.css'))) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/interface.css')) ?>?v=<?= e(filemtime(public_path('css/interface.css'))) ?>">
@@ -22,7 +21,7 @@
     <?php endif; ?>
     <main class="frame <?= e($pageShell ?? 'shell--auth auth-layout') ?>" id="main" tabindex="-1">
         <?php if (! isset($pageShell)): ?>
-            <aside class="auth-aside" aria-label="About Sinichi">
+            <aside class="auth-aside" aria-label="About agac telecare">
                 <span class="brand-mark" aria-hidden="true">+</span>
                 <h2>Care starts with a conversation.</h2>
                 <p>A private space for your medical profile, consultation records and care journey.</p>

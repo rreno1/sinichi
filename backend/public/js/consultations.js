@@ -3,6 +3,26 @@
     const room = document.querySelector('[data-room-status]');
     const token = document.querySelector('input[name="_token"]')?.value;
     let busy = false;
+    const paymentWatch = document.querySelector('[data-payment-watch]');
+    let paymentBusy = false;
+    async function refreshPayment() {
+        if (!paymentWatch || !token || paymentBusy || document.hidden) return;
+        paymentBusy = true;
+        const message = paymentWatch.querySelector('[data-payment-message]');
+        try {
+            const response = await fetch(paymentWatch.dataset.paymentUrl, {
+                method: 'POST', headers: {'X-CSRF-TOKEN': token, 'Accept': 'application/json'},
+                credentials: 'same-origin', cache: 'no-store'
+            });
+            if (!response.ok) throw new Error('Payment status unavailable');
+            const result = await response.json();
+            if (result.status !== room.dataset.roomStatus || result.payment_state !== paymentWatch.dataset.paymentState || result.checkout_available !== (paymentWatch.dataset.checkoutAvailable === 'yes')) location.reload();
+            else if (message) message.textContent = 'Checking your payment automatically. Please do not start another payment.';
+        } catch {
+            if (message) message.textContent = 'Payment is not confirmed yet. We will check again. Do not start another payment.';
+        } finally { paymentBusy = false; }
+    }
+    if (paymentWatch) { void refreshPayment(); setInterval(refreshPayment, 10000); }
     async function refresh() {
         if (busy || document.hidden) return;
         busy = true;

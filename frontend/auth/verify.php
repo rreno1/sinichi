@@ -4,7 +4,7 @@ ob_start();
 ?>
     <p class="kicker">Account verification</p>
     <h1 id="page-title">Check your email</h1>
-    <p class="intro" id="code-help">Enter the six-digit code sent to your email. It expires after ten minutes. Keep this browser open while you check your inbox.</p>
+    <p class="intro" id="code-help">Enter the six-digit code from your email. It expires after ten minutes. Keep this browser open while checking your inbox.</p>
 <?php
 $introHtml = ob_get_clean();
 ob_start();

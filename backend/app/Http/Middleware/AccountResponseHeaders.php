@@ -18,7 +18,7 @@ class AccountResponseHeaders
             || ($request->routeIs('consultations.show') && app(\App\Services\ConsultationVideo::class)->enabled());
         $response->headers->set('Permissions-Policy', $deviceCheck ? 'camera=(self), microphone=(self), geolocation=()' : 'camera=(), microphone=(), geolocation=()');
         $media = $deviceCheck ? "; media-src 'self' blob:" : '';
-        $response->headers->set('Content-Security-Policy', "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'".$media);
+        $response->headers->set('Content-Security-Policy', "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'".$media);
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
 
         return $response;

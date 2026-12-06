@@ -24,7 +24,7 @@ function registrationCode(): string
     return Notification::sent(new AnonymousNotifiable, PatientVerificationCode::class)->last()->code;
 }
 
-it('does not create a patient until the mailbox code is confirmed, then requires a fresh login', function () {
+it('does not create a patient until the mailbox code is confirmed, then signs in only the newly verified patient', function () {
     Notification::fake();
     $data = patientForm(['role' => 'admin']);
     $this->post('/register', $data)->assertRedirect('/verify-email');
@@ -39,10 +39,11 @@ it('does not create a patient until the mailbox code is confirmed, then requires
     $pending = DB::table('pending_patient_registrations')->sole();
     expect($pending->code_digest)->not->toBe($code);
     expect($pending->password_hash)->not->toBe($data['password']);
-    $this->post('/verify-email', ['code' => $code])->assertRedirect('/login');
-    $this->assertGuest();
+    $this->post('/verify-email', ['code' => $code])->assertRedirect('/onboarding');
+    $this->assertAuthenticatedAs(User::where('email', 'patient@example.test')->sole());
     $this->assertDatabaseHas('users', ['email' => 'patient@example.test', 'role' => 'patient']);
     $this->assertDatabaseCount('pending_patient_registrations', 0);
+    $this->post('/logout')->assertRedirect('/login');
     $this->post('/verify-email', ['code' => $code])->assertRedirect('/register');
 
     $this->post('/login', ['email' => $data['email'], 'password' => $data['password']])->assertRedirect('/onboarding');
@@ -90,7 +91,7 @@ it('limits guesses and enforces the resend cooldown', function () {
     $this->travel(61)->seconds();
     $this->post('/verify-email/resend')->assertRedirect('/verify-email');
     Notification::assertSentOnDemandTimes(PatientVerificationCode::class, 2);
-    $this->post('/verify-email', ['code' => registrationCode()])->assertRedirect('/login');
+    $this->post('/verify-email', ['code' => registrationCode()])->assertRedirect('/onboarding');
 });
 
 it('does not replace an existing account or disclose it in the registration response', function () {

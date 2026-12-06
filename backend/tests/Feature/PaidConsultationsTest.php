@@ -123,3 +123,28 @@ it('fails closed when paid mode is requested without valid configuration or a ma
     expect(fn () => $workflow->request($patient, 'Fictional', 50000))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
     $this->assertDatabaseCount('consultations', 0);
 });
+
+it('starts secure new-card checkout directly from the combined request', function () {
+    paidRehearsalSettings();
+    [$patient, $doctor] = paidRehearsalUsers();
+    $workflow = app(ConsultationWorkflow::class);
+    $workflow->availability($doctor, true);
+    $data = ['concern' => 'Fictional concern', 'readiness' => '1', 'accepted_fee' => 50000, 'authorize' => '1', 'method' => 'new'];
+    Http::fake(['https://api.xendit.co/sessions' => fn (Request $r) => Http::response(paidSession($r['reference_id'], 'ACTIVE'))]);
+    $this->actingAs($patient)->post('/consultations', $data)->assertRedirect('https://checkout-staging.xendit.co/sessions/ps-paid');
+    $id = DB::table('consultations')->sole()->id;
+    expect($workflow->offer($doctor))->toBeNull();
+    Http::assertSent(fn (Request $r) => $r['capture_method'] === 'MANUAL'
+        && $r['success_return_url'] === 'https://sinichi-test.example/consultations?payment_return=1'
+        && ! isset($r['concern']));
+    $row = DB::table('consultation_payments')->sole();
+    Http::fake([
+        'https://api.xendit.co/sessions/ps-paid' => Http::response(paidSession($row->reference, 'COMPLETED')),
+        'https://api.xendit.co/v3/payments/py-paid' => Http::response(paidProvider($row->reference, 'AUTHORIZED')),
+    ]);
+    $this->postJson('/consultations/'.$id.'/payment/status')->assertOk()
+        ->assertJson(['status' => 'queued', 'payment_state' => 'authorized', 'checkout_available' => false]);
+    expect($workflow->offer($doctor)->id)->toBe($id);
+    $this->assertDatabaseCount('doctor_earnings', 0);
+    Http::assertNotSent(fn (Request $r) => str_ends_with($r->url(), '/capture'));
+});

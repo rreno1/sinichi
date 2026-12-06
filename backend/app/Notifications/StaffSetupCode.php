@@ -26,7 +26,7 @@ class StaffSetupCode extends Notification implements ShouldBeEncrypted, ShouldQu
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Sinichi Operations account setup')
+            ->subject('agac telecare Operations account setup')
             ->line('An administrator invited you to set up your individual staff account.')
             ->line('Your single-use setup code is: '.$this->code)
             ->action('Set up staff account', rtrim(config('app.url'), '/').route('staff.setup', absolute: false))

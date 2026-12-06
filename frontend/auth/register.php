@@ -2,9 +2,9 @@
 $pageTitle = ($doctor ?? false) ? 'Doctor registration' : 'Create an account';
 ob_start();
 ?>
-    <p class="kicker">Step 1 · Account setup</p>
+    <p class="kicker">Account setup</p>
     <h1 id="page-title"><?= e(($doctor ?? false) ? 'Create your doctor account' : 'Create your account') ?></h1>
-    <p class="intro"><?= e(($doctor ?? false) ? 'Use the private invitation from the administrator. We’ll confirm your email before professional verification.' : 'Start with your name and email. We’ll send a code to confirm your address.') ?></p>
+    <p class="intro"><?= e(($doctor ?? false) ? 'Use the private invitation from the administrator. We’ll confirm your email before professional verification.' : 'Your care starts here. Create an account and we’ll send a code to confirm your email.') ?></p>
 <?php
 $introHtml = ob_get_clean();
 ob_start();

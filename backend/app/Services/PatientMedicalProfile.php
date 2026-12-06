@@ -97,12 +97,27 @@ class PatientMedicalProfile
                 return ['kind' => 'finished'];
             }
 
-            $validator = Validator::make($input, $this->rules($step, $intent === 'continue'), [], self::FIELDS[$step]);
+            $validator = Validator::make($input, $this->rules($step, in_array($intent, ['continue', 'finish'], true)), [], self::FIELDS[$step]);
             if ($validator->fails()) {
                 return ['kind' => 'invalid', 'errors' => $validator->errors()];
             }
 
             $data = array_replace($data, $validator->validated());
+            if ($step === 2 && $intent === 'finish') {
+                // The first-time patient has reviewed both input screens. Keep the
+                // explicit review step for edits to already published profiles.
+                if ($this->latest($patient)) {
+                    return ['kind' => 'stale'];
+                }
+                $complete = Validator::make($data, $this->rules(1, true) + $this->rules(2, true), [], self::FIELDS[1] + self::FIELDS[2]);
+                if ($complete->fails()) {
+                    return ['kind' => 'invalid', 'errors' => $complete->errors()];
+                }
+                PatientProfileVersion::query()->create(['user_id' => $patient->getKey(), 'payload' => $complete->validated()]);
+                $draft?->delete();
+
+                return ['kind' => 'finished'];
+            }
             $current = max($draft?->step ?? 1, $intent === 'continue' ? $step + 1 : $step);
             $draft ??= new PatientProfileDraft(['user_id' => $patient->getKey()]);
             $draft->fill(['revision' => (string) Str::uuid(), 'step' => $current, 'payload' => $data])->save();

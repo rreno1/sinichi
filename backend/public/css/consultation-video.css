@@ -30,7 +30,8 @@
 .call-join { min-width: 8.5rem; }
 .call-active { display: flex; flex-wrap: wrap; gap: .45rem .6rem; align-items: stretch; justify-content: center; }
 .call-control { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .2rem; min-width: 4.2rem; min-height: 3.35rem; padding: .35rem .5rem; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: .9rem; font-weight: 650; font-size: .68rem; line-height: 1.12; cursor: pointer; }
-.call-control:hover, .call-control[data-off] { background: var(--mint-400); color: #04140f; }
+.call-control:hover { background: var(--wash); color: var(--accent); }
+.call-control[data-off] { background: var(--wash); color: var(--accent); border-color: var(--accent); }
 .call-control:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .call-control .call-off-mark { display: none; }
 .call-control[data-off] .call-off-mark { display: block; }
@@ -45,12 +46,8 @@
 
 .clinical-nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .3rem; padding: .35rem; border: 1px solid var(--line); background: var(--surface); border-radius: .85rem; margin-bottom: .75rem; }
 .clinical-nav button { min-height: var(--tap); padding: .35rem .2rem; border: 0; border-radius: .6rem; background: transparent; color: var(--muted); font-weight: 650; font-size: .9rem; cursor: pointer; }
-.clinical-nav button[aria-selected="true"] { background: var(--mint-400); color: #04140f; }
+.clinical-nav button[aria-selected="true"] { background: var(--accent); color: #ffffff; }
 .save-feedback:not(:empty) { position: sticky; bottom: .5rem; padding: .65rem; border: 1px solid var(--line); background: var(--surface); border-radius: .65rem; z-index: 3; }
-@media (prefers-color-scheme: dark) {
-    [data-call-state="pending"] .call-status::before { color: #ffc66e; }
-    [data-call-state="connected"] .call-status::before { color: #65e9ab; }
-}
 @media (min-width: 64rem) {
     .room-layout--doctor { grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); }
     .room-layout--doctor .video-panel { position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow: auto; }
