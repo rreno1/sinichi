@@ -1,7 +1,7 @@
 <?php
 $pageTitle = 'Payment method';
 $pageShell = 'shell--workspace';
-$pageSurface = 'workspace wizard';
+$pageSurface = 'workspace wizard onboarding-card payment-onboarding';
 ob_start();
 ?>
 <p class="kicker">Payment preferences · Optional</p>
@@ -12,6 +12,10 @@ $introHtml = ob_get_clean();
 ob_start();
 $state = $preference->state ?? 'not_started';
 ?>
+<form class="payment-skip" method="post" action="<?= e(route('payment-methods.skip')) ?>">
+    <?= csrf_field() ?>
+    <button class="secondary" type="submit"><?= $state === 'saved' ? 'Continue to dashboard' : 'Skip for now' ?></button>
+</form>
 <div class="card-preview" aria-hidden="true"><strong>agac telecare</strong><span>•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</span><small>VISA / MASTERCARD</small></div>
 <section class="care panel">
     <h2>Secure card setup</h2><ul class="benefits"><?php foreach (["Faster checkout when you need prompt medical advice", "No consultation charge for saving a card", "Confirm every consultation payment"] as $benefit): ?><li><?= view('sinichi::components.icon', ['icon' => 'check'])->render() ?><?= e($benefit) ?></li><?php endforeach; ?></ul>
@@ -48,10 +52,7 @@ $state = $preference->state ?? 'not_started';
         </form>
     <?php endif; ?>
 </section>
-<form method="post" action="<?= e(route('payment-methods.skip')) ?>">
-    <?= csrf_field() ?>
-    <button class="secondary" type="submit"><?= $state === 'saved' ? 'Continue to dashboard' : 'Skip for now' ?></button>
-</form>
+
 <?php
 $contentHtml = ob_get_clean();
 require __DIR__.'/../components/layout.php';

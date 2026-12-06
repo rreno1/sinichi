@@ -158,3 +158,8 @@ dialog h2 { margin-top: 0; }
 .onboarding-form .form-actions { margin-top: 0; gap: .5rem; }
 .onboarding-form .form-actions .primary { width: 100%; }
 .onboarding-form .form-actions .quiet { font-size: .9rem; }
+
+.payment-onboarding .payment-skip { margin-top: .75rem; }
+.payment-onboarding .payment-skip button { color: var(--accent); }
+.payment-onboarding .card-preview { margin: 1rem auto; }
+.card-preview strong { font-family: 'Poppins', system-ui, sans-serif; font-weight: 600; }

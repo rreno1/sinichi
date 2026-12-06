@@ -128,7 +128,7 @@ ob_start();
         <div class="form-actions">
             <?php if ($step === 3 || ($step === 2 && ! $editing)): ?>
                 <button class="primary" name="intent" value="finish" type="submit">Save profile <?= view('sinichi::components.icon', ['icon' => 'arrow'])->render() ?></button>
-                <?php if ($step === 2): ?><button class="quiet" name="intent" value="continue" type="submit">Review answers</button><?php endif; ?>
+                <?php if ($step === 2): ?><button class="quiet" name="intent" value="continue" type="submit">Review answers</button> <button class="quiet" name="intent" value="save" type="submit" formnovalidate>Save draft</button><?php endif; ?>
             <?php else: ?>
                 <button class="primary" name="intent" value="continue" type="submit">Continue <?= view('sinichi::components.icon', ['icon' => 'arrow'])->render() ?></button>
                 <button class="quiet" name="intent" value="save" type="submit" formnovalidate>Save draft</button>

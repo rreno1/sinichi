@@ -96,3 +96,20 @@ it('gives only the published profile and no unauthorised booking or coverage end
         $this->post($unavailable)->assertNotFound();
     }
 });
+
+it('lets a new patient finish directly after the two input screens without weakening validation', function () {
+    $patient = User::factory()->create();
+    $this->actingAs($patient)->post('/onboarding/2', ['revision' => '', 'intent' => 'finish'])->assertRedirect('/onboarding');
+    $this->assertDatabaseCount('patient_profile_versions', 0);
+    $this->post('/onboarding/1', ['revision' => '', 'intent' => 'continue', 'birth_date' => '1990-05-11'])->assertRedirect('/onboarding/2');
+    $revision = draftRevision($patient);
+    $this->post('/onboarding/2', ['revision' => $revision, 'intent' => 'finish', 'allergies' => str_repeat('a', 1201)])->assertStatus(422);
+    $this->assertDatabaseCount('patient_profile_versions', 0);
+    $this->post('/onboarding/2', ['revision' => $revision, 'intent' => 'finish', 'allergies' => 'Not sure'])->assertRedirect('/dashboard');
+    expect(PatientProfileVersion::query()->where('user_id', $patient->id)->sole()->payload['allergies'])->toBe('Not sure');
+    $this->assertDatabaseCount('patient_profile_drafts', 0);
+    $this->post('/profile/edit')->assertRedirect('/onboarding');
+    $this->post('/onboarding/1', ['revision' => draftRevision($patient), 'intent' => 'continue', 'birth_date' => '1990-05-11'])->assertRedirect('/onboarding/2');
+    $this->post('/onboarding/2', ['revision' => draftRevision($patient), 'intent' => 'finish', 'allergies' => 'None'])->assertRedirect('/onboarding');
+    $this->assertDatabaseCount('patient_profile_versions', 1);
+});
