@@ -46,26 +46,24 @@ ob_start();
 <?php elseif (! $isDoctor): ?>
     <section class="care panel"><h2>See a Doctor Now</h2>
         <p class="notice notice--caution">For emergencies or severe symptoms, seek emergency care immediately. Do not wait in a consultation queue.</p>
-        <form class="fields" data-request-steps method="post" action="<?= e(route('consultations.request')) ?>">
+        <form class="fields request-form" method="post" action="<?= e(route('consultations.request')) ?>">
             <?= csrf_field() ?>
-            <p class="step-progress" data-step-progress hidden></p>
-            <fieldset class="request-step" data-request-step><legend>1. Reason for consultation</legend>
+            <fieldset class="request-step"><legend>Reason for consultation</legend>
                 <label for="concern">Fictional consultation concern</label><textarea id="concern" name="concern" maxlength="1200" required></textarea>
             </fieldset>
-            <fieldset class="request-step" data-request-step><legend>2. Prepare for your consultation</legend>
+            <fieldset class="request-step"><legend>Before your visit</legend>
                 <div class="fields">
                 <?php foreach (['internet' => 'I have a stable internet connection.', 'power' => 'My device has sufficient charge or a reliable power supply.', 'privacy' => 'I am in a private, suitable environment.', 'non_emergency' => 'This is not an emergency.', 'fictional' => 'I will use fictional test information only.'] as $key => $label): ?>
                     <label><input type="checkbox" name="<?= e($key) ?>" value="1" required> <?= e($label) ?></label>
                 <?php endforeach; ?>
                 </div>
             </fieldset>
-            <fieldset class="request-step" data-request-step><legend>3. Review and request</legend>
-                <div class="notice"><strong>Rehearsal fee: ₱<?= e(number_format($fee / 100, 2)) ?></strong>
+            <fieldset class="request-step"><legend>Consultation fee</legend>
+                <div class="notice fee-summary"><strong>Rehearsal fee: ₱<?= e(number_format($fee / 100, 2)) ?></strong>
                 <?php if ($fee): ?><p>Test mode only. Authorize the displayed amount on Xendit's secure checkout before joining the queue. Use test cards only.</p><?php else: ?><p>No card information is collected. No money will be charged.</p><?php endif; ?></div>
-                <p>Self-pay amount: ₱<?= e(number_format($fee / 100, 2)) ?>.</p>
                 <input type="hidden" name="accepted_fee" value="<?= e($fee) ?>">
             </fieldset>
-            <div class="actions"><button class="secondary" type="button" data-step-back hidden>Back</button><button class="primary" type="button" data-step-next hidden>Continue</button><button class="primary" type="submit" data-step-submit>Request rehearsal consultation</button></div>
+            <div class="actions"><button class="primary" type="submit">Request rehearsal consultation</button></div>
         </form>
     </section>
 <?php endif; ?>

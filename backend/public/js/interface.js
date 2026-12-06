@@ -21,44 +21,6 @@
         });
         wrap.append(button);
     });
-    for (const form of document.querySelectorAll('[data-request-steps]')) {
-        const steps = [...form.querySelectorAll('[data-request-step]')];
-        const next = form.querySelector('[data-step-next]');
-        const back = form.querySelector('[data-step-back]');
-        const submit = form.querySelector('[data-step-submit]');
-        const progress = form.querySelector('[data-step-progress]');
-        let current = 0;
-        const render = (index, focus = false) => {
-            current = index;
-            steps.forEach((step, i) => { step.hidden = i !== current; });
-            next.hidden = current === steps.length - 1;
-            submit.hidden = current !== steps.length - 1;
-            back.hidden = current === 0;
-            progress.hidden = false;
-            progress.textContent = 'Step ' + (current + 1) + ' of ' + steps.length;
-            if (focus) {
-                const legend = steps[current].querySelector('legend');
-                legend.tabIndex = -1;
-                legend.focus();
-            }
-        };
-        next.addEventListener('click', () => {
-            const fields = [...steps[current].querySelectorAll('input, select, textarea')];
-            if (fields.every(field => field.reportValidity())) render(current + 1, true);
-        });
-        back.addEventListener('click', () => render(Math.max(0, current - 1), true));
-        form.addEventListener('invalid', event => {
-            const index = steps.findIndex(step => step.contains(event.target));
-            if (index >= 0 && steps[index].hidden) render(index);
-        }, true);
-        form.addEventListener('submit', event => {
-            if (current !== steps.length - 1) {
-                event.preventDefault();
-                next.click();
-            }
-        });
-        render(0);
-    }
     document.querySelectorAll('[data-clinical-tabs]').forEach(container => {
         const list = container.querySelector('[data-tab-list]');
         if (!list) return;

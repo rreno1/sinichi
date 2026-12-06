@@ -3,9 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#E6FFF7">
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#04140F">
+    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#FAF9F5">
     <title><?= e($pageTitle) ?> · Sinichi</title>
     <link rel="stylesheet" href="<?= e(asset('css/output.css')) ?>?v=<?= e(filemtime(public_path('css/output.css'))) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/account.css')) ?>?v=<?= e(filemtime(public_path('css/account.css'))) ?>">
