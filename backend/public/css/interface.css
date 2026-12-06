@@ -163,3 +163,47 @@ dialog h2 { margin-top: 0; }
 .payment-onboarding .payment-skip button { color: var(--accent); }
 .payment-onboarding .card-preview { margin: 1rem auto; }
 .card-preview strong { font-family: 'Poppins', system-ui, sans-serif; font-weight: 600; }
+
+/* Shared patient history: compact table with touch-friendly mobile rows. */
+.visit-history { scroll-margin-top: 1rem; }
+.visit-history-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; margin-bottom: .85rem; }
+.visit-history-heading h2, .visit-history-heading p { margin: 0; }
+.visit-history-heading .hint { margin-top: .25rem; }
+.visit-count { color: var(--accent); font-size: .85rem; font-weight: 650; background: var(--wash); padding: .35rem .65rem; border-radius: 999px; white-space: nowrap; }
+.visit-table-panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; min-width: 0; }
+.visit-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .92rem; }
+.visit-table th { background: var(--wash); color: var(--muted); font-size: .78rem; font-weight: 650; }
+.visit-table td, .visit-table th { padding: .85rem 1rem; vertical-align: middle; }
+.visit-table tbody tr { border-top: 1px solid var(--line); }
+.visit-table tbody tr:hover { background: var(--wash); }
+.visit-table time { display: grid; gap: .15rem; white-space: nowrap; }
+.visit-table time small { color: var(--muted); font-size: .8rem; }
+.visit-doctor { overflow-wrap: anywhere; }
+.visit-action { text-align: right; }
+.visit-link { display: inline-flex; align-items: center; gap: .35rem; min-height: var(--tap); color: var(--accent); text-decoration: none; font-weight: 650; white-space: nowrap; }
+.visit-link:hover { text-decoration: underline; }
+.visit-link .icon, .visit-page .icon { width: 1rem; height: 1rem; }
+.visit-table .status-pill[data-state="completed"] { color: #216348; background: #edf5ef; }
+.visit-table .status-pill[data-state="cancelled"], .visit-table .status-pill[data-state="expired"], .visit-table .status-pill[data-state="interrupted"] { color: #53645b; background: #f1f2ef; }
+.visit-table .status-pill[data-state="awaiting_payment"] { color: #743922; background: #fff3eb; }
+.visit-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem; border-top: 1px solid var(--line); padding: .6rem .85rem; }
+.visit-pagination p { margin: 0; }
+.visit-page-controls { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+.visit-page { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-height: var(--tap); padding: .3rem .5rem; color: var(--accent); border: 1px solid var(--line); border-radius: .5rem; font-size: .85rem; font-weight: 650; text-decoration: none; }
+.visit-page:hover { background: var(--wash); }
+.visit-page--disabled { color: var(--muted); opacity: .6; }
+.visit-page-number { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+.visit-mobile-label { display: none; }
+.visit-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 40rem) {
+    .visit-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .visit-table, .visit-table tbody { display: block; }
+    .visit-table tbody tr { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: .15rem .5rem; padding: .75rem; }
+    .visit-table tbody tr:first-child { border-top: 0; }
+    .visit-table td { display: block; padding: .2rem 0; min-width: 0; }
+    .visit-mobile-label { display: block; color: var(--muted); font-size: .73rem; margin-bottom: .2rem; }
+    .visit-action, .visit-status { align-self: center; }
+    .visit-status .status-pill { overflow-wrap: anywhere; }
+    .visit-pagination { justify-content: center; }
+    .visit-page-controls { width: 100%; justify-content: space-between; }
+}

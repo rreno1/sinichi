@@ -139,3 +139,28 @@ it('records patient-confirmed clinical completion despite failed payment without
     $this->assertDatabaseCount('doctor_earnings', 0);
     $this->assertDatabaseCount('consultation_payments', 0);
 });
+
+it('paginates only the signed-in patient visits and keeps the active visit independent of the page', function () {
+    enableRehearsal();
+    [$patient, $doctor] = rehearsalUsers();
+    [$other] = rehearsalUsers();
+    $doctor->update(['name' => 'Synthetic Doctor']);
+    $workflow = app(ConsultationWorkflow::class);
+    $ids = [];
+    foreach (range(1, 7) as $number) {
+        $id = $workflow->request($patient, 'Private concern '.$number);
+        $workflow->leave($patient, $id);
+        DB::table('consultations')->where('id', $id)->update(['doctor_id' => $doctor->id, 'status' => 'completed']);
+        $ids[] = $id;
+    }
+    $otherId = $workflow->request($other, 'Other private concern');
+    $active = $workflow->request($patient, 'Current private concern');
+    $this->actingAs($patient)->get('/dashboard')->assertOk()->assertSee('1–5 of 8 visits')
+        ->assertSee('Synthetic Doctor')->assertSee('Resume consultation')->assertDontSee(route('consultations.show', $ids[0]), false)
+        ->assertDontSee(route('consultations.show', $otherId), false)->assertDontSee('Private concern');
+    $this->get('/dashboard?page=2')->assertOk()->assertSee('6–8 of 8 visits')
+        ->assertSee(route('consultations.show', $ids[0]), false)->assertSee(route('consultations.show', $active), false)
+        ->assertDontSee(route('consultations.show', $otherId), false);
+    $this->get('/consultations?page=2')->assertOk()->assertSee('6–8 of 8 visits')
+        ->assertSee('Page 2 of 2')->assertDontSee(route('consultations.show', $otherId), false);
+});
