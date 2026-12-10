@@ -1,0 +1,71 @@
+name: Agac verified deployment
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Release operation
+        type: choice
+        options: [deploy, verify, rollback]
+        required: true
+      commit:
+        description: Exact full commit SHA
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  deployment-contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+      - run: bash deploy/check-contract.sh
+      - run: php -l deploy/check-runtime.php
+      - run: bash deploy/test-contract.sh
+  accounts:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/rebuild-accounts.yml
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: [deployment-contract, accounts]
+    runs-on: ubuntu-24.04
+    environment: agac-preview
+    concurrency:
+      group: agac-preview-host
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate request and run official release command
+        env:
+          OPERATION: ${{ inputs.operation }}
+          TARGET_SHA: ${{ inputs.commit }}
+          HOST: ${{ vars.AGAC_SSH_HOST }}
+          SSH_USER: ${{ vars.AGAC_SSH_USER }}
+          PORT: ${{ vars.AGAC_SSH_PORT }}
+          SSH_KEY: ${{ secrets.AGAC_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.AGAC_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [[ "$OPERATION" =~ ^(deploy|verify|rollback)$ && "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$OPERATION" == deploy ]]; then [[ "$TARGET_SHA" == "$GITHUB_SHA" ]]; fi
+          [[ "$HOST" =~ ^[A-Za-z0-9.-]+$ && "$SSH_USER" =~ ^[A-Za-z0-9_-]+$ && "$PORT" =~ ^[0-9]{1,5}$ ]]
+          [[ -n "$SSH_KEY" && -n "$KNOWN_HOSTS" ]]
+          umask 077
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$temp/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$temp/known_hosts"
+          ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
+            -o UserKnownHostsFile="$temp/known_hosts" -o GlobalKnownHostsFile=/dev/null \
+            -o ConnectTimeout=15 -i "$temp/key" -p "$PORT" -- "$SSH_USER@$HOST" \
+            "bash -s -- $OPERATION $TARGET_SHA" < deploy/release.sh
