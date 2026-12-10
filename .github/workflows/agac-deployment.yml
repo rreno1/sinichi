@@ -32,6 +32,7 @@ jobs:
         run: git ls-files backend/public
       - run: php -l deploy/check-runtime.php
       - run: bash deploy/test-contract.sh
+      - run: bash deploy/test-release.sh
   accounts:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/rebuild-accounts.yml
