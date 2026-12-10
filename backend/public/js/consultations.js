@@ -2,6 +2,18 @@
     const presence = document.querySelector('[data-availability]');
     const room = document.querySelector('[data-room-status]');
     const token = document.querySelector('input[name="_token"]')?.value;
+    const requestForm = document.querySelector('.request-form');
+    if (requestForm) {
+        const submit = requestForm.querySelector('button[type="submit"]');
+        const concern = requestForm.querySelector('[name="concern"]');
+        const readiness = requestForm.querySelector('[name="readiness"]');
+        if (submit && concern && readiness) {
+            const syncRequest = () => { submit.disabled = !concern.value.trim() || !readiness.checked; };
+            requestForm.addEventListener('input', syncRequest);
+            requestForm.addEventListener('change', syncRequest);
+            syncRequest();
+        }
+    }
     let busy = false;
     const paymentWatch = document.querySelector('[data-payment-watch]');
     let paymentBusy = false;
