@@ -140,7 +140,15 @@ class OwnerAcceptanceTest extends TestCase
         $this->get(self::ORIGIN.'/register')->assertOk()->assertSee('Consultations are free.');
         $this->get(self::ORIGIN.'/consultations')->assertRedirect(self::ORIGIN.'/login');
         $this->getJson(self::ORIGIN.'/consultations')->assertUnauthorized()->assertHeaderMissing('WWW-Authenticate');
-        $this->post(self::ORIGIN.'/login', ['email' => 'unapproved@example.test'])->assertForbidden();
+        $this->postJson(self::ORIGIN.'/login', ['email' => 'unapproved@example.test'])->assertForbidden();
+        foreach (['/register', '/login', '/doctor/register', '/forgot-password'] as $path) {
+            $this->post(self::ORIGIN.$path, [
+                'email' => 'unapproved@example.test',
+                'password' => 'fictional-password-should-not-be-flashed',
+            ])->assertRedirect(self::ORIGIN.$path)
+                ->assertSessionHasErrors('email')
+                ->assertSessionMissing('_old_input.password');
+        }
         $this->actingAs(new User(['email' => 'unapproved@example.test']));
         $this->get(self::ORIGIN.'/consultations')->assertForbidden();
         $this->get(self::ORIGIN.'/payment-methods')->assertNotFound();
