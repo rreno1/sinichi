@@ -12,12 +12,16 @@ $fail = static function (string $reason): never {
     exit(1);
 };
 
-if (! $app->environment('production') || ! config('pilot.synthetic_only') || config('app.debug') || ! config('app.key')
+if (! config('pilot.synthetic_only')) {
+    $fail('synthetic-only mode is mandatory');
+}
+
+if (! $app->environment('production') || config('app.debug') || ! config('app.key')
     || config('app.url') !== getenv('AGAC_EXPECTED_URL')
     || ! config('session.secure') || ! config('session.encrypt')
     || config('session.driver') !== 'database' || config('cache.default') !== 'database'
     || config('queue.default') !== 'database') {
-    $fail('synthetic-only environment, origin or persistence configuration does not match the approved contract');
+    $fail('environment, origin or persistence configuration does not match the approved contract');
 }
 
 foreach (['pilot.consultation_rehearsal', 'pilot.doctor_review', 'pilot.video_sandbox', 'video.enabled', 'premium.rehearsal', 'xendit.enabled', 'xendit.paid_rehearsal', 'xendit.saved_card_rehearsal'] as $flag) {
