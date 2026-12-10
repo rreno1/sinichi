@@ -74,7 +74,8 @@ it('authorizes an explicitly selected saved card once and waits for verified iss
             return Http::response(paidProvider($row->reference, 'AUTHORIZED') + ['payment_token_id' => 'pt-saved']);
         },
     ]);
-    $data = ['authorize' => '1', 'method' => 'saved'];
+    $reference = DB::table('patient_payment_preferences')->where('user_id', $patient->id)->value('reference');
+    $data = ['authorize' => '1', 'method' => 'saved', 'card_reference' => $reference];
     $this->post("/consultations/$id/payment", $data)->assertRedirect('https://issuer-test.example/challenge');
     $this->post("/consultations/$id/payment", $data)->assertRedirect('https://issuer-test.example/challenge');
     expect($requestCount)->toBe(1);
@@ -104,8 +105,8 @@ it('rejects unapproved issuer destinations without retrying a financial mutation
         'https://api.xendit.co/v3/payment_requests/pr-paid' => fn () => Http::response(savedCardRequest(DB::table('consultation_payments')->sole()->reference, 'REQUIRES_ACTION', 'https://issuer-test.example.evil.test/challenge')),
     ]);
     $payments = app(PaidConsultations::class);
-    expect(fn () => $payments->start($patient, $id, true))->toThrow(XenditUnavailable::class);
-    expect(fn () => $payments->start($patient, $id, true))->toThrow(XenditUnavailable::class);
+    expect(fn () => $payments->start($patient, $id, true, DB::table('patient_payment_preferences')->where('user_id', $patient->id)->value('reference')))->toThrow(XenditUnavailable::class);
+    expect(fn () => $payments->start($patient, $id, true, DB::table('patient_payment_preferences')->where('user_id', $patient->id)->value('reference')))->toThrow(XenditUnavailable::class);
     $this->assertDatabaseHas('consultation_payments', ['consultation_id' => $id, 'state' => 'awaiting_authorization', 'payment_request_id' => 'pr-paid', 'encrypted_checkout' => null]);
     expect($workflow->offer($doctor))->toBeNull();
     expect(Http::recorded(fn (Request $r) => $r->method() === 'POST')->count())->toBe(1);
@@ -117,13 +118,13 @@ it('does not use a disabled saved-card feature or a mismatched provider token', 
     savedCardFixture($patient);
     $id = app(ConsultationWorkflow::class)->request($patient, 'Fictional', 50000);
     config(['xendit.saved_card_rehearsal' => false]);
-    $this->actingAs($patient)->post("/consultations/$id/payment", ['authorize' => '1', 'method' => 'saved'])->assertConflict();
+    $this->actingAs($patient)->post("/consultations/$id/payment", ['authorize' => '1', 'method' => 'saved', 'card_reference' => DB::table('patient_payment_preferences')->where('user_id', $patient->id)->value('reference')])->assertConflict();
     $this->assertDatabaseCount('consultation_payments', 0);
     config(['xendit.saved_card_rehearsal' => true]);
     Http::fake([
         'https://api.xendit.co/v3/payment_tokens/pt-saved' => Http::response(array_replace(savedCardToken(), ['customer_id' => 'other-customer'])),
     ]);
-    expect(fn () => app(PaidConsultations::class)->start($patient, $id, true))->toThrow(XenditUnavailable::class);
+    expect(fn () => app(PaidConsultations::class)->start($patient, $id, true, DB::table('patient_payment_preferences')->where('user_id', $patient->id)->value('reference')))->toThrow(XenditUnavailable::class);
     $this->assertDatabaseCount('consultation_payments', 0);
     Http::assertNotSent(fn (Request $r) => $r->method() === 'POST');
 });
@@ -160,4 +161,20 @@ it('combines the request and saved-card authorization without an extra payment p
     expect($workflow->offer($doctor))->toBeNull();
     expect(Http::recorded(fn (Request $r) => $r->method() === 'POST')->count())->toBe(1);
     $this->assertDatabaseCount('doctor_earnings', 0);
+});
+
+it('rejects missing or stale card selection on the separate payment form before provider calls', function () {
+    paidRehearsalSettings();
+    [$patient] = paidRehearsalUsers();
+    savedCardFixture($patient);
+    $id = app(ConsultationWorkflow::class)->request($patient, 'Fictional concern', 50000);
+    Http::fake();
+    $this->actingAs($patient)->from("/consultations/$id")->post("/consultations/$id/payment", [
+        'authorize' => '1', 'method' => 'saved',
+    ])->assertSessionHasErrors('card_reference');
+    $this->post("/consultations/$id/payment", [
+        'authorize' => '1', 'method' => 'saved', 'card_reference' => 'replaced-card',
+    ])->assertConflict();
+    $this->assertDatabaseCount('consultation_payments', 0);
+    Http::assertNothingSent();
 });
