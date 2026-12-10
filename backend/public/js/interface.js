@@ -1,5 +1,6 @@
 (() => {
     'use strict';
+    // Load the shared toast API before other page-specific feedback handlers.
     // Progressive enhancements. The original forms remain usable without JavaScript.
     document.querySelectorAll('.auth-card input[type="password"][autocomplete="current-password"], .auth-card input[type="password"][autocomplete="new-password"]').forEach(input => {
         const wrap = document.createElement('div');
