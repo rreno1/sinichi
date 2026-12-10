@@ -28,6 +28,8 @@ jobs:
         with:
           php-version: '8.4'
       - run: bash deploy/check-contract.sh
+      - if: failure()
+        run: git ls-files backend/public
       - run: php -l deploy/check-runtime.php
       - run: bash deploy/test-contract.sh
   accounts:
