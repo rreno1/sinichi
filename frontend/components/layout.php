@@ -19,6 +19,7 @@
     <?php if (config('pilot.synthetic_only')): ?>
         <aside class="frame pilot-notice" aria-label="Test preview notice">Test preview. Use fictional information only.</aside>
     <?php endif; ?>
+    <?= view('sinichi::components.toasts', ['toastFields' => $fieldErrors ?? null, 'toastStep' => $step ?? null, 'toastProfileFields' => $fields ?? []])->render() ?>
     <main class="frame <?= e($pageShell ?? 'shell--auth auth-layout') ?>" id="main" tabindex="-1">
         <?php if (! isset($pageShell)): ?>
             <aside class="auth-aside" aria-label="About agac telecare">
@@ -30,15 +31,6 @@
         <?php endif; ?>
         <section class="<?= e($pageSurface ?? 'card auth-card') ?>" aria-labelledby="page-title">
             <?= $introHtml ?>
-            <?php if (session('status')): ?>
-                <p class="status" role="status"><?= e(session('status')) ?></p>
-            <?php endif; ?>
-            <?php if ($errors->any()): ?>
-                <div class="errors" role="alert">
-                    <p>Check the following and try again:</p>
-                    <ul><?php foreach ($errors->all() as $error): ?><li><?= e($error) ?></li><?php endforeach; ?></ul>
-                </div>
-            <?php endif; ?>
             <?= $contentHtml ?>
         </section>
     </main>
