@@ -178,3 +178,36 @@ it('rejects missing or stale card selection on the separate payment form before 
     $this->assertDatabaseCount('consultation_payments', 0);
     Http::assertNothingSent();
 });
+
+it('recovers a saved-card request only with the exact stored token and provider reference', function () {
+    paidRehearsalSettings();
+    [$patient, $doctor] = paidRehearsalUsers();
+    savedCardFixture($patient);
+    $workflow = app(ConsultationWorkflow::class);
+    $payments = app(PaidConsultations::class);
+    $id = $workflow->request($patient, 'Fictional', 50000);
+    $workflow->availability($doctor, true);
+    $reference = DB::table('patient_payment_preferences')->where('user_id', $patient->id)->value('reference');
+    Http::fake([
+        'https://api.xendit.co/v3/payment_tokens/pt-saved' => Http::response(savedCardToken()),
+        'https://api.xendit.co/v3/payment_requests' => Http::response([], 503),
+    ]);
+    expect(fn () => $payments->start($patient, $id, true, $reference))->toThrow(XenditUnavailable::class);
+    $row = DB::table('consultation_payments')->sole();
+    Http::assertSent(fn (Request $request) => $request->method() === 'POST');
+    Http::fake([
+        'https://api.xendit.co/v3/payment_requests/pr-paid' => Http::sequence()
+            ->push(array_replace(savedCardRequest($row->reference, 'REQUIRES_ACTION'), ['payment_token_id' => 'other-token']))
+            ->push(savedCardRequest($row->reference, 'REQUIRES_ACTION'))
+            ->push(savedCardRequest($row->reference, 'REQUIRES_ACTION')),
+    ]);
+    $args = ['kind' => 'consultation', 'reference' => $row->reference, 'provider_id' => 'pr-paid'];
+    $this->artisan('payments:recover', $args)->assertFailed();
+    $this->assertDatabaseHas('consultation_payments', ['consultation_id' => $id, 'state' => 'creating', 'payment_request_id' => null]);
+    $this->artisan('payments:recover', $args)->assertSuccessful();
+    $this->assertDatabaseHas('consultation_payments', ['consultation_id' => $id, 'state' => 'awaiting_authorization', 'payment_request_id' => 'pr-paid']);
+    expect($payments->start($patient, $id, true, $reference))->toBe('https://issuer-test.example/challenge');
+    expect($workflow->offer($doctor))->toBeNull();
+    Http::assertNotSent(fn (Request $request) => $request->method() === 'POST');
+    $this->assertDatabaseCount('doctor_earnings', 0);
+});
