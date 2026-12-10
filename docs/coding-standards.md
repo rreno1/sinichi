@@ -28,11 +28,22 @@ shared only when they genuinely serve multiple pages. Do not weaken CSP:
 use a server-generated nonce for inline scripts and escape all data.
 
 PESO has a separate PHP document root and a Laravel JSON API under /api/v1.
-Sinichi currently serves protected Laravel views through backend/public.
+Agac Telecare currently serves protected Laravel views through backend/public.
+The first versioned API slice is the consultation status read, using the
+existing session, rehearsal gate, rate limit and participant check. The room
+uses this endpoint; the old web status route remains for compatibility.
+Supply page state from controllers; do not add direct service access in views.
 Before adopting independent PHP hosting, implement and test authoritative
 session/CSRF handling, role and record authorization, rate limits, sensitive
 response headers, and API parity. Do not expose current private views
 directly or introduce a second competing authentication flow.
+
+Migrate one complete feature at a time: session and CSRF contract, account
+and onboarding, consultation lifecycle and media, payment and protected clinical
+documents, then doctor/staff/admin workflows. Verify each slice before switching
+the document root. Retire compatibility routes only after client and test parity.
+Do not copy PESO domain logic or add a second backend, frontend framework,
+role system or billing workflow.
 
 ## Development
 
