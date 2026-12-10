@@ -14,6 +14,11 @@
             syncRequest();
         }
     }
+    const update = (element, text, kind, key) => {
+        if (!element || element.textContent === text) return;
+        element.textContent = text;
+        if (kind) window.agacToast?.(text, kind, key);
+    };
     let busy = false;
     const paymentWatch = document.querySelector('[data-payment-watch]');
     let paymentBusy = false;
@@ -31,7 +36,7 @@
             if (result.status !== room.dataset.roomStatus || result.payment_state !== paymentWatch.dataset.paymentState || result.checkout_available !== (paymentWatch.dataset.checkoutAvailable === 'yes')) location.reload();
             else if (message) message.textContent = 'Checking your payment automatically. Please do not start another payment.';
         } catch {
-            if (message) message.textContent = 'Payment is not confirmed yet. We will check again. Do not start another payment.';
+            update(message, 'Payment is not confirmed yet. We will check again. Do not start another payment.', 'warning', 'payment-status');
         } finally { paymentBusy = false; }
     }
     if (paymentWatch) { void refreshPayment(); setInterval(refreshPayment, 10000); }
@@ -44,7 +49,7 @@
                     method: 'POST', headers: {'X-CSRF-TOKEN': token, 'Accept': 'application/json'},
                     credentials: 'same-origin', cache: 'no-store'
                 });
-                if (!response.ok) { presence.textContent = 'Connection unavailable. New requests are paused.'; return; }
+                if (!response.ok) { update(presence, 'Connection unavailable. New requests are paused.', 'warning', 'presence'); return; }
                 const result = await response.json();
                 if (!result.online || String(result.offer ?? '') !== presence.dataset.offer) location.reload();
             }
@@ -65,16 +70,16 @@
                         video.dispatchEvent(new CustomEvent('consultation-state', {detail: result.status}));
                         room.dataset.roomStatus = result.status;
                         if (result.status !== 'completed' && document.querySelector('[data-live-save="notes"]')) {
-                            room.textContent = 'Consultation interrupted. Unsaved clinical text remains on this page; do not close it until the administrator advises how to proceed.';
+                            update(room, 'Consultation interrupted. Unsaved clinical text remains on this page; do not close it until the administrator advises how to proceed.', 'warning', 'room-status');
                             document.querySelectorAll('[data-live-save] button[type="submit"]').forEach(button => { button.disabled = true; });
                         } else location.reload();
                     } else if (document.querySelector('textarea')) {
-                        room.textContent = 'Status changed. Save any draft if possible, then refresh.';
+                        update(room, 'Status changed. Save any draft if possible, then refresh.', 'warning', 'room-status');
                     } else location.reload();
                 }
             }
         } catch {
-            if (presence) presence.textContent = 'Connection unavailable. New requests are paused.';
+            if (presence) update(presence, 'Connection unavailable. New requests are paused.', 'warning', 'presence');
         } finally { busy = false; }
     }
     if (presence || room) { setInterval(refresh, 5000); }
