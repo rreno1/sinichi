@@ -55,6 +55,14 @@ jobs:
       - run: composer validate --strict
       - run: composer audit --locked
       - run: cp .env.example .env && php artisan key:generate
+      - name: Reject non-synthetic release runtime
+        run: |
+          set -euo pipefail
+          if output=$(SINICHI_SYNTHETIC_PILOT=false php ../deploy/check-runtime.php 2>&1); then
+            echo 'Unsafe runtime unexpectedly accepted' >&2
+            exit 1
+          fi
+          grep -Fx 'Runtime check blocked: synthetic-only mode is mandatory' <<< "$output"
       - run: vendor/bin/pint --test
       - run: php artisan route:list && php artisan view:cache
       - run: php artisan test
