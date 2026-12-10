@@ -11,7 +11,7 @@ ob_start();
 ?>
     <form class="fields w-full" method="post" action="<?= e(route(($doctor ?? false) ? 'doctor.login' : 'login')) ?>">
         <?= csrf_field() ?>
-        <div><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="username" maxlength="254" value="<?= e(old('email')) ?>" required <?php if ($errors->has('email')): ?> aria-invalid="true" <?php endif; ?>></div>
+        <div><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="username" maxlength="254" value="<?= e(is_string(old('email')) ? old('email') : '') ?>" required <?php if ($errors->has('email')): ?> aria-invalid="true" <?php endif; ?>></div>
         <div><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
         <button class="primary" type="submit">Sign in</button>
     </form>

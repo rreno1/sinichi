@@ -60,7 +60,7 @@ it('binds the verification code to the initiating browser session', function () 
     $code = registrationCode();
     $this->withSession(['patient_registration' => Str::random(64)]);
     $this->from('/verify-email')->post('/verify-email', ['code' => $code])
-        ->assertRedirect('/verify-email')->assertSessionHasErrors('code');
+        ->assertRedirect('/register')->assertSessionHasErrors('email');
     $this->assertDatabaseCount('users', 0);
 });
 
@@ -70,7 +70,7 @@ it('does not accept an expired verification code', function () {
     $code = registrationCode();
     $this->travel(11)->minutes();
     $this->from('/verify-email')->post('/verify-email', ['code' => $code])
-        ->assertRedirect('/verify-email')->assertSessionHasErrors('code');
+        ->assertRedirect('/register')->assertSessionHasErrors('email');
     $this->assertDatabaseCount('users', 0);
 });
 
@@ -94,10 +94,12 @@ it('limits guesses and enforces the resend cooldown', function () {
     $this->post('/verify-email', ['code' => registrationCode()])->assertRedirect('/onboarding');
 });
 
-it('does not replace an existing account or disclose it in the registration response', function () {
+it('rejects an existing email before verification without replacing the account', function () {
     Notification::fake();
     $user = User::factory()->create(['email' => 'patient@example.test']);
-    $this->post('/register', patientForm())->assertRedirect('/verify-email');
+    $this->from('/register')->post('/register', patientForm())->assertRedirect('/register')
+        ->assertSessionHasErrors('email')->assertSessionMissing('patient_registration');
+    $this->get('/verify-email')->assertRedirect('/register');
     Notification::assertNothingSent();
     $this->assertDatabaseCount('pending_patient_registrations', 0);
     expect($user->fresh()->password)->toBe($user->password);
@@ -142,4 +144,45 @@ it('keeps passwords and failed verification codes out of flashed form input', fu
     $this->post('/register', patientForm());
     $this->from('/verify-email')->post('/verify-email', ['code' => 'bad'])
         ->assertSessionHasErrors('code')->assertSessionMissing('_old_input.code');
+});
+
+it('rejects exhausted registration send limits without entering verification', function () {
+    Notification::fake();
+    $key = 'patient-registration:'.hash('sha256', 'patient@example.test');
+    for ($attempt = 0; $attempt < 5; $attempt++) {
+        \Illuminate\Support\Facades\RateLimiter::hit($key, 3600);
+    }
+    $this->from('/register')->post('/register', patientForm())->assertRedirect('/register')
+        ->assertSessionHasErrors('email')->assertSessionMissing('patient_registration');
+    $this->assertDatabaseCount('pending_patient_registrations', 0);
+    Notification::assertNothingSent();
+});
+
+it('rejects resend after another registration creates the account', function () {
+    Notification::fake();
+    $this->post('/register', patientForm())->assertRedirect('/verify-email');
+    User::factory()->create(['email' => 'patient@example.test']);
+    $this->travel(61)->seconds();
+    $this->post('/verify-email/resend')->assertRedirect('/register')
+        ->assertSessionHasErrors('email')->assertSessionMissing('patient_registration');
+    Notification::assertSentOnDemandTimes(PatientVerificationCode::class, 1);
+    $this->assertDatabaseCount('users', 1);
+});
+
+it('renders validation errors instead of crashing on array-shaped account inputs', function () {
+    Notification::fake();
+    $this->from('/register')->post('/register', patientForm(['email' => ['invalid'], 'name' => ['invalid']]))
+        ->assertRedirect('/register')->assertSessionHasErrors(['email', 'name']);
+    $this->get('/register')->assertOk();
+    $this->from('/login')->post('/login', ['email' => ['invalid'], 'password' => 'a safe test password'])
+        ->assertRedirect('/login')->assertSessionHasErrors('email');
+    $this->get('/login')->assertOk();
+    $this->from('/forgot-password')->post('/forgot-password', ['email' => ['invalid']])
+        ->assertRedirect('/forgot-password')->assertSessionHasErrors('email');
+    $this->get('/forgot-password')->assertOk();
+    $this->from('/reset-password/test-token')->post('/reset-password', patientForm(['token' => 'test-token', 'email' => ['invalid']]))
+        ->assertRedirect('/reset-password/test-token')->assertSessionHasErrors('email');
+    $this->get('/reset-password/test-token')->assertOk();
+    Notification::assertNothingSent();
+    $this->assertDatabaseCount('users', 0);
 });

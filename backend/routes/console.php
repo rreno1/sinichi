@@ -4,6 +4,8 @@ use App\Services\ConsultationVideo;
 use App\Services\ConsultationWorkflow;
 use App\Services\DoctorInvitations;
 use App\Services\Payments\PaidConsultations;
+use App\Services\Payments\PatientPaymentMethods;
+use App\Services\Payments\XenditUnavailable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
@@ -48,3 +50,27 @@ Schedule::call(fn () => app(ConsultationVideo::class)->purge())
 
 Schedule::call(fn () => app(PaidConsultations::class)->sweep())
     ->name('reconcile-paid-rehearsals')->everyMinute()->withoutOverlapping();
+
+Artisan::command('payments:recover {kind} {reference} {provider_id}', function (): int {
+    // Operator-only, sandbox-only; no raw gateway payload, personal data or secrets printed.
+    $kind = $this->argument('kind');
+    $reference = $this->argument('reference');
+    $providerId = $this->argument('provider_id');
+    if (! app()->environment('local', 'testing') || ! in_array($kind, ['card', 'consultation'], true)
+        || ! is_string($reference) || ! Str::isUuid($reference) || ! is_string($providerId)) {
+        $this->error('Recovery requires a sandbox and a valid reference and provider ID.');
+
+        return 1;
+    }
+    try {
+        $service = $kind === 'card' ? app(PatientPaymentMethods::class) : app(PaidConsultations::class);
+        $service->recoverCreating($reference, $providerId);
+    } catch (XenditUnavailable|\Symfony\Component\HttpKernel\Exception\HttpException) {
+        $this->error('Recovery not verified. Keep the original request blocked; do not retry creation.');
+
+        return 1;
+    }
+    $this->info('Verified provider ID attached. Use the normal status check or scheduler to reconcile.');
+
+    return 0;
+})->purpose('Attach a verified existing sandbox provider operation without recreating it');

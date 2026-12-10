@@ -43,6 +43,17 @@ class XenditClient
         return $this->call('GET', '/sessions/'.$this->id($id));
     }
 
+    // Recovery reads only; the original UUID and provider customer must both match.
+    public function assertCustomer(string $id, int $patientId): void
+    {
+        $customer = $this->call('GET', '/customers/'.$this->id($id));
+        if (($customer['id'] ?? null) !== $id
+            || ($customer['reference_id'] ?? null) !== 'sinichi-patient-'.$patientId
+            || ($customer['type'] ?? null) !== 'INDIVIDUAL') {
+            throw new XenditUnavailable;
+        }
+    }
+
     public function token(string $id): array
     {
         return $this->call('GET', '/v3/payment_tokens/'.$this->id($id));

@@ -15,9 +15,9 @@ class PaymentController extends Controller
 {
     public function start(Request $request, PaidConsultations $payments, int $consultation): RedirectResponse
     {
-        $data = $request->validate(['authorize' => ['accepted'], 'method' => ['nullable', 'in:new,saved']]);
+        $data = $request->validate(['authorize' => ['accepted'], 'method' => ['nullable', 'in:new,saved'], 'card_reference' => ['required_if:method,saved', 'nullable', 'string', 'max:100']]);
         try {
-            $url = $payments->start($request->user(), $consultation, ($data['method'] ?? 'new') === 'saved');
+            $url = $payments->start($request->user(), $consultation, ($data['method'] ?? 'new') === 'saved', $data['card_reference'] ?? null);
 
             return $url ? redirect()->away($url) : to_route('consultations.show', $consultation);
         } catch (XenditUnavailable) {

@@ -35,7 +35,7 @@ $state = $preference->state ?? 'not_started';
     <?php elseif ($state === 'removing'): ?>
         <p role="status">Card removal is awaiting provider confirmation.</p>
     <?php endif; ?>
-    <?php if ($available && in_array($state, ['not_started','expired','removed','pending'], true)): ?>
+    <?php if ($available && (in_array($state, ['not_started','expired','removed'], true) || ($state === 'pending' && $preference->encrypted_checkout))): ?>
         <p class="hint">Development test mode. Use Xendit test cards only.</p>
         <form class="fields" method="post" action="<?= e(route('payment-methods.start')) ?>">
             <?= csrf_field() ?>
