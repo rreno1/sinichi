@@ -25,6 +25,7 @@ final class RestrictVideoSandbox
         abort_unless(
             ($read && in_array($path, ['/', 'login', 'doctor/login', 'dashboard', 'doctor/dashboard', 'consultations'], true))
             || ($read && preg_match('~\Aconsultations/[0-9]+(?:/status)?\z~', $path) === 1)
+            || ($read && preg_match('~\Aapi/v1/consultations/[0-9]+/status\z~', $path) === 1)
             || ($post && in_array($path, ['login', 'doctor/login', 'logout', 'consultations', 'consultations/availability', 'consultations/heartbeat'], true))
             || ($post && preg_match('~\Aconsultations/[0-9]+/(?:join|leave|respond|video/(?:connect|poll|signal|disconnect))\z~', $path) === 1),
             404
