@@ -104,6 +104,8 @@ it('does not retry uncertain setup or allow live credentials', function () {
     Http::fake(['https://api.xendit.co/sessions' => Http::response([], 503)]);
     $this->actingAs($patient)->post('/payment-methods/start', ['consent' => '1'])->assertRedirect('/payment-methods');
     $this->post('/payment-methods/start', ['consent' => '1'])->assertStatus(409);
+    $this->post('/payment-methods/refresh')->assertRedirect('/payment-methods')->assertSessionHasErrors('payment');
+    $this->assertDatabaseHas('patient_payment_preferences', ['user_id' => $patient->id, 'state' => 'creating']);
     Http::assertSentCount(1);
     config(['xendit.secret_key' => 'xnd_production_example']);
     expect(app(XenditClient::class)->enabled())->toBeFalse();
