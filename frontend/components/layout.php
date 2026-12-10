@@ -12,6 +12,7 @@
     <?php if ($pageStyles ?? false): ?>
         <link rel="stylesheet" href="<?= e(asset('css/consultation-video.css')) ?>?v=<?= e(filemtime(public_path('css/consultation-video.css'))) ?>">
     <?php endif; ?>
+    <script defer src="<?= e(asset('js/interface.js')) ?>?v=<?= e(filemtime(public_path('js/interface.js'))) ?>"></script>
 </head>
 <body class="min-h-screen antialiased">
     <a class="skip" href="#main">Skip to content</a>
@@ -37,6 +38,5 @@
     <?php if (auth()->check()): ?>
         <script defer src="<?= e(asset('js/navigation.js')) ?>?v=<?= e(filemtime(public_path('js/navigation.js'))) ?>"></script>
     <?php endif; ?>
-    <script defer src="<?= e(asset('js/interface.js')) ?>?v=<?= e(filemtime(public_path('js/interface.js'))) ?>"></script>
 </body>
 </html>
