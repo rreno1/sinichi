@@ -1,0 +1,13 @@
+# Review required when branch protection is configured.
+/deploy/ @rreno1
+/.github/ @rreno1
+/AGENTS.md @rreno1
+/backend/public/index.php @rreno1
+/backend/public/.htaccess @rreno1
+/backend/bootstrap/ @rreno1
+/backend/config/ @rreno1
+/backend/.env.example @rreno1
+/backend/composer.* @rreno1
+/backend/database/migrations/ @rreno1
+/frontend/package*.json @rreno1
+/backend/routes/ @rreno1
