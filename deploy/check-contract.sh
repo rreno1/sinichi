@@ -10,7 +10,7 @@ for dir in backend/database/migrations frontend/auth frontend/patients frontend/
 while IFS= read -r -d '' path; do
   [[ ! -L "$path" ]] || fail "public symlink $path"
   case "$path" in
-    backend/public/index.php|backend/public/.htaccess|backend/public/robots.txt|backend/public/favicon.ico|backend/public/css/*.css|backend/public/js/*.js|backend/public/images/*.png|backend/public/images/*.jpg|backend/public/images/*.webp|backend/public/fonts/*.woff2) ;;
+    backend/public/index.php|backend/public/.htaccess|backend/public/robots.txt|backend/public/favicon.ico|backend/public/css/*.css|backend/public/js/*.js|backend/public/images/*.png|backend/public/images/*.jpg|backend/public/images/*.webp|backend/public/fonts/*.woff2|backend/public/fonts/OFL-*.txt) ;;
     *) fail "unexpected public file $path";;
   esac
 done < <(find backend/public \( -type f -o -type l \) -print0)
