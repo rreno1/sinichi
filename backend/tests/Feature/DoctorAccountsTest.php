@@ -52,7 +52,7 @@ it('creates an isolated doctor account only after mailbox verification and consu
     $code = Notification::sent(new AnonymousNotifiable, PatientVerificationCode::class)->sole()->code;
     $this->get('/doctor/verify-email')->assertOk()->assertSee('Verification code');
     $this->withSession(['patient_registration' => session('doctor_registration')])
-        ->from('/verify-email')->post('/verify-email', ['code' => $code])->assertSessionHasErrors('code');
+        ->from('/verify-email')->post('/verify-email', ['code' => $code])->assertRedirect('/register')->assertSessionHasErrors('email');
     $this->post('/doctor/verify-email', ['code' => $code])->assertRedirect('/doctor/login');
     $doctor = User::where('email', 'doctor@example.test')->sole();
     expect($doctor->role)->toBe('doctor');
@@ -76,11 +76,22 @@ it('rejects an invitation that expires before verification', function () {
     $this->post('/doctor/register', doctorForm($invitation))->assertRedirect('/doctor/verify-email');
     $code = Notification::sent(new AnonymousNotifiable, PatientVerificationCode::class)->sole()->code;
     DB::table('doctor_invitations')->where('digest', hash('sha256', $invitation))->update(['expires_at' => now()->subMinute()]);
-    $this->from('/doctor/verify-email')->post('/doctor/verify-email', ['code' => $code])->assertSessionHasErrors('code');
+    $this->from('/doctor/verify-email')->post('/doctor/verify-email', ['code' => $code])->assertRedirect('/doctor/register')->assertSessionHasErrors('email');
     $this->assertDatabaseCount('users', 0);
 });
 
 it('denies patients access to the doctor workspace', function () {
     $patient = User::factory()->create();
     $this->actingAs($patient)->get('/doctor/dashboard')->assertForbidden();
+});
+
+it('rejects an invitation for an address that now belongs to an account', function () {
+    Notification::fake();
+    $invitation = doctorInvite();
+    User::factory()->create(['email' => 'doctor@example.test']);
+    $this->from('/doctor/register')->post('/doctor/register', doctorForm($invitation))
+        ->assertRedirect('/doctor/register')->assertSessionHasErrors('email')
+        ->assertSessionMissing('doctor_registration');
+    Notification::assertNothingSent();
+    $this->assertDatabaseCount('pending_patient_registrations', 0);
 });
