@@ -92,7 +92,7 @@ class PaidConsultations
     private function startSaved(User $patient, object $visit, ?string $expectedCardReference): ?string
     {
         $card = $this->savedCard($patient);
-        abort_unless($card && ($expectedCardReference === null || hash_equals($card->reference, $expectedCardReference)), 409);
+        abort_unless($card && (is_string($expectedCardReference) && hash_equals($card->reference, $expectedCardReference)), 409);
         $tokenId = $this->client->identifier(Crypt::decryptString($card->encrypted_token));
         $digest = hash_hmac('sha256', $tokenId, config('app.key'));
         $token = $this->client->token($tokenId);
