@@ -79,6 +79,10 @@ class PatientPaymentMethods
     public function sync(User $patient): void
     {
         $row = $this->preference($patient);
+        if ($row?->state === 'creating') {
+            // The provider may have accepted the original request. Do not retry a mutation.
+            throw new XenditUnavailable;
+        }
         if (! $row || $row->state !== 'pending') {
             return;
         }
