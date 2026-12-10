@@ -36,7 +36,7 @@ class PaymentMethodController extends Controller
         try {
             return redirect()->away($methods->start($request->user()));
         } catch (XenditUnavailable) {
-            return to_route('payment-methods')->withErrors(['payment' => 'Card setup could not be confirmed. Check the status or contact support. Do not submit card details to Sinichi.']);
+            return to_route('payment-methods')->withErrors(['payment' => 'Card setup could not be confirmed. Do not start another setup. Contact support to reconcile the original request.']);
         }
     }
 
@@ -45,7 +45,7 @@ class PaymentMethodController extends Controller
         try {
             $methods->sync($request->user());
         } catch (XenditUnavailable) {
-            return to_route('payment-methods')->withErrors(['payment' => 'Card setup could not be verified yet. Try checking the status again.']);
+            return to_route('payment-methods')->withErrors(['payment' => 'Card setup could not be verified. If setup needs reconciliation, contact support before starting again; otherwise check the status later.']);
         }
 
         return to_route('payment-methods');
