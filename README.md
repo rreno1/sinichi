@@ -26,3 +26,7 @@ settlement and payout readiness are outstanding.
 Use a dedicated database. For an existing rebuild database, back up first and
 run normal forward migrations. Do not migrate or deploy over the existing
 Hostinger environment. Main is the development source of truth.
+
+## Deployment contract
+
+Use the official [deployment contract](deploy/README.md) and the `Agac verified deployment` GitHub Actions workflow for a configured, dedicated preview environment. Never deploy by copying the repository into a public document root. See [AGENTS.md](AGENTS.md) for mandatory agent instructions.
