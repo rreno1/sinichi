@@ -1,25 +1,23 @@
 <?php
 $pageTitle = $isDoctor ? 'Doctor dashboard' : 'Consultations';
-$pageShell = 'shell--workspace';
-$pageSurface = 'workspace';
+$pageShell = 'shell--workspace shell--focused';
+$pageSurface = $isDoctor ? 'workspace doctor-home' : 'workspace request-workspace';
 ob_start();
 ?>
-<div class="workspace-heading"><div>
-    <p class="kicker"><?= $isDoctor ? 'Doctor workspace' : 'Patient workspace' ?></p>
-    <h1 id="page-title"><?= $isDoctor ? 'Dashboard' : 'Consultations' ?></h1>
-    <p class="intro"><?= $isDoctor ? 'Fictional workflow rehearsal only. No clinical care or real money movement.' : 'Private video consultations. Test mode only.' ?></p>
-</div></div>
+<?php if (! $isDoctor): ?><a class="back-link" href="<?= e(route('dashboard')) ?>">‹ Back to home</a><?php endif; ?>
+<h1 id="page-title"><?= $isDoctor ? 'Doctor Dashboard' : 'See a Doctor Now' ?></h1>
+<p class="hint rehearsal-copy">Fictional test mode only. No real medical care or money movement.</p>
 <?php
 $introHtml = ob_get_clean();
 ob_start();
 ?>
 <?php if ($isDoctor): ?>
-    <section class="care panel">
-        <div class="workspace-heading"><div>
-            <h2>Availability</h2>
-            <p class="status-pill" data-state="<?= $online ? 'online' : 'offline' ?>"><?= $active ? 'In consultation' : ($online ? 'Available' : ($wantsConsulting ? 'Connection paused' : 'Offline')) ?></p>
+    <section class="care availability-section" aria-label="Consultation availability">
+        <div class="availability-heading"><div>
+            <p class="status-pill" data-state="<?= $online ? 'online' : 'offline' ?>"><?= $active ? 'In consultation' : ($online ? 'Available' : ($wantsConsulting ? 'Connection paused' : 'You are offline')) ?></p>
         </div>
-        <div class="actions">
+        <?php if (! $online && ! $active): ?><p class="hint">Start consulting when you are ready.</p><?php endif; ?>
+        <div class="actions availability-actions">
             <?php if (! $online): ?><form method="post" action="<?= e(route('consultations.availability')) ?>"><?= csrf_field() ?><button class="primary" type="submit" name="online" value="1"><?= $wantsConsulting ? 'Resume Consulting' : 'Start Consulting' ?></button></form><?php endif; ?>
             <?php if ($online || $wantsConsulting): ?><form method="post" action="<?= e(route('consultations.availability')) ?>"><?= csrf_field() ?><button class="secondary" type="submit" name="online" value="0">End Consulting</button></form><?php endif; ?>
         </div></div>
@@ -41,16 +39,16 @@ ob_start();
 <?php if ($active): ?>
     <section class="care panel"><h2>Current consultation</h2><p class="status-pill"><?= e(str_replace('_', ' ', $active->status)) ?></p><p><a class="primary" href="<?= e(route('consultations.show', $active->id)) ?>">Open consultation workspace</a></p></section>
 <?php elseif (! $isDoctor): ?>
-    <section class="care panel"><h2>See a Doctor Now</h2>
+    <section class="care request-section" aria-label="Consultation request">
         <p class="notice notice--caution">For emergencies or severe symptoms, seek emergency care immediately. Do not wait in a consultation queue.</p>
         <form class="fields request-form" method="post" action="<?= e(route('consultations.request')) ?>">
             <?= csrf_field() ?>
             <div>
-                <label for="concern">Fictional consultation concern</label>
+                <label for="concern">What is your medical concern? <span class="hint">(fictional test information only)</span></label>
                 <textarea id="concern" name="concern" maxlength="1200" placeholder="Describe how you are feeling..." required></textarea>
             </div>
             <div class="fee-summary">
-                <strong>Self-pay amount: ₱<?= e(number_format($fee / 100, 2)) ?></strong>
+                <div class="fee-line"><span>Consultation fee</span><strong>₱<?= e(number_format($fee / 100, 2)) ?></strong></div>
                 <input type="hidden" name="accepted_fee" value="<?= e($fee) ?>">
                 <?php if ($fee): ?>
                     <p class="hint">Test cards only. Payment is authorized now and captured only after successful completion.</p>
@@ -77,20 +75,30 @@ ob_start();
     </section>
 <?php endif; ?>
 <?php if (! $isDoctor): ?>
-    <?= view('sinichi::patients.consultation-history', compact('history'))->render() ?>
+    <?php if ($history && $history->total() > 0): ?><?= view('sinichi::patients.consultation-history', compact('history'))->render() ?><?php endif; ?>
 <?php else: ?>
-<section class="history"><h2>Consultation history</h2>
+<section class="earnings-summary" aria-label="Earnings">
+    <div class="fee-line"><span>Today's earnings</span><strong>₱<?= e(number_format(($earnings['today'] ?? 0) / 100, 2)) ?></strong></div>
+    <details class="earnings-details"><summary>View earnings details</summary>
+    <?php if ($paidEnabled || ($earnings['total'] ?? 0)): ?>
+        <?php foreach (['week' => 'This week', 'month' => 'This month', 'total' => 'Total recorded', 'pending' => 'Pending statement review', 'reviewed' => 'Statement reviewed'] as $key => $label): ?>
+            <div class="fee-line"><span><?= e($label) ?></span><strong>₱<?= e(number_format(($earnings[$key] ?? 0) / 100, 2)) ?></strong></div>
+        <?php endforeach; ?>
+        <p class="hint">Sandbox accounting only. Statement review is not bank settlement. No actual payout.</p>
+    <?php else: ?><p class="hint">No earnings or payouts are created in the rehearsal.</p><?php endif; ?>
+    </details>
+</section>
+<section class="history"><h2>Consultation History</h2>
     <div class="history-list">
     <?php foreach ($history as $item): ?>
         <article class="history-item"><div><strong>Consultation</strong><p><?= e($item->requested_at) ?></p><p>Ref: <?= e($item->reference) ?></p></div><span class="status-pill" data-state="<?= e($item->status) ?>"><?= e(str_replace('_', ' ', $item->status)) ?></span><a class="secondary" href="<?= e(route('consultations.show', $item->id)) ?>">View record</a></article>
     <?php endforeach; ?>
-    <?php if ($history->isEmpty()): ?><div class="empty-state"><h3>No consultations yet</h3><p>Completed visits and document drafts will appear here.</p></div><?php endif; ?>
+    <?php if ($history->isEmpty()): ?><div class="empty-state"><p>No consultation records yet.</p></div><?php endif; ?>
     </div>
     <div class="actions"><?php if ($history->previousPageUrl()): ?><a class="secondary" href="<?= e($history->previousPageUrl()) ?>">Previous</a><?php endif; ?>
     <?php if ($history->nextPageUrl()): ?><a class="secondary" href="<?= e($history->nextPageUrl()) ?>">Next</a><?php endif; ?></div>
 </section>
 <?php endif; ?>
-<?php if ($isDoctor): ?><section class="history panel"><h2>Earnings</h2><?php if ($paidEnabled || ($earnings['total'] ?? 0)): ?><div class="history-list"><?php foreach (['today' => 'Today', 'week' => 'This week', 'month' => 'This month', 'total' => 'Total recorded', 'pending' => 'Pending statement review', 'reviewed' => 'Statement reviewed'] as $key => $label): ?><div class="history-item"><strong><?= e($label) ?></strong><span>₱<?= e(number_format(($earnings[$key] ?? 0) / 100, 2)) ?></span></div><?php endforeach; ?></div><p class="hint">Sandbox accounting only. Statement review is not bank settlement. No actual payout.</p><?php else: ?><p>No earnings or payouts are created in the rehearsal.</p><?php endif; ?></section><?php endif; ?>
 <script defer src="<?= e(asset('js/consultations.js')) ?>"></script>
 <?php
 $contentHtml = ob_get_clean();

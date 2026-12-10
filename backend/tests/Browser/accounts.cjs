@@ -88,6 +88,8 @@ async function mail(recipient, pattern) {
      assert.equal(await page.getByRole('button',{name:'See a Doctor Now'}).isDisabled(), true);
      assert.equal(await page.getByRole('button',{name:'Schedule a Doctor'}).count(), 0);
      assert.equal(await page.getByRole('link',{name:'About Premium'}).isVisible(), true);
+     assert.equal(await page.getByRole('heading',{name:'How can we help you?'}).isVisible(), true);
+     assert.equal(await page.locator('.patient-nav').count(), 0);
      const aligned = await page.evaluate(() => {
        const nav = document.querySelector('.navbar').getBoundingClientRect();
        const content = document.querySelector('main').getBoundingClientRect();

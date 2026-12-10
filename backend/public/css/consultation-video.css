@@ -62,3 +62,31 @@
     .call-status { font-size: .8rem; }
     .clinical-nav button { font-size: .78rem; }
 }
+
+/* Flat consultation workspace; retain native controls and responsive video layout. */
+.room-workspace .panel { padding: 1rem 0; }
+.room-workspace .video-panel { padding: 0; border: 0; background: var(--page); }
+.video-grid, .call-remote, .call-local { background: #202923; }
+.video-grid { border-radius: .5rem; }
+.call-avatar { background: transparent; color: #a5afa9; }
+.call-active { gap: .75rem; }
+.call-control { border: 0; border-radius: 999px; background: #eef0ee; min-width: 3rem; min-height: 3rem; padding: .5rem; }
+.call-control span { font-size: .66rem; }
+.call-end, .call-end:hover { background: #b91c1c; color: #fff; }
+.call-status { color: var(--muted); }
+[data-call-state="connected"] .call-status { color: var(--accent); }
+.clinical-nav { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding: 0; gap: .2rem; }
+.clinical-nav button { border-radius: 0; border-bottom: 2px solid transparent; font-size: .85rem; }
+.clinical-nav button[aria-selected="true"] { background: transparent; color: var(--accent); border-color: var(--accent); }
+.call-details { border: 0; padding: .5rem 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+.room-clinical [data-tab-panel] { margin-top: .5rem; }
+.room-clinical [data-live-save="ready"] .primary { width: 100%; }
+.video-grid:fullscreen { display: grid; place-items: center; background: #202923; }
+.video-grid:fullscreen .call-remote { width: 100%; height: 100%; max-height: none; aspect-ratio: auto; }
+@media (max-width: 63.99rem) and (min-height: 650px) {
+    .room-layout--doctor .video-panel { position: static; }
+    .room-layout--doctor .call-remote { max-height: none; }
+}
+@media (max-width: 36rem) {
+    .clinical-nav button { font-size: .74rem; overflow-wrap: anywhere; }
+}

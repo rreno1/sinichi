@@ -17,6 +17,20 @@
     const localPreview = root.querySelector('[data-video-local-preview]');
     const cameraOff = root.querySelector('[data-video-camera-off]');
     const playAudio = root.querySelector('[data-video-play]');
+    const expand = root.querySelector('[data-video-fullscreen]');
+    const videoGrid = root.querySelector('.video-grid');
+    if (expand && videoGrid && document.fullscreenEnabled && typeof videoGrid.requestFullscreen === 'function') {
+        expand.hidden = false;
+        // Expand the video only; exiting fullscreen restores the original room.
+        expand.addEventListener('click', async () => {
+            try {
+                if (document.fullscreenElement === videoGrid) await document.exitFullscreen();
+                else await videoGrid.requestFullscreen();
+            } catch {
+                message.textContent = 'Full-screen video is unavailable on this device.';
+            }
+        });
+    }
     const ready = root.dataset.videoReady === 'yes';
     const intentKey = 'agac-call-intent:' + location.pathname;
     const intentTtl = 5 * 60 * 1000;

@@ -27,12 +27,15 @@ async function fit(page) {
     await doctor.waitForURL('**/consultations');
     await patient.getByRole('link',{name:'See a Doctor Now'}).click();
     await patient.waitForURL('**/consultations');
-    await patient.getByLabel('Fictional consultation concern').fill('Fictional concern');
+    assert.equal(await patient.getByRole('button',{name:'Find a Doctor'}).isDisabled(), true);
+    await patient.getByLabel('What is your medical concern?', {exact:false}).fill('Fictional concern');
+    assert.equal(await patient.getByRole('button',{name:'Find a Doctor'}).isDisabled(), true);
     assert.equal(await patient.getByRole('button',{name:'Continue',exact:true}).count(), 0);
     assert.equal(await patient.getByRole('button',{name:'Find a Doctor'}).isVisible(), true);
     const checks = await patient.locator('.request-form input[type="checkbox"]').all();
     assert.equal(checks.length, 1);
     for(const field of checks) await field.check();
+    assert.equal(await patient.getByRole('button',{name:'Find a Doctor'}).isEnabled(), true);
     await patient.getByRole('button',{name:'Find a Doctor'}).click();
     await patient.getByRole('heading',{name:'Waiting for an available doctor'}).waitFor();
     await doctor.getByRole('dialog').waitFor({timeout:15000});
@@ -55,8 +58,8 @@ async function fit(page) {
     assert.equal(await doctor.locator('.room-layout').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),2);
     await doctor.setViewportSize({width:884,height:1104});
     assert.equal(await doctor.locator('.room-layout').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),1);
-    await doctor.getByRole('tab',{name:'Profile'}).click();
-    await doctor.getByRole('tabpanel',{name:'Profile'}).waitFor();
+    await doctor.getByRole('tab',{name:'Medical profile'}).click();
+    await doctor.getByRole('tabpanel',{name:'Medical profile'}).waitFor();
     await doctor.getByRole('tab',{name:'Notes'}).click();
     await doctor.locator('#clinical-notes').getByLabel('Assessment',{exact:true}).fill('Fictional assessment');
     await doctor.locator('#clinical-notes').getByLabel('Plan',{exact:true}).fill('Fictional plan');

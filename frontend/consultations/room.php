@@ -86,6 +86,7 @@ ob_start();
                     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 5-3v10l-5-3"/><path class="call-off-mark" d="m3 3 18 18"/></svg>
                     <span data-control-copy>Camera</span>
                 </button>
+                <button class="call-control" type="button" data-video-fullscreen aria-label="Expand video" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg><span>Expand</span></button>
                 <button class="call-control call-end" type="button" data-video-stop aria-label="End video" disabled>
                     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15h4l1-3a13 13 0 0 1 8 0l1 3h4v-3c-4-4-14-4-18 0z"/></svg>
                     <span data-control-copy>End video</span>
@@ -105,8 +106,8 @@ ob_start();
 <?php endif; ?>
 <?php if ($doctor && $row->status === 'in_room'): ?>
     <div class="clinical-nav" data-tab-list hidden aria-label="Clinical workspace">
+        <button type="button" data-tab-target="clinical-profile">Medical profile</button>
         <button type="button" data-tab-target="clinical-notes">Notes</button>
-        <button type="button" data-tab-target="clinical-profile">Profile</button>
         <button type="button" data-tab-target="clinical-documents">Documents</button>
         <button type="button" data-tab-target="clinical-completion">Finish</button>
     </div>

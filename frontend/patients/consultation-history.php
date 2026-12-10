@@ -3,7 +3,7 @@ $states = ['awaiting_payment' => 'Payment pending', 'queued' => 'Finding a docto
 $hasVisits = $history && $history->total() > 0;
 ?>
 <section class="history visit-history" id="consultation-history" aria-labelledby="history-title">
-    <div class="visit-history-heading"><div><h2 class="section-title" id="history-title">Consultation History</h2><p class="hint">Your recent visits and records.</p></div><?php if ($hasVisits): ?><span class="visit-count"><?= e($history->total()) ?> <?= $history->total() === 1 ? 'visit' : 'visits' ?></span><?php endif; ?></div>
+    <div class="visit-history-heading"><div><h2 class="section-title" id="history-title">Consultation History</h2></div><?php if ($hasVisits): ?><span class="visit-count"><?= e($history->total()) ?> <?= $history->total() === 1 ? 'visit' : 'visits' ?></span><?php endif; ?></div>
     <?php if ($hasVisits): ?>
         <div class="visit-table-panel">
             <table class="visit-table" role="table" aria-labelledby="history-title">
@@ -31,6 +31,6 @@ $hasVisits = $history && $history->total() > 0;
             </nav>
         </div>
     <?php else: ?>
-        <div class="empty-state"><span class="care-icon"><?= view('sinichi::components.icon', ['icon' => 'history'])->render() ?></span><div><h3>No consultations yet</h3><p>Visit summaries and documents will appear here after your consultations.</p></div></div>
+        <div class="empty-state"><p>No consultation records yet.</p></div>
     <?php endif; ?>
 </section>

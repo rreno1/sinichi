@@ -207,3 +207,116 @@ dialog h2 { margin-top: 0; }
     .visit-pagination { justify-content: center; }
     .visit-page-controls { width: 100%; justify-content: space-between; }
 }
+
+/* Agac v1 minimal UI: flat, action-first, warm white; keep existing behavior. */
+:root {
+    --mint-950: #171c19;
+    --mint-800: #166534;
+    --mint-400: #166534;
+    --mint-50: #edf5ef;
+    --text: #171c19;
+    --muted: #626965;
+    --accent: #166534;
+    --focus: #166534;
+    --page: #faf9f5;
+    --surface: #fff;
+    --wash: #f0f4f0;
+    --line: #dedfd9;
+    --control-line: #91988f;
+    --control-radius: .5rem;
+    --shadow: none;
+    --pop-shadow: 0 .35rem 1.25rem rgb(0 0 0 / 10%);
+    --frame: 68rem;
+    --tap: 2.75rem;
+}
+.site-header { margin-block-start: .5rem; }
+.navbar { background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: .75rem 0; min-height: 4rem; }
+.brand { color: var(--accent); font-size: clamp(1.2rem, 3.4vw, 1.5rem); }
+.account-toggle { min-width: var(--tap); justify-content: center; color: var(--accent); border-radius: .5rem; }
+.account-symbol { width: 1.65rem; height: 1.65rem; }
+.account-panel { border-radius: .5rem; }
+.menu-dashboard { display: flex; }
+.shell--workspace { margin-block: clamp(1.75rem, 5vw, 3rem) 3rem; }
+.shell--focused { max-width: 42rem; }
+.workspace { min-width: 0; }
+h1, .workspace-heading h1, .wizard #page-title { font-size: clamp(1.8rem, 4vw, 2.3rem); letter-spacing: -.035em; line-height: 1.2; font-weight: 720; }
+h2, .section-title { font-size: 1.15rem; font-weight: 700; letter-spacing: -.015em; }
+.kicker { font-size: .76rem; letter-spacing: .035em; }
+.intro { line-height: 1.5; }
+.auth-layout { display: block; max-width: 32rem; }
+.auth-aside { display: none; }
+.auth-layout .auth-card { max-width: none; margin: 0 auto; width: 100%; }
+.card, .auth-card, .workspace.wizard { background: transparent; box-shadow: none; border: 0; padding: 0; }
+.auth-card .primary { width: 100%; }
+.panel { padding: 1rem 0; background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.panel + .panel { margin-top: 1rem; }
+.primary, .secondary { border-radius: .5rem; min-height: 3rem; font-weight: 650; }
+.primary:hover:not(:disabled) { background: #14532d; }
+.primary:disabled, .secondary:disabled { background: #e0e2df; color: #626965; }
+.secondary { background: transparent; border: 1px solid var(--line); }
+input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea { border-radius: .5rem; }
+label { font-weight: 550; }
+label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { padding: .45rem 0; border: 0; background: transparent; border-radius: 0; font-weight: 450; }
+label:has(> input:checked) { background: transparent; }
+input[type="checkbox"], input[type="radio"] { margin-top: .2rem; }
+.notice { border-radius: .5rem; }
+.notice--caution { border-inline-start: 3px solid var(--error); background: #fff3eb; color: #743922; }
+.history-item { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding: .85rem 0; }
+.empty-state { padding: 1.75rem .25rem; border: 0; border-radius: 0; background: transparent; }
+.empty-state p { color: var(--muted); }
+.status-pill { background: transparent; padding: .2rem 0; border-radius: 0; }
+.visit-history-heading { padding-bottom: .8rem; margin-bottom: 0; border-bottom: 1px solid var(--line); }
+.visit-count { background: transparent; padding: .2rem 0; }
+.visit-table-panel { background: transparent; border: 0; border-radius: 0; }
+.visit-table th { background: transparent; }
+.visit-page { border-radius: .5rem; }
+.visit-table .status-pill { background: transparent !important; }
+.home-actions { display: grid; gap: 1rem; margin-top: 1.75rem; }
+.home-actions .care-action { width: 100%; margin: 0; min-height: 3.4rem; justify-content: center; text-align: center; }
+.my-doctor-link { display: grid; gap: .2rem; padding: 1rem; text-align: center; color: var(--text); border: 1px solid var(--line); border-radius: .5rem; text-decoration: none; }
+.my-doctor-link span { color: var(--muted); font-size: .9rem; }
+.my-doctor-link:hover { border-color: var(--accent); }
+.patient-home .history, .doctor-home .history { margin-top: 2.25rem; }
+.back-link { display: inline-flex; align-items: center; min-height: var(--tap); margin-bottom: .5rem; text-decoration: none; }
+.rehearsal-copy { margin-top: .5rem; }
+.request-section { margin-top: 1.1rem; }
+.request-form { max-width: none; gap: 1rem; }
+.request-form textarea { min-height: 7rem; }
+.request-form .readiness-confirm, .request-form .readiness-confirm:has(input:checked) { background: transparent; border: 0; border-radius: 0; padding: .35rem 0; }
+.request-form .fee-summary { padding: 1rem 0; }
+.fee-line { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; }
+.fee-line strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.request-form .actions .primary { width: 100%; min-height: 3.25rem; }
+.availability-section { text-align: center; margin: 1.75rem 0; padding: 1rem 0 1.5rem; }
+.availability-section .status-pill { font-size: 1.35rem; font-weight: 700; }
+.availability-section .status-pill::before { width: .75rem; height: .75rem; }
+.availability-actions { justify-content: center; margin-top: 1rem; }
+.availability-actions form { width: 100%; }
+.availability-actions button { width: 100%; }
+.availability-section [data-availability] { color: var(--muted); }
+.earnings-summary { border-block: 1px solid var(--line); padding: 1rem 0; }
+.earnings-details { margin-top: .5rem; }
+.earnings-details summary { color: var(--accent); cursor: pointer; min-height: var(--tap); padding-block: .5rem; }
+.earnings-details .fee-line { padding: .45rem 0; }
+.doctor-home .history h2 { padding-bottom: .7rem; border-bottom: 1px solid var(--line); }
+.incoming-card { text-align: start; padding: 1rem; border: 1px solid var(--accent); border-radius: .5rem; background: var(--surface); }
+.dialog, dialog { border-radius: .65rem; }
+.onboarding-icon { display: none; }
+.onboarding-person { background: transparent; border-bottom: 1px solid var(--line); border-radius: 0; padding-inline: 0; }
+.optional-section, .clinical-document-form { border-radius: .5rem; background: transparent; }
+.answer-chip { border-radius: .5rem; }
+.payment-onboarding .card-preview { display: none; }
+.payment-onboarding .payment-skip { margin-top: 1rem; }
+@media (min-width: 42rem) {
+    .shell--focused { width: min(calc(100% - 2 * var(--gutter)),42rem); }
+}
+@media (max-width: 41.99rem) {
+    .workspace.wizard { padding: 0; }
+}
+
+/* Align header and content on the focused patient and doctor pages. */
+body:has(.shell--focused) .site-header { max-width: 42rem; }
+body:has(.auth-layout) .site-header { max-width: 32rem; }
+body:has(.workspace.wizard) .site-header { max-width: 52rem; }
+body:has(.onboarding-card) .site-header { max-width: 40rem; }
+.patient-home .intro { margin-top: .65rem; }

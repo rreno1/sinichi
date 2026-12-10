@@ -1,29 +1,38 @@
-# Responsive UI refinement
+# Agac Telecare minimal responsive UI
 
-Shared mint theme, native PHP components, locally built Tailwind plus the
-existing semantic CSS. Interface enhancements use same-origin vanilla JS,
-not a frontend framework. Desktop auth split layout; tablet/foldable/phone
-centered forms. Input labels, native checkboxes, password visibility, explicit
-loading state and reduced motion support. Current onboarding steps and server
-validation are unchanged. Optional saved-card page has clearer consent,
-skip and security messaging. No payment is fabricated; the MVP is self-pay.
+Reference: the four approved patient dashboard, consultation request, doctor
+dashboard and consultation-room screenshots. Use the shared warm-white page
+(#FAF9F5), hospital green (#166534), near-black text, thin neutral separators,
+8px controls, system body type and the existing locally hosted wordmark font.
+No decorative dashboard cards, extra navigation bars or gradients. Keep the
+header wordmark and accessible account menu; use focused centered content on
+patient and doctor dashboards, and allow wider operations pages and clinical
+workspace where their data requires it.
 
-Approved, oriented doctors see a single dashboard with availability, current
-request, consultation history and earnings summaries. Foreground requests
-show a native dialog, with inline fallback. Patient request becomes a
-three-step progressive enhancement (concern, readiness, fee review). Patient
-completion adds a native confirmation dialog while preserving backend checks.
+Patient home: one primary See a Doctor Now action (Resume consultation when
+active), My Doctor coming-soon information link, and consultation history.
+The request page has a back link, concern, server-derived price, any required
+payment selection, readiness confirmation and one submit action. Keep the
+emergency warning and fictional-only disclosure. With JS the submit is disabled
+until concern and readiness are present; native/server validation remains.
+Doctor home: availability, incoming or active request, today's earnings, an
+expandable earnings breakdown, and history. No changes to accounting.
 
-Doctor consultation room: desktop split at 1024 CSS pixels, smaller viewport
-stacked with compact persistent video above clinical panels when height
-permits. Short viewports intentionally disable sticky video to preserve
-keyboard/input space. The same video elements are retained during resizing.
-Profile/notes/documents/finish tabs preserve mounted forms, use keyboard
-navigation and fall back to visible sections without JS. No special hinge API
-or guaranteed support for every foldable posture; test on hardware.
+Consultation room: dark video, round accessible call controls, native
+fullscreen when supported, simple underlined clinical tabs and explicit
+completion review. Keep the Finish tab because clinician review is required.
+Video and clinical work stack on mobile and remain two columns on desktop.
+The same media elements and mounted forms are preserved; no new transport.
+Patient completion remains separate from ending video or leaving a session.
 
-Tests cover 320, 390, 768, 884 and 1440 CSS px widths, existing auth/onboarding
-and a fictional browser consultation flow. No real media is transmitted.
-Production gates, role permissions, payment state machine and all clinical
-draft labels remain intact. Additional clinical accessibility, mobile Safari,
-physical devices, live video relay and final visual inspection required.
+The common stylesheet applies flat sections, simpler forms and consistent
+navigation to authentication, onboarding, profiles, payment methods, doctor
+credentials and orientation, staff and admin pages. Keep role-specific actions,
+error feedback, accessible labels, consent and audit requirements. All pages
+remain native PHP, local Tailwind/CSS and vanilla JS.
+
+Regression coverage: widths 320, 390, 768, 884 and 1440 CSS px; account menu,
+onboarding, request gating, room reflow and tabs, completion confirmation and
+private PDF access. Run existing PHP/MySQL and Chromium checks. Visual
+inspection on devices and a full accessibility review are still required.
+No production release, real clinical data or payment authorization changes.
