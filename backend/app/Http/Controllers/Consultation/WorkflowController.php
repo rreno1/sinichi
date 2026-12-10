@@ -27,7 +27,11 @@ class WorkflowController extends Controller
         }
         $savedCard = $patient && ! $workspace['active'] ? $payments->savedCard($request->user()) : null;
 
-        return view('sinichi::consultations.index', $workspace + compact('savedCard'));
+        $isDoctor = ! $patient;
+        $paidEnabled = $payments->enabled();
+        $fee = $paidEnabled ? $payments->fee() : 0;
+
+        return view('sinichi::consultations.index', $workspace + compact('savedCard', 'isDoctor', 'paidEnabled', 'fee'));
     }
 
     public function request(Request $request, ConsultationWorkflow $workflow, PaidConsultations $payments): RedirectResponse
