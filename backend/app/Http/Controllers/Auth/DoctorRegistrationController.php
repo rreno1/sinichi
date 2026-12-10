@@ -23,6 +23,7 @@ class DoctorRegistrationController extends Controller
         $email = Str::lower($data['email']);
         $digest = hash('sha256', $data['invitation_token']);
         if (! $registration->activeInvitation($digest, $email)) {
+            $request->session()->forget('doctor_registration');
             return back()->withErrors(['invitation_token' => 'This invitation is invalid, expired or already used. Contact the administrator.'])
                 ->withInput(['email' => $email, 'name' => $data['name']]);
         }
