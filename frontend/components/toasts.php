@@ -1,5 +1,6 @@
 <?php
 $toastMessages = [];
+$toastKind = in_array(session('status_kind'), ['success', 'info', 'warning', 'error'], true) ? session('status_kind') : 'success';
 foreach ($errors->getBag('default')->messages() as $field => $messages) {
     foreach ($messages as $message) {
         $toastMessages[] = ['field' => $field, 'message' => $message, 'href' => null];
@@ -14,8 +15,8 @@ foreach ($toastFields?->messages() ?? [] as $field => $messages) {
 ?>
 <div class="toast-region" data-toast-region aria-label="Notifications">
     <?php if (is_string(session('status')) && session('status') !== ''): ?>
-        <div class="toast toast--success" data-toast data-toast-kind="success">
-            <div class="toast-copy" role="status"><?= e(session('status')) ?></div>
+        <div class="toast toast--<?= e($toastKind) ?>" data-toast data-toast-kind="<?= e($toastKind) ?>">
+            <div class="toast-copy" role="<?= in_array($toastKind, ['error', 'warning'], true) ? 'alert' : 'status' ?>"><?= e(session('status')) ?></div>
             <button class="toast-close" type="button" data-toast-close aria-label="Dismiss notification" hidden>×</button>
         </div>
     <?php endif; ?>
