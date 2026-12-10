@@ -15,14 +15,17 @@ class PatientRegistration
 {
     private const TABLE = 'pending_patient_registrations';
 
-    public function start(string $sessionToken, string $email, string $name, string $password, ?string $invitationDigest = null): void
+    public function start(string $sessionToken, string $email, string $name, string $password, ?string $invitationDigest = null): bool
     {
-        if (! $this->emailSendAllowed($email) || User::where('email', $email)->exists()) {
-            return;
+        if (User::where('email', $email)->exists()) {
+            return false;
         }
 
         if ($invitationDigest !== null && ! $this->activeInvitation($invitationDigest, $email)) {
-            return;
+            return false;
+        }
+        if (! $this->emailSendAllowed($email)) {
+            return false;
         }
 
         $id = $this->id($sessionToken);
@@ -38,14 +41,27 @@ class PatientRegistration
             'expires_at' => now()->addMinutes(10),
         ]);
         $this->send($email, $code);
+
+        return true;
     }
 
-    public function resend(string $sessionToken, bool $doctor = false): void
+    public function pending(string $sessionToken, bool $doctor = false): bool
+    {
+        $row = DB::table(self::TABLE)->where('id', $this->id($sessionToken))->first();
+
+        return $row !== null && $doctor === ($row->doctor_invitation_digest !== null)
+            && Carbon::parse($row->expires_at)->gt(now())
+            && ! User::where('email', $row->email)->exists()
+            && (! $doctor || $this->activeInvitation($row->doctor_invitation_digest, $row->email));
+    }
+
+    public function resend(string $sessionToken, bool $doctor = false): bool
     {
         $id = $this->id($sessionToken);
         $delivery = DB::transaction(function () use ($id, $doctor): ?array {
             $pending = DB::table(self::TABLE)->where('id', $id)->lockForUpdate()->first();
             if (! $pending || $doctor !== ($pending->doctor_invitation_digest !== null)
+                || User::where('email', $pending->email)->exists()
                 || ($doctor && ! $this->activeInvitation($pending->doctor_invitation_digest, $pending->email))
                 || Carbon::parse($pending->expires_at)->lte(now())
                 || Carbon::parse($pending->sent_at)->addMinute()->gt(now())
@@ -64,9 +80,12 @@ class PatientRegistration
             return [$pending->email, $code];
         });
 
-        if ($delivery) {
-            $this->send(...$delivery);
+        if (! $delivery) {
+            return false;
         }
+        $this->send(...$delivery);
+
+        return true;
     }
 
     public function verify(string $sessionToken, string $code, bool $doctor = false): bool

@@ -35,6 +35,8 @@ class PatientPaymentMethods
         $reference = $this->locked($patient, function () use ($patient): string {
             $row = $this->preference($patient);
             if ($row->state === 'pending') {
+                abort_unless(is_string($row->encrypted_checkout) && $row->encrypted_checkout !== '', 409);
+
                 return '';
             }
             abort_unless(in_array($row->state, ['not_started', 'expired', 'removed'], true), 409);
@@ -67,18 +69,48 @@ class PatientPaymentMethods
         $sessionId = $this->client->identifier($session['payment_session_id'] ?? null);
         $customerId = $this->client->identifier($session['customer_id'] ?? null);
         $url = $this->client->checkoutUrl($session['payment_link_url'] ?? null);
-        DB::table('patient_payment_preferences')->where('user_id', $patient->id)->where('reference', $reference)
+        $updated = DB::table('patient_payment_preferences')->where('user_id', $patient->id)->where('reference', $reference)
             ->where('state', 'creating')->update([
                 'state' => 'pending', 'session_id' => $sessionId, 'customer_id' => $customerId,
                 'encrypted_checkout' => Crypt::encryptString($url), 'updated_at' => now(),
             ]);
+        abort_unless($updated === 1, 409);
 
         return $url;
+    }
+
+    public function recoverCreating(string $reference, string $sessionId): void
+    {
+        abort_unless($this->client->enabled(), 503);
+        $row = DB::table('patient_payment_preferences')->where('reference', $reference)->where('state', 'creating')->first();
+        abort_unless($row && $row->consented_at && ! $row->session_id, 409);
+        $patient = User::find($row->user_id);
+        abort_unless($patient && $patient->role === 'patient' && $patient->email_verified_at, 409);
+        $session = $this->client->session($sessionId);
+        $this->assertSession($session, $reference);
+        if (($session['payment_session_id'] ?? null) !== $sessionId
+            || ! in_array($session['status'] ?? null, ['ACTIVE', 'COMPLETED', 'EXPIRED', 'CANCELED'], true)) {
+            throw new XenditUnavailable;
+        }
+        $customerId = $this->client->identifier($session['customer_id'] ?? null);
+        $this->client->assertCustomer($customerId, $patient->id);
+        $checkout = ($session['status'] === 'ACTIVE')
+            ? Crypt::encryptString($this->client->checkoutUrl($session['payment_link_url'] ?? null)) : null;
+        $updated = DB::table('patient_payment_preferences')->where('user_id', $patient->id)
+            ->where('reference', $reference)->where('state', 'creating')->whereNull('session_id')
+            ->update(['state' => 'pending', 'session_id' => $sessionId, 'customer_id' => $customerId,
+                'encrypted_checkout' => $checkout, 'updated_at' => now()]);
+        abort_unless($updated === 1, 409);
+        // The ordinary status check verifies the token/terminal status; never reissue creation.
     }
 
     public function sync(User $patient): void
     {
         $row = $this->preference($patient);
+        if ($row?->state === 'creating') {
+            // The provider may have accepted the original request. Do not retry a mutation.
+            throw new XenditUnavailable;
+        }
         if (! $row || $row->state !== 'pending') {
             return;
         }

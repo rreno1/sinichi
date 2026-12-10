@@ -79,6 +79,11 @@ it('encrypts submitted evidence, restricts review and requires explicit checks b
     $this->actingAs($doctor)->get('/doctor/orientation')->assertOk();
     $this->post('/doctor/orientation', ['orientation' => '1', 'privacy' => '1', 'completion' => '1'])->assertRedirect('/doctor/dashboard');
     expect(DB::table('doctor_applications')->where('user_id', $doctor->id)->value('onboarded_at'))->not->toBeNull();
+    $completed = DB::table('doctor_applications')->where('user_id', $doctor->id)->value('onboarded_at');
+    $this->get('/doctor/orientation')->assertRedirect('/doctor/dashboard');
+    $this->travel(1)->minutes();
+    $this->post('/doctor/orientation', ['orientation' => '1', 'privacy' => '1', 'completion' => '1'])->assertRedirect('/doctor/dashboard');
+    expect(DB::table('doctor_applications')->where('user_id', $doctor->id)->value('onboarded_at'))->toBe($completed);
     $this->get('/doctor/dashboard')->assertSee('Orientation completed')->assertSee('disabled');
     Notification::assertSentToTimes($doctor, DoctorApplicationUpdated::class, 2);
 });
@@ -100,4 +105,14 @@ it('lets verified admins generate a one-time invitation after password confirmat
     $response = $this->post('/admin/doctor-invitations', ['email' => 'invite@example.test', 'password' => 'password'])->assertOk()->assertViewHas('invitation');
     $token = $response->viewData('invitation');
     $this->assertDatabaseHas('doctor_invitations', ['email' => 'invite@example.test', 'issued_by' => $admin->id, 'digest' => hash('sha256', $token)]);
+});
+
+it('rejects malformed phone and all-zero license before storing any credentials', function () {
+    config(['pilot.doctor_review' => true]);
+    $doctor = credentialApplicant();
+    $this->actingAs($doctor)->from('/doctor/credentials')->post('/doctor/credentials', array_replace(credentialPayload(), [
+        'license_number' => '0000000', 'phone' => 'not a phone',
+    ]))->assertSessionHasErrors(['license_number', 'phone']);
+    $this->assertDatabaseCount('doctor_credentials', 0);
+    $this->assertDatabaseHas('doctor_applications', ['user_id' => $doctor->id, 'status' => 'credentials_required']);
 });

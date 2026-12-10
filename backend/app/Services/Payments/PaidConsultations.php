@@ -92,7 +92,7 @@ class PaidConsultations
     private function startSaved(User $patient, object $visit, ?string $expectedCardReference): ?string
     {
         $card = $this->savedCard($patient);
-        abort_unless($card && ($expectedCardReference === null || hash_equals($card->reference, $expectedCardReference)), 409);
+        abort_unless($card && (is_string($expectedCardReference) && hash_equals($card->reference, $expectedCardReference)), 409);
         $tokenId = $this->client->identifier(Crypt::decryptString($card->encrypted_token));
         $digest = hash_hmac('sha256', $tokenId, config('app.key'));
         $token = $this->client->token($tokenId);
@@ -183,12 +183,58 @@ class PaidConsultations
         }
     }
 
+    public function recoverCreating(string $reference, string $providerId): void
+    {
+        abort_unless($this->enabled(), 503);
+        $row = DB::table('consultation_payments')->where('reference', $reference)->where('state', 'creating')->first();
+        abort_unless($row && $row->consented_at && ! $row->session_id && ! $row->payment_request_id
+            && $row->doctor_fee_minor > 0 && $row->doctor_fee_minor <= $row->amount_minor, 409);
+        $visit = DB::table('consultations')->where('id', $row->consultation_id)->first();
+        abort_unless($visit && (int) $visit->amount_minor === (int) $row->amount_minor, 409);
+        $patient = User::find($visit->patient_id);
+        abort_unless($patient && $patient->role === 'patient' && $patient->email_verified_at, 409);
+
+        if ($row->saved_token_digest) {
+            abort_unless(config('xendit.saved_card_rehearsal') && $row->customer_id, 409);
+            $request = $this->client->paymentRequest($providerId);
+            $this->assertSavedRequest($row, $request);
+            if (($request['payment_request_id'] ?? null) !== $providerId
+                || ! in_array($request['status'] ?? null, ['AUTHORIZED', 'REQUIRES_ACTION', 'PENDING', 'ACCEPTING_PAYMENTS', 'FAILED', 'CANCELED', 'EXPIRED'], true)) {
+                throw new XenditUnavailable;
+            }
+            $fields = ['payment_request_id' => $providerId];
+        } else {
+            $session = $this->client->session($providerId);
+            $this->assertSession($row, $session);
+            if (($session['payment_session_id'] ?? null) !== $providerId
+                || ! in_array($session['status'] ?? null, ['ACTIVE', 'COMPLETED', 'EXPIRED', 'CANCELED'], true)) {
+                throw new XenditUnavailable;
+            }
+            $customerId = $this->client->identifier($session['customer_id'] ?? null);
+            $this->client->assertCustomer($customerId, $patient->id);
+            $checkout = ($session['status'] === 'ACTIVE' && $visit->status === 'awaiting_payment')
+                ? Crypt::encryptString($this->client->checkoutUrl($session['payment_link_url'] ?? null)) : null;
+            $fields = ['session_id' => $providerId, 'customer_id' => $customerId, 'encrypted_checkout' => $checkout];
+        }
+
+        $updated = DB::table('consultation_payments')->where('consultation_id', $row->consultation_id)
+            ->where('reference', $reference)->where('state', 'creating')->whereNull('session_id')->whereNull('payment_request_id')
+            ->update($fields + ['state' => 'awaiting_authorization', 'updated_at' => now()]);
+        abort_unless($updated === 1, 409);
+        // No provider mutation here. The existing reconciliation and ledger enforce
+        // consultation state, authorization, capture and release rules on the next check.
+    }
+
     public function reconcile(int $id): void
     {
         abort_unless($this->enabled(), 503);
         $row = DB::table('consultation_payments')->where('consultation_id', $id)->first();
         if (! $row) {
             return;
+        }
+        if ($row->state === 'creating') {
+            // An ambiguous provider mutation must be reconciled before any further payment.
+            throw new XenditUnavailable;
         }
         if ($row->state === 'awaiting_authorization' && $row->saved_token_digest && $row->payment_request_id) {
             $this->reconcileSaved($row);

@@ -23,11 +23,11 @@ class CredentialsController extends Controller
     public function store(Request $request, DoctorCredentials $credentials): RedirectResponse
     {
         $rules = [
-            'license_number' => ['required', 'string', 'regex:/\A[0-9]{1,12}\z/'],
+            'license_number' => ['required', 'string', 'regex:/\A(?=[0-9]*[1-9])[0-9]{1,12}\z/'],
             'license_expires_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'specialty' => ['required', 'string', 'max:120'],
             'practice_address' => ['required', 'string', 'max:250'],
-            'phone' => ['required', 'string', 'max:40'],
+            'phone' => ['required', 'string', 'max:30', 'regex:/\A\+?(?=(?:[^0-9]*[0-9]){7,15}[^0-9]*\z)[0-9() .-]+\z/'],
             'years_practicing' => ['required', 'integer', 'min:0', 'max:80'],
             'attestation' => ['accepted'],
         ];

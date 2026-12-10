@@ -28,24 +28,35 @@ class DoctorRegistrationController extends Controller
         }
 
         $token = Str::random(64);
+        if (! $registration->start($token, $email, $data['name'], $data['password'], $digest)) {
+            $request->session()->forget('doctor_registration');
+            return back()->withErrors(['email' => 'Registration could not be started. If you already have an account, sign in. Otherwise, try again later or contact the administrator.'])
+                ->withInput(['email' => $email, 'name' => $data['name']]);
+        }
         $request->session()->put('doctor_registration', $token);
-        $registration->start($token, $email, $data['name'], $data['password'], $digest);
 
         return to_route('doctor.verify.show');
     }
 
-    public function show(Request $request): View|RedirectResponse
+    public function show(Request $request, PatientRegistration $registration): View|RedirectResponse
     {
-        return $request->session()->has('doctor_registration')
-            ? view('sinichi::auth.verify', ['doctor' => true])
-            : to_route('doctor.register');
+        $token = $request->session()->get('doctor_registration');
+        if (! is_string($token) || ! $registration->pending($token, doctor: true)) {
+            $request->session()->forget('doctor_registration');
+
+            return to_route('doctor.register')->withErrors(['email' => 'Registration is no longer active. Please start again or contact the administrator.']);
+        }
+
+        return view('sinichi::auth.verify', ['doctor' => true]);
     }
 
     public function confirm(Request $request, PatientRegistration $registration): RedirectResponse
     {
         $token = $request->session()->get('doctor_registration');
-        if (! is_string($token)) {
-            return to_route('doctor.register');
+        if (! is_string($token) || ! $registration->pending($token, doctor: true)) {
+            $request->session()->forget('doctor_registration');
+
+            return to_route('doctor.register')->withErrors(['email' => 'Registration is no longer active. Please start again or contact the administrator.']);
         }
         $data = $request->validate(['code' => ['required', 'string', 'regex:/\A[0-9]{6}\z/']]);
         if (! $registration->verify($token, $data['code'], doctor: true)) {
@@ -60,11 +71,15 @@ class DoctorRegistrationController extends Controller
     public function resend(Request $request, PatientRegistration $registration): RedirectResponse
     {
         $token = $request->session()->get('doctor_registration');
-        if (! is_string($token)) {
-            return to_route('doctor.register');
-        }
-        $registration->resend($token, doctor: true);
+        if (! is_string($token) || ! $registration->pending($token, doctor: true)) {
+            $request->session()->forget('doctor_registration');
 
-        return to_route('doctor.verify.show')->with('status', 'If a new code can be sent, check your inbox shortly. Wait at least one minute between requests.');
+            return to_route('doctor.register')->withErrors(['email' => 'Registration is no longer active. Please start again or contact the administrator.']);
+        }
+        if (! $registration->resend($token, doctor: true)) {
+            return to_route('doctor.verify.show')->withErrors(['code' => 'A new code could not be sent. Wait at least one minute or try again later.']);
+        }
+
+        return to_route('doctor.verify.show')->with('status', 'A new code was queued for email delivery.');
     }
 }
