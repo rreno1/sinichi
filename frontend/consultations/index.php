@@ -1,7 +1,4 @@
 <?php
-$isDoctor = auth()->user()->role === 'doctor';
-$paid = app(\App\Services\Payments\PaidConsultations::class);
-$fee = $paid->enabled() ? $paid->fee() : 0;
 $pageTitle = $isDoctor ? 'Doctor dashboard' : 'Consultations';
 $pageShell = 'shell--workspace';
 $pageSurface = 'workspace';
@@ -93,7 +90,7 @@ ob_start();
     <?php if ($history->nextPageUrl()): ?><a class="secondary" href="<?= e($history->nextPageUrl()) ?>">Next</a><?php endif; ?></div>
 </section>
 <?php endif; ?>
-<?php if ($isDoctor): ?><section class="history panel"><h2>Earnings</h2><?php if ($paid->enabled() || ($earnings['total'] ?? 0)): ?><div class="history-list"><?php foreach (['today' => 'Today', 'week' => 'This week', 'month' => 'This month', 'total' => 'Total recorded', 'pending' => 'Pending statement review', 'reviewed' => 'Statement reviewed'] as $key => $label): ?><div class="history-item"><strong><?= e($label) ?></strong><span>₱<?= e(number_format(($earnings[$key] ?? 0) / 100, 2)) ?></span></div><?php endforeach; ?></div><p class="hint">Sandbox accounting only. Statement review is not bank settlement. No actual payout.</p><?php else: ?><p>No earnings or payouts are created in the rehearsal.</p><?php endif; ?></section><?php endif; ?>
+<?php if ($isDoctor): ?><section class="history panel"><h2>Earnings</h2><?php if ($paidEnabled || ($earnings['total'] ?? 0)): ?><div class="history-list"><?php foreach (['today' => 'Today', 'week' => 'This week', 'month' => 'This month', 'total' => 'Total recorded', 'pending' => 'Pending statement review', 'reviewed' => 'Statement reviewed'] as $key => $label): ?><div class="history-item"><strong><?= e($label) ?></strong><span>₱<?= e(number_format(($earnings[$key] ?? 0) / 100, 2)) ?></span></div><?php endforeach; ?></div><p class="hint">Sandbox accounting only. Statement review is not bank settlement. No actual payout.</p><?php else: ?><p>No earnings or payouts are created in the rehearsal.</p><?php endif; ?></section><?php endif; ?>
 <script defer src="<?= e(asset('js/consultations.js')) ?>"></script>
 <?php
 $contentHtml = ob_get_clean();
