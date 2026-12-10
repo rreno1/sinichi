@@ -1,6 +1,7 @@
 name: Sinichi rebuild accounts
 on:
   workflow_dispatch:
+  workflow_call:
   push:
     branches: [main, 'rebuild/**']
   pull_request:
@@ -54,7 +55,7 @@ jobs:
       - run: composer validate --strict
       - run: composer audit --locked
       - run: cp .env.example .env && php artisan key:generate
-      - run: vendor/bin/pint --test --dirty
+      - run: vendor/bin/pint --test
       - run: php artisan route:list && php artisan view:cache
       - run: php artisan test
       - name: Check synthetic pilot route isolation
