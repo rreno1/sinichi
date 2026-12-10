@@ -164,3 +164,20 @@ it('paginates only the signed-in patient visits and keeps the active visit indep
     $this->get('/consultations?page=2')->assertOk()->assertSee('6–8 of 8 visits')
         ->assertSee('Page 2 of 2')->assertDontSee(route('consultations.show', $otherId), false);
 });
+
+it('returns only participant status through the versioned API with existing rehearsal protections', function () {
+    [$patient, $doctor] = rehearsalUsers();
+    $this->actingAs($patient)->getJson('/api/v1/consultations/1/status')->assertNotFound();
+    enableRehearsal();
+    $workflow = app(ConsultationWorkflow::class);
+    $id = $workflow->request($patient, 'Private fictional concern');
+    $url = '/api/v1/consultations/'.$id.'/status';
+    $this->getJson($url)->assertOk()->assertExactJson(['status' => 'queued'])->assertHeader('Cache-Control', 'no-store, private');
+    $this->actingAs($doctor)->getJson($url)->assertNotFound();
+    $workflow->availability($doctor, true);
+    $workflow->respond($doctor, $id, true);
+    $this->getJson($url)->assertOk()->assertExactJson(['status' => 'matched']);
+    $this->actingAs(User::factory()->create())->getJson($url)->assertNotFound();
+    auth()->logout();
+    $this->getJson($url)->assertUnauthorized();
+});
