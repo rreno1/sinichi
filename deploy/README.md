@@ -25,3 +25,5 @@ Contract changes require the same PR to update tests, documentation and deployme
 ### Automated release simulation
 
 `bash deploy/test-release.sh` exercises an isolated mock host: exact release selection, verification, rollback, failed-health recovery, and stale-commit refusal. It does not replace the real Hostinger acceptance test.
+
+The PHP feature suite also exercises the dynamic release marker, including missing and invalid markers. Release acceptance requires the full application suite on the integrated main code, not only the shell simulation.
