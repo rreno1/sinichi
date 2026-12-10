@@ -181,3 +181,26 @@ it('finishes medical onboarding without forcing card setup even when the provide
     $this->get('/dashboard')->assertOk()->assertSee('Payment methods');
     $this->assertDatabaseCount('patient_payment_preferences', 0);
 });
+
+it('recovers an uncertain card setup only after verifying the original reference and customer', function () {
+    xenditTestSettings();
+    $patient = paymentPatient();
+    Http::fake(['https://api.xendit.co/sessions' => Http::response([], 503)]);
+    $this->actingAs($patient)->post('/payment-methods/start', ['consent' => '1'])->assertRedirect('/payment-methods');
+    $row = DB::table('patient_payment_preferences')->sole();
+    Http::assertSentCount(1);
+
+    Http::fake([
+        'https://api.xendit.co/sessions/ps-test' => Http::response(saveSession($row->reference)),
+        'https://api.xendit.co/customers/cust-test' => Http::sequence()
+            ->push(['id' => 'cust-test', 'reference_id' => 'another-patient', 'type' => 'INDIVIDUAL'])
+            ->push(['id' => 'cust-test', 'reference_id' => 'sinichi-patient-'.$patient->id, 'type' => 'INDIVIDUAL']),
+    ]);
+    $this->artisan('payments:recover', ['kind' => 'card', 'reference' => $row->reference, 'provider_id' => 'ps-test'])->assertFailed();
+    $this->assertDatabaseHas('patient_payment_preferences', ['user_id' => $patient->id, 'state' => 'creating', 'session_id' => null]);
+    $this->artisan('payments:recover', ['kind' => 'card', 'reference' => $row->reference, 'provider_id' => 'ps-test'])->assertSuccessful();
+    $this->assertDatabaseHas('patient_payment_preferences', ['user_id' => $patient->id, 'state' => 'pending', 'session_id' => 'ps-test']);
+    $this->post('/payment-methods/start', ['consent' => '1'])->assertRedirect('https://checkout-staging.xendit.co/sessions/ps-test');
+    $this->artisan('payments:recover', ['kind' => 'card', 'reference' => $row->reference, 'provider_id' => 'ps-test'])->assertFailed();
+    Http::assertNotSent(fn (Request $request) => $request->method() === 'POST');
+});
