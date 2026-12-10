@@ -10,9 +10,13 @@ use Illuminate\View\View;
 
 class OnboardingController extends Controller
 {
-    public function show(Request $request): View
+    public function show(Request $request): View|RedirectResponse
     {
-        abort_unless($this->eligible($request)->exists(), 403);
+        $application = $this->eligible($request)->first();
+        abort_unless($application, 403);
+        if ($application->onboarded_at !== null) {
+            return to_route('doctor.dashboard');
+        }
 
         return view('sinichi::doctors.onboarding');
     }
@@ -20,7 +24,15 @@ class OnboardingController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate(['orientation' => ['accepted'], 'privacy' => ['accepted'], 'completion' => ['accepted']]);
-        abort_unless($this->eligible($request)->whereNull('onboarded_at')->update(['onboarded_at' => now(), 'updated_at' => now()]) === 1, 409);
+        $application = $this->eligible($request)->first();
+        abort_unless($application, 403);
+        if ($application->onboarded_at !== null) {
+            return to_route('doctor.dashboard');
+        }
+        $updated = $this->eligible($request)->whereNull('onboarded_at')->update(['onboarded_at' => now(), 'updated_at' => now()]);
+        if ($updated !== 1) {
+            abort_unless($this->eligible($request)->whereNotNull('onboarded_at')->exists(), 409);
+        }
 
         return to_route('doctor.dashboard')->with('status', 'Orientation completed. Your dashboard shows the available consulting options.');
     }
