@@ -22,6 +22,7 @@ class RegistrationController extends Controller
         ]);
         $token = Str::random(64);
         if (! $registration->start($token, Str::lower($data['email']), $data['name'], $data['password'])) {
+            $request->session()->forget('patient_registration');
             return back()->withErrors(['email' => 'Registration could not be started. If you already have an account, sign in or reset your password. Otherwise, try again later.'])
                 ->withInput($request->only('name', 'email'));
         }
@@ -65,8 +66,10 @@ class RegistrationController extends Controller
     public function resend(Request $request, PatientRegistration $registration): RedirectResponse
     {
         $token = $request->session()->get('patient_registration');
-        if (! is_string($token)) {
-            return to_route('register');
+        if (! is_string($token) || ! $registration->pending($token)) {
+            $request->session()->forget('patient_registration');
+
+            return to_route('register')->withErrors(['email' => 'Registration is no longer active. Please start again.']);
         }
         if (! $registration->resend($token)) {
             return to_route('verify.show')->withErrors(['code' => 'A new code could not be sent. Wait at least one minute or try again later.']);
