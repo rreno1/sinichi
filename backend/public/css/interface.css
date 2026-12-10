@@ -328,7 +328,8 @@ body:has(.onboarding-card) .site-header { max-width: 40rem; }
 .toast--error { color: #812323; background: #fff1ef; border-color: #e8b9b2; border-inline-start-color: #a12b29; }
 .toast--warning { color: #743922; background: #fff3eb; border-color: #e8c5a9; border-inline-start-color: #975128; }
 .toast--info { color: #25465e; background: #eef5fb; border-color: #b6ccdf; border-inline-start-color: #386680; }
-.toast-copy { flex: 1; min-width: 0; padding-block: .35rem; font-size: .9rem; white-space: pre-line; }
+.toast-copy { flex: 1; min-width: 0; padding-block: .35rem; font-size: .9rem; }
+.toast[data-toast-key] .toast-copy { white-space: pre-line; }
 .toast-copy p, .toast-copy ul { margin: 0; }
 .toast-copy ul { padding-inline-start: 1.2rem; }
 .toast-copy a { color: inherit; text-decoration: underline; }
