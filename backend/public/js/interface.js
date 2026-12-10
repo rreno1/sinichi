@@ -1,6 +1,110 @@
 (() => {
     'use strict';
-    // Load the shared toast API before other page-specific feedback handlers.
+    const region = document.querySelector('[data-toast-region]');
+    if (region) {
+        const timers = new WeakMap();
+        const dismiss = toast => {
+            clearTimeout(timers.get(toast));
+            toast.remove();
+        };
+        const arm = toast => {
+            if (!['success', 'info'].includes(toast.dataset.toastKind)) return;
+            clearTimeout(timers.get(toast));
+            timers.set(toast, setTimeout(() => dismiss(toast), 6000));
+        };
+        const setup = toast => {
+            toast.querySelector('[data-toast-close]').hidden = false;
+            toast.querySelector('[data-toast-close]').addEventListener('click', () => dismiss(toast));
+            toast.addEventListener('focusin', () => clearTimeout(timers.get(toast)));
+            toast.addEventListener('focusout', () => arm(toast));
+            toast.addEventListener('mouseenter', () => clearTimeout(timers.get(toast)));
+            toast.addEventListener('mouseleave', () => arm(toast));
+            arm(toast);
+        };
+        const show = (message, kind = 'info', key = '') => {
+            if (typeof message !== 'string' || !message.trim()) return;
+            if (!['success', 'error', 'warning', 'info'].includes(kind)) kind = 'info';
+            const existing = [...region.querySelectorAll('[data-toast]')].find(t => key ? t.dataset.toastKey === key : t.dataset.toastKind === kind && t.querySelector('.toast-copy').textContent === message);
+            if (existing) {
+                if (existing.querySelector('.toast-copy').textContent === message && existing.dataset.toastKind === kind) return existing;
+                dismiss(existing);
+            }
+            const toast = document.createElement('div');
+            toast.className = 'toast toast--' + kind;
+            toast.dataset.toast = '';
+            toast.dataset.toastKind = kind;
+            if (key) toast.dataset.toastKey = key;
+            const copy = document.createElement('div');
+            copy.className = 'toast-copy';
+            copy.setAttribute('role', ['error', 'warning'].includes(kind) ? 'alert' : 'status');
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'toast-close';
+            close.dataset.toastClose = '';
+            close.setAttribute('aria-label', 'Dismiss notification');
+            close.textContent = '×';
+            toast.append(copy, close);
+            region.append(toast);
+            copy.textContent = message;
+            setup(toast);
+            return toast;
+        };
+        window.agacToast = show;
+        document.addEventListener('agac:toast', event => {
+            const {message, kind, key} = event.detail || {};
+            show(message, kind, key);
+        });
+        region.querySelectorAll('[data-toast]').forEach(setup);
+        const fields = [...document.querySelectorAll('main input, main select, main textarea')];
+        region.querySelectorAll('[data-toast-field]').forEach(item => {
+            const name = item.dataset.toastField;
+            const field = fields.find(input => input.type !== 'hidden' && (input.name === name || input.name === name.replace(/\.([^.]+)/g, '[$1]')));
+            if (!field) return;
+            field.setAttribute('aria-invalid', 'true');
+            if (!item.querySelector('a') && field.id) {
+                const link = document.createElement('a');
+                link.href = '#' + field.id;
+                link.textContent = item.textContent.trim();
+                item.replaceChildren(link);
+            }
+        });
+        region.addEventListener('click', event => {
+            const link = event.target.closest('a[href^="#"]');
+            if (!link) return;
+            const field = document.getElementById(link.getAttribute('href').slice(1));
+            if (!field) return;
+            event.preventDefault();
+            for (let parent = field.parentElement; parent; parent = parent.parentElement) {
+                if (parent.tagName === 'DETAILS') parent.open = true;
+                if (parent.hidden && parent.getAttribute('role') === 'tabpanel') document.getElementById(parent.getAttribute('aria-labelledby'))?.click();
+            }
+            field.focus();
+        });
+        // Keep HTML constraint validation active, but replace its browser bubble with one summary.
+        let invalid = [];
+        document.addEventListener('invalid', event => {
+            const field = event.target;
+            if (!field.form || !field.closest('main')) return;
+            event.preventDefault();
+            field.setAttribute('aria-invalid', 'true');
+            invalid.push(field);
+            if (invalid.length !== 1) return;
+            queueMicrotask(() => {
+                const errors = [...new Set(invalid)];
+                invalid = [];
+                const message = errors.map(input => {
+                    const label = input.labels?.[0]?.textContent.trim() || input.name || 'Field';
+                    return label + ': ' + input.validationMessage;
+                }).join('\n');
+                show(message, 'error', 'native-validation');
+                errors[0]?.focus();
+            });
+        }, true);
+        document.addEventListener('input', event => {
+            const field = event.target;
+            if (field.matches('input, select, textarea') && field.validity?.valid) field.removeAttribute('aria-invalid');
+        });
+    }
     // Progressive enhancements. The original forms remain usable without JavaScript.
     document.querySelectorAll('.auth-card input[type="password"][autocomplete="current-password"], .auth-card input[type="password"][autocomplete="new-password"]').forEach(input => {
         const wrap = document.createElement('div');
