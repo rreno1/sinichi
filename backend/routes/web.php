@@ -30,6 +30,16 @@ use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login');
 
+// Only managed releases have a server-generated marker; expose no configuration or records.
+Route::get('/release-health', function () {
+    $marker = base_path('../.release-sha');
+    abort_unless(is_file($marker), 404);
+    $release = trim((string) file_get_contents($marker));
+    abort_unless(preg_match('/\\A[0-9a-f]{40}\\z/', $release) === 1, 503);
+
+    return response($release, 200, ['Content-Type' => 'text/plain', 'Cache-Control' => 'no-store, private']);
+})->middleware('throttle:30,1');
+
 Route::middleware('guest')->group(function (): void {
     Route::view('/login', 'sinichi::auth.login')->name('login');
     Route::post('/login', [SessionController::class, 'store'])->middleware('throttle:account-login');
