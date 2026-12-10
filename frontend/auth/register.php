@@ -14,8 +14,8 @@ ob_start();
         <?php if ($doctor ?? false): ?>
             <div><label for="invitation_token">Invitation code</label><input id="invitation_token" name="invitation_token" type="password" autocomplete="off" minlength="64" maxlength="64" required></div>
         <?php endif; ?>
-        <div><label for="name">Full name</label><input id="name" name="name" autocomplete="name" maxlength="120" value="<?= e(old('name')) ?>" required <?php if ($errors->has('name')): ?> aria-invalid="true" <?php endif; ?>></div>
-        <div><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" value="<?= e(old('email')) ?>" required <?php if ($errors->has('email')): ?> aria-invalid="true" <?php endif; ?>></div>
+        <div><label for="name">Full name</label><input id="name" name="name" autocomplete="name" maxlength="120" value="<?= e(is_string(old('name')) ? old('name') : '') ?>" required <?php if ($errors->has('name')): ?> aria-invalid="true" <?php endif; ?>></div>
+        <div><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" value="<?= e(is_string(old('email')) ? old('email') : '') ?>" required <?php if ($errors->has('email')): ?> aria-invalid="true" <?php endif; ?>></div>
         <div><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="15" required aria-describedby="password-hint" <?php if ($errors->has('password')): ?> aria-invalid="true" <?php endif; ?>><p class="hint" id="password-hint">Use at least 15 characters. A short phrase works well.</p></div>
         <div><label for="password_confirmation">Confirm password</label><input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="15" required></div>
         <button class="primary" type="submit">Send verification code</button>
