@@ -168,3 +168,21 @@ it('rejects resend after another registration creates the account', function () 
     Notification::assertSentOnDemandTimes(PatientVerificationCode::class, 1);
     $this->assertDatabaseCount('users', 1);
 });
+
+it('renders validation errors instead of crashing on array-shaped account inputs', function () {
+    Notification::fake();
+    $this->from('/register')->post('/register', patientForm(['email' => ['invalid'], 'name' => ['invalid']]))
+        ->assertRedirect('/register')->assertSessionHasErrors(['email', 'name']);
+    $this->get('/register')->assertOk();
+    $this->from('/login')->post('/login', ['email' => ['invalid'], 'password' => 'a safe test password'])
+        ->assertRedirect('/login')->assertSessionHasErrors('email');
+    $this->get('/login')->assertOk();
+    $this->from('/forgot-password')->post('/forgot-password', ['email' => ['invalid']])
+        ->assertRedirect('/forgot-password')->assertSessionHasErrors('email');
+    $this->get('/forgot-password')->assertOk();
+    $this->from('/reset-password/test-token')->post('/reset-password', patientForm(['token' => 'test-token', 'email' => ['invalid']]))
+        ->assertRedirect('/reset-password/test-token')->assertSessionHasErrors('email');
+    $this->get('/reset-password/test-token')->assertOk();
+    Notification::assertNothingSent();
+    $this->assertDatabaseCount('users', 0);
+});
