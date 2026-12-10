@@ -37,7 +37,7 @@
                 if (!result.online || String(result.offer ?? '') !== presence.dataset.offer) location.reload();
             }
             if (room) {
-                const response = await fetch(room.dataset.statusUrl, {credentials: 'same-origin', cache: 'no-store'});
+                const response = await fetch(room.dataset.statusUrl, {credentials: 'same-origin', cache: 'no-store', headers: {'Accept': 'application/json'}});
                 if (!response.ok) return;
                 const result = await response.json();
                 // Do not discard unsaved clinical text through automatic reload.

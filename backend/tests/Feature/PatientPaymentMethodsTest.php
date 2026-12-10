@@ -45,14 +45,16 @@ function saveSession(string $reference, string $status = 'ACTIVE'): array
     ];
 }
 
-it('keeps external payment setup disabled until configured and permits skipping', function () {
+it('keeps card setup optional whether or not the provider is configured', function () {
     $patient = paymentPatient();
     $this->actingAs($patient)->get('/dashboard')->assertOk();
     $this->get('/payment-methods')->assertOk()->assertSee('Card linking is not available');
     $this->post('/payment-methods/start', ['consent' => '1'])->assertStatus(503);
     $this->assertDatabaseCount('patient_payment_preferences', 0);
     xenditTestSettings();
-    $this->get('/dashboard')->assertRedirect('/payment-methods');
+    $this->get('/dashboard')->assertOk()->assertSee('Payment methods');
+    $this->assertDatabaseCount('patient_payment_preferences', 0);
+    $this->get('/payment-methods')->assertOk()->assertSee('Skip for now');
     $this->post('/payment-methods/skip')->assertRedirect('/dashboard');
     $this->get('/dashboard')->assertOk();
 });
@@ -164,4 +166,16 @@ it('rejects a token from another customer and does not activate unsupported card
     $this->assertDatabaseHas('patient_payment_preferences', ['user_id' => $patient->id, 'state' => 'pending', 'encrypted_token' => null]);
     $this->post('/payment-methods/refresh')->assertRedirect('/payment-methods');
     $this->assertDatabaseHas('patient_payment_preferences', ['user_id' => $patient->id, 'state' => 'unsupported', 'network' => null]);
+});
+
+it('finishes medical onboarding without forcing card setup even when the provider is configured', function () {
+    xenditTestSettings();
+    $patient = User::factory()->create();
+    $this->actingAs($patient)->post('/onboarding/1', [
+        'revision' => '', 'intent' => 'continue', 'birth_date' => '1990-05-11',
+    ])->assertRedirect('/onboarding/2');
+    $revision = DB::table('patient_profile_drafts')->where('user_id', $patient->id)->value('revision');
+    $this->post('/onboarding/2', ['revision' => $revision, 'intent' => 'finish'])->assertRedirect('/dashboard');
+    $this->get('/dashboard')->assertOk()->assertSee('Payment methods');
+    $this->assertDatabaseCount('patient_payment_preferences', 0);
 });

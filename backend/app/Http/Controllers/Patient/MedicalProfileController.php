@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Patient;
 use App\Http\Controllers\Controller;
 use App\Services\ConsultationWorkflow;
 use App\Services\PatientMedicalProfile;
-use App\Services\Payments\PatientPaymentMethods;
+use App\Services\Payments\PaidConsultations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -44,9 +44,7 @@ class MedicalProfileController extends Controller
         $input += array_fill_keys(array_keys($fields), null);
         $result = $profiles->submit($request->user(), $step, $revision, $intent, $input);
         if ($result['kind'] === 'finished') {
-            $destination = app(PatientPaymentMethods::class)->needsOnboarding($request->user()) ? 'payment-methods' : 'dashboard';
-
-            return to_route($destination)->with('status', 'Your medical profile is saved.');
+            return to_route('dashboard')->with('status', 'Your medical profile is saved.');
         }
         if ($result['kind'] === 'stale') {
             return to_route('onboarding')->with('status', 'A newer version of this draft was saved. Review it before making more changes.');
@@ -91,14 +89,17 @@ class MedicalProfileController extends Controller
         if (! $profiles->latest($request->user())) {
             return to_route('onboarding');
         }
-        if (app(PatientPaymentMethods::class)->needsOnboarding($request->user())) {
-            return to_route('payment-methods');
-        }
-
         $workflow = app(ConsultationWorkflow::class);
-        $workspace = $workflow->enabled() ? $workflow->workspace($request->user()) : ['history' => null, 'active' => null];
+        $workflowEnabled = $workflow->enabled();
+        $paidEnabled = $workflowEnabled && app(PaidConsultations::class)->enabled();
+        $workspace = $workflowEnabled ? $workflow->workspace($request->user()) : ['history' => null, 'active' => null];
 
-        return view('sinichi::patients.dashboard', ['history' => $workspace['history'], 'activeVisit' => $workspace['active']]);
+        return view('sinichi::patients.dashboard', [
+            'history' => $workspace['history'],
+            'activeVisit' => $workspace['active'],
+            'workflowEnabled' => $workflowEnabled,
+            'paidEnabled' => $paidEnabled,
+        ]);
     }
 
     private function wizard(int $step, string $revision, #[\SensitiveParameter] array $data): View

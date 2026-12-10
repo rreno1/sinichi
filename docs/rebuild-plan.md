@@ -7,7 +7,7 @@ clinical or billing behavior.
 
 | Order | Module | Acceptance gate |
 | --- | --- | --- |
-| 1 | Patient accounts | Email-code verification, verified-only sign-in, recovery, and actual sender delivery |
+| 1 | Patient accounts | Email-code verification, authenticated session after successful patient verification, verified-only sign-in, recovery, and actual sender delivery |
 | 2 | Onboarding and dashboard | Clinician-reviewed profile fields, resumable steps, least-data access, and self-pay entry |
 | 3 | On-demand clinicians and dispatch | Credential approval, Go online, stale presence cleanup, and at most one accepted assignment |
 | 4 | Consultations and billing | Real processor holds, retries/cancellation, reconnection, patient-only completion, and interruption review |
@@ -35,9 +35,8 @@ corrected by superseding or voiding them. The patient sees billing in a modal
 and opens authorized PDFs in a separate tab.
 
 Use a shared responsive shell, frosted surfaces, rounded dialogs, visible focus,
-clear errors, and predictable mobile forms. Keep See a Doctor Now primary,
-Schedule a Doctor visible but disabled until premium is ready, and Consultation
-History below them. Before using real data, complete clinical workflows, privacy
+clear errors, and predictable mobile forms. Keep See a Doctor Now primary, My Doctor as a non-purchasable Premium
+coming-soon information card, and Consultation History below them. Before using real data, complete clinical workflows, privacy
 and retention review, provider and processor verification, and operational
 readiness testing.
 
@@ -49,8 +48,9 @@ last unlocked step and are not visible on the saved profile. Completing or
 updating the profile appends a new encrypted version; it never rewrites an
 older version. Profiles and draft input are not sent by email or returned by
 a public API. The dashboard has no real booking actions until those modules
-are connected. No insurance or patient identity evidence is collected. Optional card setup
-uses Xendit's hosted interface when the sandbox is enabled.
+are connected. No insurance or patient identity evidence is collected. Completing
+medical onboarding opens the dashboard directly. Card setup is optional from
+the account menu and uses Xendit's hosted interface when the sandbox is enabled.
 
 Before releasing this module for real records, a clinical owner needs to
 review the fields and required entries, set age/guardian policy and review

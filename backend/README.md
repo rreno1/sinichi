@@ -34,10 +34,13 @@ is hashed; the verification value is verified against a server-keyed digest and
 bound to the initiating browser session. The account row is created only after
 successful verification. Pending records expire after ten minutes, with a
 bounded attempt count, one-minute resend cooldown, and external rate limits.
-Verification never creates an authenticated session. Patient routes use
+Successful patient email verification creates an authenticated session and regenerates its identifier. Patient routes use
 Laravel's browser session, CSRF, session authentication, and explicit
 verified-patient authorization. Recovery uses a single-use Laravel broker
 token and invalidates database sessions when the password changes.
+
+Completing medical onboarding opens the dashboard; optional card setup remains
+available from the account menu and never blocks access to the dashboard.
 
 The rebuild stores encrypted patient medical-profile versions and provides
 invitation-only doctor accounts. Credential review, consultation, video and

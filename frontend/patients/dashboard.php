@@ -25,8 +25,8 @@ ob_start();
                 <?php if ($activeVisit): ?>
                     <p id="ondemand-info">You have a consultation in progress.</p>
                     <a class="primary care-action" href="<?= e(route('consultations.show', $activeVisit->id)) ?>">Resume consultation <?= view('sinichi::components.icon', ['icon' => 'arrow'])->render() ?></a>
-                <?php elseif (app(\App\Services\ConsultationWorkflow::class)->enabled()): ?>
-                    <p id="ondemand-info"><?= app(\App\Services\Payments\PaidConsultations::class)->enabled() ? 'Start a private video visit using test checkout.' : 'Start a private video visit in the no-charge rehearsal.' ?></p>
+                <?php elseif ($workflowEnabled): ?>
+                    <p id="ondemand-info"><?= $paidEnabled ? 'Start a private video visit using test checkout.' : 'Start a private video visit in the no-charge rehearsal.' ?></p>
                     <a class="primary care-action" href="<?= e(route('consultations.index')) ?>">See a Doctor Now</a>
                 <?php else: ?>
                 <p id="ondemand-info">Doctor matching isn’t available in this preview.</p>
