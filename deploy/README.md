@@ -21,3 +21,7 @@ Lock concurrent releases; validate exact main SHA and environment; archive only 
 Schema changes deliberately block automatic deployment (including rollback) until a reviewed backup/restore rehearsal, maintenance window, explicit forward migration and compatible release procedure exist. Do not edit applied migrations, invoke migrate:fresh, or roll back data destructively. The current adapter does not automate first-time provisioning, migrations, external provider reconciliation or server backup restoration. Preserve release directories; do not delete the current or previous release automatically. An incomplete release directory blocks retries until inspected and safely removed by an operator. A successful synthetic smoke is not proof of real email, video or payments.
 
 Contract changes require the same PR to update tests, documentation and deployment configuration. Test on a dedicated disposable Hostinger target before enabling the environment. Do not bypass audit, CI, or private preview gates.
+
+### Automated release simulation
+
+`bash deploy/test-release.sh` exercises an isolated mock host: exact release selection, verification, rollback, failed-health recovery, and stale-commit refusal. It does not replace the real Hostinger acceptance test.
