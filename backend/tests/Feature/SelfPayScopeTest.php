@@ -12,7 +12,7 @@ it('keeps the MVP self-pay without retired routes or schema', function () {
     $this->actingAs($patient)->get('/dashboard')->assertOk()->assertDontSee('PhilHealth');
     $this->get('/coverage')->assertNotFound();
     $this->post('/coverage', ['interested' => '1'])->assertNotFound();
-    $this->get('/consultations')->assertOk()->assertSee('Self-pay amount:')->assertDontSee('PhilHealth');
+    $this->get('/consultations')->assertOk()->assertSee('Consultation fee')->assertSee('name="accepted_fee"', false)->assertDontSee('PhilHealth');
     expect(Schema::hasTable('patient_coverage_preferences'))->toBeFalse();
     expect(Schema::hasColumn('consultations', 'coverage_discount_minor'))->toBeFalse();
     expect(Schema::hasColumn('consultations', 'coverage_status'))->toBeFalse();
