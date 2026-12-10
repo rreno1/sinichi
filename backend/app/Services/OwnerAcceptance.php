@@ -14,6 +14,11 @@ final class OwnerAcceptance
         return self::requested() && (bool) config('pilot.owner_free');
     }
 
+    public static function usesAppSignIn(): bool
+    {
+        return self::free() && (bool) config('pilot.owner_app_sign_in');
+    }
+
     public static function ready(): bool
     {
         $origin = (string) config('app.url');
@@ -40,7 +45,8 @@ final class OwnerAcceptance
             && blank(config('mail.mailers.smtp.url'))
             && filter_var(config('mail.from.address'), FILTER_VALIDATE_EMAIL) !== false
             && self::recipients() !== []
-            && preg_match('/\A[0-9a-f]{64}\z/', (string) config('pilot.owner_password_hash')) === 1;
+            && (self::usesAppSignIn()
+                || preg_match('/\A[0-9a-f]{64}\z/', (string) config('pilot.owner_password_hash')) === 1);
     }
 
     private static function paymentConfigurationAllows(string $origin, int $fee, int $share): bool

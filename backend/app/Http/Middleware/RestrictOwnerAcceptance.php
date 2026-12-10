@@ -24,6 +24,14 @@ final class RestrictOwnerAcceptance
             ) === 1, 404);
         }
 
+        if (OwnerAcceptance::usesAppSignIn()) {
+            $response = $next($request);
+            $response->headers->set('Cache-Control', 'no-store, private');
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+
+            return $response;
+        }
+
         // Sandbox callbacks authenticate in their controller before processing any event.
         if ($request->isMethod('POST') && $request->getPathInfo() === '/webhooks/xendit') {
             return $next($request);

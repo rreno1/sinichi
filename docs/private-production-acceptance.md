@@ -17,3 +17,7 @@ Keep provider credentials out of GitHub, deployment output and chat. Public clin
 ## Free private mode
 
 Set `SINICHI_OWNER_FREE=true` only with the private owner acceptance gate, dedicated database, controlled mailbox, and video relay ready. Disable Xendit and both paid flags, leave all Xendit credentials and return origin unset, and set consultation and doctor fees to zero. Card setup, payment actions, and callbacks are unavailable. Use the exact HTTPS deployment origin, separate application key and session cookie, and fictional records. This mode is not a public clinical launch.
+
+### Free pilot sign-in
+
+The free pilot uses the normal Agac account sign-in for approved `SINICHI_OWNER_EMAIL_RECIPIENTS`. Keep that list limited to controlled test accounts. Existing role checks, verified accounts, secure sessions, CSRF and rate limits still apply. Guest access is limited to account entry and recovery screens. The separate browser password is not requested in this mode. `SINICHI_OWNER_APP_SIGN_IN=false` restores the previous browser gate for rollback; paid rehearsal still requires the browser gate.

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Services\ConsultationVideo;
 use App\Services\ConsultationWorkflow;
 use App\Services\OwnerAcceptance;
@@ -134,9 +135,14 @@ class OwnerAcceptanceTest extends TestCase
         $this->assertTrue(app(ConsultationVideo::class)->enabled());
         $this->assertFalse(app(PaidConsultations::class)->enabled());
         $this->assertFalse(app(XenditClient::class)->enabled());
-        $this->get(self::ORIGIN.'/register')->assertUnauthorized();
-        $this->withServerVariables(['PHP_AUTH_USER' => 'agac-owner', 'PHP_AUTH_PW' => self::ACCESS])
-            ->get(self::ORIGIN.'/register')->assertOk()->assertSee('Consultations are free.');
+        $this->get(self::ORIGIN.'/login')->assertOk()->assertHeaderMissing('WWW-Authenticate')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->get(self::ORIGIN.'/register')->assertOk()->assertSee('Consultations are free.');
+        $this->get(self::ORIGIN.'/consultations')->assertRedirect(self::ORIGIN.'/login');
+        $this->getJson(self::ORIGIN.'/consultations')->assertUnauthorized()->assertHeaderMissing('WWW-Authenticate');
+        $this->post(self::ORIGIN.'/login', ['email' => 'unapproved@example.test'])->assertForbidden();
+        $this->actingAs(new User(['email' => 'unapproved@example.test']));
+        $this->get(self::ORIGIN.'/consultations')->assertForbidden();
         $this->get(self::ORIGIN.'/payment-methods')->assertNotFound();
         $this->post(self::ORIGIN.'/consultations/1/payment')->assertNotFound();
         $this->postJson(self::ORIGIN.'/webhooks/xendit')->assertNotFound();
