@@ -313,3 +313,10 @@ input[type="checkbox"], input[type="radio"] { margin-top: .2rem; }
 @media (max-width: 41.99rem) {
     .workspace.wizard { padding: 0; }
 }
+
+/* Align header and content on the focused patient and doctor pages. */
+body:has(.shell--focused) .site-header { max-width: 42rem; }
+body:has(.auth-layout) .site-header { max-width: 32rem; }
+body:has(.workspace.wizard) .site-header { max-width: 52rem; }
+body:has(.onboarding-card) .site-header { max-width: 40rem; }
+.patient-home .intro { margin-top: .65rem; }
