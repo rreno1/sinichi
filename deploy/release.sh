@@ -28,7 +28,7 @@ exec 9>"$root/deploy.lock"; flock -n 9 || die 'another deployment is active'
 current="$root/current"
 [[ -L "$current" ]] || die 'first release must be provisioned and verified by operator'
 old="$(realpath -e "$current")"
-[[ "$old" == "$root/releases/"* && -f "$old/.release-sha" ]] || die 'unmanaged current release'
+[[ "$old" == "$root/releases/"* && -f "$old/.release-sha" && -f "$old/.ready" ]] || die 'unmanaged current release'
 [[ "$(realpath -e "$AGAC_DOCUMENT_ROOT")" == "$old/backend/public" ]] || die 'document root must resolve only to current/backend/public'
 [[ "$(realpath -e "$old/backend/.env")" == "$root/shared/.env" ]] || die 'current release uses a different environment'
 gitrepo() { git --git-dir="$root/repo.git" "$@"; }
@@ -69,6 +69,10 @@ gitrepo merge-base --is-ancestor "$sha" refs/remotes/origin/main || die 'commit 
 if [[ "$mode" == rollback ]]; then
   target="$root/releases/$sha"
   [[ -d "$target" && ! -L "$target" && -f "$target/.ready" && "$(cat "$target/.release-sha")" == "$sha" ]] || die 'no verified prepared rollback release'
+  [[ "$(realpath -e "$target/backend/.env")" == "$root/shared/.env" ]] || die 'rollback environment mismatch'
+  (cd "$target/backend"; "$AGAC_COMPOSER" audit --locked; "$AGAC_COMPOSER" check-platform-reqs --no-dev)
+  artisan "$target" config:cache
+  artisan "$target" view:cache
 else
   [[ "$sha" == "$(gitrepo rev-parse refs/remotes/origin/main)" ]] || die 'deploy only current main tip'
   if [[ "$(cat "$old/.release-sha")" == "$sha" ]]; then
@@ -102,10 +106,10 @@ fi
 [[ "$(migration_hash "$target")" == "$(migration_hash "$old")" ]] || die 'schema-incompatible release'
 check_app "$target"
 oldsha="$(cat "$old/.release-sha")"
-# Record readiness only after runtime and schema checks. No database mutation.
-touch "$target/.ready"
 switch_to "$target"
 if restart_and_verify "$target" "$sha"; then
+  # Only a successfully served release may later be selected for rollback.
+  touch "$target/.ready"
   printf 'VERIFIED %s\n' "$sha"
 else
   printf 'Verification failed; restoring previous application release.\n' >&2
