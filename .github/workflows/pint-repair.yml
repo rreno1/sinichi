@@ -1,0 +1,25 @@
+name: Temporary Pint repair
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  format-patch:
+    if: github.head_ref == 'agac-deployment-contract'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+      - working-directory: backend
+        run: composer install --prefer-dist --no-interaction
+      - working-directory: backend
+        run: |
+          vendor/bin/pint
+          echo 'BEGIN_PINT_DIFF'
+          git diff --no-color -- .
+          echo 'END_PINT_DIFF'
