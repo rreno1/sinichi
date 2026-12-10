@@ -4,6 +4,17 @@ const assert = require('node:assert/strict');
 const base = 'http://127.0.0.1:8194';
 const mailbox = process.env.SINICHI_SMOKE_MAILBOX;
 if (!mailbox) throw new Error('Set a local test mailbox path');
+async function checkToast(page, kind, width) {
+  const toast = page.locator('[data-toast-kind="' + kind + '"]').last();
+  await toast.waitFor();
+  const box = await toast.boundingBox();
+  const viewport = page.viewportSize();
+  assert.ok(Math.abs(box.x + box.width / 2 - viewport.width / 2) < 2, 'toast must be centered');
+  assert.ok(box.y < 20, 'toast must be at top');
+  if (width < 672) assert.ok(Math.abs(box.width - viewport.width) < 2, 'phone toast must be full width');
+  else assert.ok(box.width <= 480 && box.width < viewport.width, 'desktop toast must be bounded');
+  return toast;
+}
 async function mail(recipient, pattern) {
   for (let i = 0; i < 45; ++i) {
     if (fs.existsSync(mailbox)) {
@@ -32,6 +43,12 @@ async function mail(recipient, pattern) {
      assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(250, 249, 245)');
      await page.keyboard.press('Tab');
      assert.equal(await page.evaluate(()=>document.activeElement.textContent.trim()),'Skip to content');
+     await page.getByRole('button',{name:'Send verification code'}).click();
+     const toast = await checkToast(page, 'error', width);
+     assert.equal(await page.locator('#name').getAttribute('aria-invalid'), 'true');
+     assert.match(await toast.innerText(), /Full name/);
+     await toast.getByRole('button',{name:'Dismiss notification'}).click();
+     assert.equal(await page.locator('[data-toast]').count(), 0);
      await page.close();
    }
    const page = await browser.newPage({viewport:{width:390,height:780},isMobile:true,hasTouch:true});
@@ -54,6 +71,9 @@ async function mail(recipient, pattern) {
    await page.getByLabel('Verification code').fill(code);
    await page.getByRole('button',{name:'Verify email'}).click();
    await page.waitForURL('**/onboarding');
+   const verified = await checkToast(page, 'success', 390);
+   assert.match(await verified.innerText(), /Email confirmed/);
+   await verified.getByRole('button',{name:'Dismiss notification'}).click();
    const stylesheet = /\/css\/account\.css(?:\?|$)/;
    await page.route(stylesheet, async route => {
      await new Promise(resolve => setTimeout(resolve, 450));
@@ -71,6 +91,13 @@ async function mail(recipient, pattern) {
    assert.equal(await page.locator('[aria-current="step"]').innerText(), '1\nAbout you');
    assert.equal(await page.locator('[data-account-menu]').evaluate(x => x.open), false);
    await page.unroute(stylesheet);
+   await page.getByRole('button',{name:'Continue',exact:true}).click();
+   const profileError = await checkToast(page, 'error', 390);
+   assert.match(await profileError.innerText(), /Date of birth/i);
+   assert.equal(await page.locator('#birth_date').getAttribute('aria-invalid'), 'true');
+   await profileError.getByRole('link').first().click();
+   assert.equal(await page.locator('#birth_date').evaluate(el=>el === document.activeElement),true);
+   await profileError.getByRole('button',{name:'Dismiss notification'}).click();
    await page.getByLabel('Date of birth').fill('1990-05-11');
    await page.getByRole('button',{name:'Save draft'}).click();
    await page.waitForURL('**/onboarding/1');
@@ -78,10 +105,12 @@ async function mail(recipient, pattern) {
    assert.equal(await page.getByLabel('Date of birth').inputValue(),'1990-05-11');
    await page.getByRole('button',{name:'Continue',exact:true}).click();
    await page.waitForURL('**/onboarding/2');
+   await (await checkToast(page, 'success', 390)).getByRole('button',{name:'Dismiss notification'}).click();
    await page.locator('[data-quick-answers="allergies"]').getByRole('button',{name:'Not sure',exact:true}).click();
    assert.equal(await page.getByLabel('Known allergies').inputValue(),'Not sure');
    await page.getByRole('button',{name:'Save profile'}).click();
    await page.waitForURL('**/dashboard');
+   await (await checkToast(page, 'success', 390)).getByRole('button',{name:'Dismiss notification'}).click();
    for (const width of [320,390,768,884,1440]) {
      await page.setViewportSize({width,height:780});
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
@@ -115,6 +144,18 @@ async function mail(recipient, pattern) {
    await menu.click();
    await page.getByRole('button',{name:'Sign out'}).click();
    await page.waitForURL('**/login');
+   await page.goto(base+'/register');
+   await page.getByLabel('Full name').fill('Duplicate Synthetic Patient');
+   await page.getByLabel('Email address').fill(email.toUpperCase());
+   await page.getByLabel('Password',{exact:true}).fill(pw);
+   await page.getByLabel('Confirm password').fill(pw);
+   await page.getByRole('button',{name:'Send verification code'}).click();
+   const duplicate = await checkToast(page, 'error', 390);
+   assert.match(await duplicate.innerText(), /Registration could not be started/);
+   assert.equal(new URL(page.url()).pathname, '/register');
+   assert.equal(await page.locator('#email').getAttribute('aria-invalid'), 'true');
+   await duplicate.getByRole('button',{name:'Dismiss notification'}).click();
+   await page.goto(base+'/login');
    await page.getByRole('link',{name:'Forgot password?'}).click();
    await page.getByLabel('Email address').fill(email);
    await page.getByRole('button',{name:'Send reset link'}).click();
