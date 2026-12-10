@@ -89,7 +89,7 @@
             field.setAttribute('aria-invalid', 'true');
             invalid.push(field);
             if (invalid.length !== 1) return;
-            queueMicrotask(() => {
+            setTimeout(() => {
                 const errors = [...new Set(invalid)];
                 invalid = [];
                 const message = errors.map(input => {
@@ -98,7 +98,7 @@
                 }).join('\n');
                 show(message, 'error', 'native-validation');
                 errors[0]?.focus();
-            });
+            }, 0);
         }, true);
         document.addEventListener('input', event => {
             const field = event.target;
