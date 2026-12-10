@@ -148,3 +148,32 @@ it('starts secure new-card checkout directly from the combined request', functio
     $this->assertDatabaseCount('doctor_earnings', 0);
     Http::assertNotSent(fn (Request $r) => str_ends_with($r->url(), '/capture'));
 });
+
+it('attaches a verified existing new-card session without recreating payment or dispatching early', function () {
+    paidRehearsalSettings();
+    [$patient, $doctor] = paidRehearsalUsers();
+    $workflow = app(ConsultationWorkflow::class);
+    $payments = app(PaidConsultations::class);
+    $id = $workflow->request($patient, 'Fictional', 50000);
+    $workflow->availability($doctor, true);
+    Http::fake(['https://api.xendit.co/sessions' => Http::response([], 503)]);
+    expect(fn () => $payments->start($patient, $id))->toThrow(\App\Services\Payments\XenditUnavailable::class);
+    $row = DB::table('consultation_payments')->sole();
+    Http::assertSentCount(1);
+
+    Http::fake([
+        'https://api.xendit.co/sessions/ps-paid' => Http::sequence()
+            ->push(array_replace(paidSession($row->reference, 'ACTIVE'), ['amount' => 1]))
+            ->push(paidSession($row->reference, 'ACTIVE')),
+        'https://api.xendit.co/customers/cust-paid' => Http::response(['id' => 'cust-paid', 'reference_id' => 'sinichi-patient-'.$patient->id, 'type' => 'INDIVIDUAL']),
+    ]);
+    $args = ['kind' => 'consultation', 'reference' => $row->reference, 'provider_id' => 'ps-paid'];
+    $this->artisan('payments:recover', $args)->assertFailed();
+    $this->assertDatabaseHas('consultation_payments', ['consultation_id' => $id, 'state' => 'creating', 'session_id' => null]);
+    $this->artisan('payments:recover', $args)->assertSuccessful();
+    $this->assertDatabaseHas('consultation_payments', ['consultation_id' => $id, 'state' => 'awaiting_authorization', 'session_id' => 'ps-paid']);
+    expect($payments->start($patient, $id))->toBe('https://checkout-staging.xendit.co/sessions/ps-paid');
+    expect($workflow->offer($doctor))->toBeNull();
+    Http::assertNotSent(fn (Request $request) => $request->method() === 'POST');
+    $this->assertDatabaseCount('doctor_earnings', 0);
+});
