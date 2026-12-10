@@ -26,7 +26,7 @@ class StaffController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email:rfc', 'max:254'],
+            'email' => ['required', 'string', 'email:rfc', 'max:254'],
             'verification' => ['sometimes', 'accepted'],
             'billing' => ['sometimes', 'accepted'],
             'password' => ['required', 'string', new PasswordByteLimit],
