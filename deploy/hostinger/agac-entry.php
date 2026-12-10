@@ -16,8 +16,8 @@ if ($host !== 'agactelecare.com' || ($_SERVER['HTTPS'] ?? '') !== 'on') {
 }
 $root = dirname(__DIR__);
 $state = $root.'/.agac-free-443792ed30a253556a05ca2940e7f90c1e7b5471/backend';
-$base = $root.'/.agac-single-41bb73bc9af65dda65031895e6c054a594f524d1/backend';
-header('X-Agac-Release: 41bb73bc9af65dda65031895e6c054a594f524d1');
+$base = $root.'/.agac-single-434c35a53b8daa7dfebf49a0af060a4fb60c5281/backend';
+header('X-Agac-Release: 434c35a53b8daa7dfebf49a0af060a4fb60c5281');
 $path = (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 if (preg_match('~\A/(?:css/[a-z0-9-]+\.css|js/[a-z0-9-]+\.js|favicon\.ico)\z~', $path)) {
     $file = $base.'/public'.$path;
