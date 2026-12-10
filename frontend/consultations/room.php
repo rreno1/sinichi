@@ -16,7 +16,7 @@ $introHtml = ob_get_clean();
 ob_start();
 ?>
 <p><a href="<?= e(route($doctor ? 'doctor.dashboard' : 'consultations.index')) ?>">Back to consultations</a></p>
-<p class="status-pill" role="status" data-room-status="<?= e($row->status) ?>" data-status-url="<?= e(route('consultations.status', $row->id)) ?>">Status: <?= e($row->status) ?></p>
+<p class="status-pill" role="status" data-room-status="<?= e($row->status) ?>" data-status-url="<?= e(route('api.v1.consultations.status', $row->id)) ?>">Status: <?= e($row->status) ?></p>
 <?php if (! $videoAvailable): ?>
 <p>Reference: <?= e($row->reference) ?></p>
 <p>Concern: <?= e($concern) ?></p>
