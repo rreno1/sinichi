@@ -2,6 +2,7 @@
 
 use App\Models\PatientProfileVersion;
 use App\Models\User;
+use App\Services\ClinicalDocuments;
 use App\Services\ConsultationWorkflow;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -78,7 +79,7 @@ it('runs the fictional patient to doctor workflow without creating payment or ea
     ])->assertStatus(409);
     $this->post('/consultations/'.$id.'/documents', ['kind' => 'summary', 'body' => 'Fictional summary'])->assertNotFound();
     $this->postJson('/consultations/'.$id.'/clinical-documents', [
-        'kind' => 'summary', 'fields' => array_fill_keys(array_keys(\App\Services\ClinicalDocuments::FIELDS['summary']), 'Fictional summary'),
+        'kind' => 'summary', 'fields' => array_fill_keys(array_keys(ClinicalDocuments::FIELDS['summary']), 'Fictional summary'),
         'password' => 'password', 'reviewed' => '1',
     ])->assertOk();
     $document = DB::table('consultation_documents')->sole()->id;

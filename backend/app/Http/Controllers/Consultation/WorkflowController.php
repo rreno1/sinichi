@@ -129,7 +129,7 @@ class WorkflowController extends Controller
         $payment = DB::table('consultation_payments')->where('consultation_id', $consultation)->first(['state', 'amount_minor', 'encrypted_checkout']);
 
         $savedCard = ! $doctor && $row->status === 'awaiting_payment' && ! $payment
-            ? app(\App\Services\Payments\PaidConsultations::class)->savedCard($user) : null;
+            ? app(PaidConsultations::class)->savedCard($user) : null;
 
         return view('sinichi::consultations.room', compact('row', 'doctor', 'profile', 'notes', 'revision', 'concern', 'documents', 'payment', 'savedCard'));
     }

@@ -76,6 +76,7 @@ class DoctorReviewController extends Controller
 
         return to_route('admin.doctors.show', $doctor)->with('status', 'Review decision recorded.');
     }
+
     private function audit(Request $request, User $doctor, string $action, ?int $credential = null): void
     {
         DB::table('doctor_review_access')->insert([

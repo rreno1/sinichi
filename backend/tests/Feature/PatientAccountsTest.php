@@ -7,6 +7,7 @@ use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 function patientForm(array $overrides = []): array
@@ -150,7 +151,7 @@ it('rejects exhausted registration send limits without entering verification', f
     Notification::fake();
     $key = 'patient-registration:'.hash('sha256', 'patient@example.test');
     for ($attempt = 0; $attempt < 5; $attempt++) {
-        \Illuminate\Support\Facades\RateLimiter::hit($key, 3600);
+        RateLimiter::hit($key, 3600);
     }
     $this->from('/register')->post('/register', patientForm())->assertRedirect('/register')
         ->assertSessionHasErrors('email')->assertSessionMissing('patient_registration');

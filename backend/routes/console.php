@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 Schedule::call(fn () => DB::table('pending_patient_registrations')->where('expires_at', '<=', now())->delete())
     ->name('remove-expired-patient-registrations')
@@ -65,7 +66,7 @@ Artisan::command('payments:recover {kind} {reference} {provider_id}', function (
     try {
         $service = $kind === 'card' ? app(PatientPaymentMethods::class) : app(PaidConsultations::class);
         $service->recoverCreating($reference, $providerId);
-    } catch (XenditUnavailable|\Symfony\Component\HttpKernel\Exception\HttpException) {
+    } catch (XenditUnavailable|HttpException) {
         $this->error('Recovery not verified. Keep the original request blocked; do not retry creation.');
 
         return 1;

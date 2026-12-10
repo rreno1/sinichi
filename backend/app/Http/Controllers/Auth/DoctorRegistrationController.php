@@ -30,6 +30,7 @@ class DoctorRegistrationController extends Controller
         $token = Str::random(64);
         if (! $registration->start($token, $email, $data['name'], $data['password'], $digest)) {
             $request->session()->forget('doctor_registration');
+
             return back()->withErrors(['email' => 'Registration could not be started. If you already have an account, sign in. Otherwise, try again later or contact the administrator.'])
                 ->withInput(['email' => $email, 'name' => $data['name']]);
         }

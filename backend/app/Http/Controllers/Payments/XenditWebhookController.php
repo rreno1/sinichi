@@ -4,13 +4,14 @@ namespace App\Http\Controllers\Payments;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\Payments\PatientPaymentMethods;
 use App\Services\Payments\PaidConsultations;
+use App\Services\Payments\PatientPaymentMethods;
 use App\Services\Payments\XenditClient;
 use App\Services\Payments\XenditUnavailable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class XenditWebhookController extends Controller
 {
@@ -34,7 +35,7 @@ class XenditWebhookController extends Controller
             }
             try {
                 $paid->reconcile($consultation->consultation_id);
-            } catch (XenditUnavailable|\Symfony\Component\HttpKernel\Exception\HttpException) {
+            } catch (XenditUnavailable|HttpException) {
                 return response()->noContent(503);
             }
 

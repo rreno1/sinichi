@@ -1,10 +1,14 @@
 <?php
 
+use App\Models\PatientProfileVersion;
 use App\Models\User;
+use App\Services\ClinicalDocuments;
 use App\Services\ConsultationVideo;
 use App\Services\ConsultationWorkflow;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 function videoRehearsal(): array
@@ -17,7 +21,7 @@ function videoRehearsal(): array
         'video.turn_secret' => str_repeat('s', 48),
     ]);
     $patient = User::factory()->create();
-    $profile = \App\Models\PatientProfileVersion::create(['user_id' => $patient->id, 'payload' => ['birth_date' => '1990-01-01']]);
+    $profile = PatientProfileVersion::create(['user_id' => $patient->id, 'payload' => ['birth_date' => '1990-01-01']]);
     $doctor = User::factory()->create(['role' => 'doctor']);
     DB::table('doctor_applications')->insert([
         'user_id' => $doctor->id, 'status' => 'approved',
@@ -91,7 +95,7 @@ it('returns updated clinical revisions and document links without a page navigat
         'assessment' => 'Fictional assessment', 'plan' => 'Fictional plan', 'revision' => 0,
     ])->assertOk()->assertJsonPath('revision', 1);
     $this->postJson("/consultations/$id/clinical-documents", [
-        'kind' => 'summary', 'fields' => array_fill_keys(array_keys(\App\Services\ClinicalDocuments::FIELDS['summary']), 'Fictional draft'),
+        'kind' => 'summary', 'fields' => array_fill_keys(array_keys(ClinicalDocuments::FIELDS['summary']), 'Fictional draft'),
         'password' => 'password', 'reviewed' => '1',
     ])
         ->assertOk()->assertJsonPath('label', ConsultationWorkflow::DOCUMENTS['summary']);
@@ -101,7 +105,7 @@ it('returns updated clinical revisions and document links without a page navigat
 
 it('requests temporary Turnix credentials only for assigned browsers and exposes only the fixed TLS relay', function () {
     [$patient, , $id] = videoRehearsal();
-    $http = \Illuminate\Support\Facades\Http::class;
+    $http = Http::class;
     $http::preventStrayRequests();
     $http::fake(['https://turnix.io/api/v1/credentials/ice' => $http::response(['iceServers' => [
         ['urls' => ['stun:stun.turnix.io:3478']],
@@ -122,7 +126,7 @@ it('requests temporary Turnix credentials only for assigned browsers and exposes
 
 it('does not accept public STUN or an unexpected relay as a fallback', function () {
     [$patient, , $id] = videoRehearsal();
-    $http = \Illuminate\Support\Facades\Http::class;
+    $http = Http::class;
     $http::preventStrayRequests();
     $http::fake(['https://turnix.io/api/v1/credentials/ice' => $http::response(['iceServers' => [
         ['urls' => ['stun:stun.turnix.io:3478']],
@@ -148,9 +152,9 @@ it('isolates the hosted video rehearsal from public access and payments', functi
     ]);
     $this->get($site.'/login')->assertUnauthorized();
     $this->withBasicAuth('agac-video', 'demo-video-password')->get($site.'/login')->assertOk();
-    $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class); // Test harness only.
+    $this->withoutMiddleware(PreventRequestForgery::class); // Test harness only.
     $patient = User::factory()->create(['email' => 'agac-demo-patient@example.test']);
-    \App\Models\PatientProfileVersion::create(['user_id' => $patient->id, 'payload' => ['birth_date' => '1990-01-01']]);
+    PatientProfileVersion::create(['user_id' => $patient->id, 'payload' => ['birth_date' => '1990-01-01']]);
     $this->post($site.'/login', ['email' => $patient->email, 'password' => 'password'])
         ->assertRedirect($site.'/dashboard');
     $this->get($site.'/dashboard')->assertOk();

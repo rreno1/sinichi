@@ -72,6 +72,7 @@ class PasswordController extends Controller
 
         return to_route($role === 'patient' ? 'login' : $role.'.login')->with('status', 'Password updated. Sign in with your new password.');
     }
+
     private function role(Request $request): string
     {
         $role = $request->route('accountRole') ?? 'patient';

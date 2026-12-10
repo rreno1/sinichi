@@ -27,6 +27,7 @@ class ConsultationVideo
             $key = $role.'_client';
             abort_if($room->$key !== null && ! hash_equals($room->$key, $digest), 409, 'Another browser is connected.');
             $this->update($id, [$key => $digest, $role.'_seen_at' => now()]);
+
             return $this->snapshot($id, $role);
         });
 

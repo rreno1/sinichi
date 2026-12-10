@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\PatientProfileVersion;
 use App\Models\User;
+use App\Services\Payments\PaidConsultations;
+use App\Services\Payments\SettlementReview;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -55,7 +57,7 @@ class ConsultationWorkflow
         $wantsConsulting = $user->role === 'doctor' && DB::table('doctor_presence')->where('doctor_id', $user->id)->where('wants_consulting', true)->exists();
         $offer = $online ? $this->offer($user) : null;
 
-        $earnings = $user->role === 'doctor' ? app(\App\Services\Payments\SettlementReview::class)->summary($user) : [];
+        $earnings = $user->role === 'doctor' ? app(SettlementReview::class)->summary($user) : [];
 
         return compact('history', 'active', 'online', 'wantsConsulting', 'offer', 'earnings');
     }
@@ -63,7 +65,7 @@ class ConsultationWorkflow
     public function request(User $patient, string $concern, ?int $acceptedFee = null): int
     {
         return $this->transaction(function () use ($patient, $concern, $acceptedFee): int {
-            $paid = app(\App\Services\Payments\PaidConsultations::class);
+            $paid = app(PaidConsultations::class);
             abort_if(config('xendit.paid_rehearsal') && ! $paid->enabled(), 503);
             $fee = $paid->enabled() ? $paid->fee() : 0;
             abort_unless($fee === 0 || $acceptedFee === $fee, 409);

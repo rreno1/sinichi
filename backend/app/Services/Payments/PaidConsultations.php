@@ -7,6 +7,7 @@ use App\Services\ConsultationWorkflow;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class PaidConsultations
 {
@@ -284,7 +285,7 @@ class PaidConsultations
             DB::table('consultation_payments')->where('consultation_id', $row->consultation_id)->update(['last_checked_at' => now()]);
             try {
                 $this->reconcile($row->consultation_id);
-            } catch (XenditUnavailable|\Symfony\Component\HttpKernel\Exception\HttpException) {
+            } catch (XenditUnavailable|HttpException) {
                 // Ambiguous mutations remain claimed. Only GET is retried.
                 // No sensitive gateway payload is logged.
             }

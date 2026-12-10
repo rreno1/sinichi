@@ -4,9 +4,11 @@ use App\Models\PatientProfileVersion;
 use App\Models\User;
 use App\Services\ConsultationWorkflow;
 use App\Services\Payments\PaidConsultations;
+use App\Services\Payments\XenditUnavailable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 function paidRehearsalSettings(): void
 {
@@ -118,9 +120,9 @@ it('fails closed when paid mode is requested without valid configuration or a ma
     paidRehearsalSettings();
     [$patient] = paidRehearsalUsers();
     $workflow = app(ConsultationWorkflow::class);
-    expect(fn () => $workflow->request($patient, 'Fictional', 49999))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    expect(fn () => $workflow->request($patient, 'Fictional', 49999))->toThrow(HttpException::class);
     config(['xendit.secret_key' => null]);
-    expect(fn () => $workflow->request($patient, 'Fictional', 50000))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    expect(fn () => $workflow->request($patient, 'Fictional', 50000))->toThrow(HttpException::class);
     $this->assertDatabaseCount('consultations', 0);
 });
 
@@ -157,7 +159,7 @@ it('attaches a verified existing new-card session without recreating payment or 
     $id = $workflow->request($patient, 'Fictional', 50000);
     $workflow->availability($doctor, true);
     Http::fake(['https://api.xendit.co/sessions' => Http::response([], 503)]);
-    expect(fn () => $payments->start($patient, $id))->toThrow(\App\Services\Payments\XenditUnavailable::class);
+    expect(fn () => $payments->start($patient, $id))->toThrow(XenditUnavailable::class);
     $row = DB::table('consultation_payments')->sole();
     Http::assertSentCount(1);
 
