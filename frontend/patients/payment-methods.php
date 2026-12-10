@@ -16,9 +16,8 @@ $state = $preference->state ?? 'not_started';
     <?= csrf_field() ?>
     <button class="secondary" type="submit"><?= $state === 'saved' ? 'Continue to dashboard' : 'Skip for now' ?></button>
 </form>
-<div class="card-preview" aria-hidden="true"><strong>agac telecare</strong><span>•••• &nbsp; •••• &nbsp; •••• &nbsp; ••••</span><small>VISA / MASTERCARD</small></div>
 <section class="care panel">
-    <h2>Secure card setup</h2><ul class="benefits"><?php foreach (["Faster checkout when you need prompt medical advice", "No consultation charge for saving a card", "Confirm every consultation payment"] as $benefit): ?><li><?= view('sinichi::components.icon', ['icon' => 'check'])->render() ?><?= e($benefit) ?></li><?php endforeach; ?></ul>
+    <h2>Secure card setup</h2>
     <p>Card details are entered on Xendit’s secure page, not stored by agac telecare. Saving a card does not charge a consultation fee; your bank may require verification or a temporary verification hold.</p>
     <p>We will still ask you to confirm the price and authorize payment for each consultation. You may skip this step and add or remove a card later.</p>
     <p class="notice notice--caution">For a medical emergency, seek emergency care immediately instead of waiting for online payment or a doctor.</p>
