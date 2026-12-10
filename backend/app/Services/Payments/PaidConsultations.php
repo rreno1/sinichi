@@ -190,6 +190,10 @@ class PaidConsultations
         if (! $row) {
             return;
         }
+        if ($row->state === 'creating') {
+            // An ambiguous provider mutation must be reconciled before any further payment.
+            throw new XenditUnavailable;
+        }
         if ($row->state === 'awaiting_authorization' && $row->saved_token_digest && $row->payment_request_id) {
             $this->reconcileSaved($row);
         } elseif ($row->state === 'awaiting_authorization' && $row->session_id) {
