@@ -4,7 +4,10 @@ ob_start();
 ?>
     <p class="kicker">Account verification</p>
     <h1 id="page-title">Check your email</h1>
-    <p class="intro" id="code-help">Enter the six-digit code from your email. It expires after ten minutes. Keep this browser open while checking your inbox.</p>
+    <p class="intro" id="code-help">If a code was sent, enter it below within ten minutes. Keep this browser open while checking your inbox.</p>
+    <?php if (! ($doctor ?? false)): ?>
+        <p class="intro">Already verified this email? Sign in instead. Agac doesn’t send a new verification code for an existing account.</p>
+    <?php endif; ?>
 <?php
 $introHtml = ob_get_clean();
 ob_start();
@@ -20,6 +23,10 @@ ob_start();
             <button class="quiet" type="submit">Send a new code</button>
         </form>
         <a href="<?= e(route(($doctor ?? false) ? 'doctor.register' : 'register')) ?>">Start over</a>
+        <?php if (! ($doctor ?? false)): ?>
+            <a href="<?= e(route('login')) ?>">Sign in</a>
+            <a href="<?= e(route('password.request')) ?>">Reset password</a>
+        <?php endif; ?>
     </div>
 <?php
 $contentHtml = ob_get_clean();

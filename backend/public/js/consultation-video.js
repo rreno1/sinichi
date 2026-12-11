@@ -332,15 +332,11 @@
                     headers: {'Accept': 'application/json', 'X-CSRF-TOKEN': csrf},
                     signal: AbortSignal.timeout(12000)
                 });
-                if (response.status === 422) {
-                    saveFeedback('Check the required fields, confirmation and password. Your text remains in this form.', 'error');
-                    return;
+                if (!response.ok) {
+                    const error = new Error('Save failed');
+                    error.status = response.status;
+                    throw error;
                 }
-                if (response.status === 409) {
-                    saveFeedback('This record has changed. Your text remains here; review the current status before retrying.', 'warning');
-                    return;
-                }
-                if (!response.ok) throw new Error('Save failed');
                 const data = await response.json();
                 if (kind === 'notes') form.querySelector('[name="revision"]').value = String(data.revision);
                 if (kind === 'document') {
@@ -369,8 +365,23 @@
                     room.dataset.roomStatus = 'ready';
                     room.textContent = 'Status: ready. Waiting for patient confirmation.';
                 }
-            } catch {
-                saveFeedback('Save could not be confirmed. Your text remains in this form. Check the status before retrying.', 'error');
+            } catch (error) {
+                const invalid = {
+                    notes: 'Check that Assessment and Plan are filled in and each field is within its character limit.',
+                    document: 'Check the required fields, confirm review, and enter your current password.',
+                    ready: 'Confirm that you reviewed the draft before marking the consultation ready.'
+                };
+                const messages = {
+                    401: 'Your session ended. Your text is still here. Sign in again before retrying.',
+                    403: 'This account can’t perform that action. Your text is still here.',
+                    404: 'This action is no longer available. Check the consultation status.',
+                    409: 'The consultation or draft changed. Your text is still here. Check the latest status before retrying.',
+                    419: 'Your session expired. Your text is still here. Sign in again before retrying.',
+                    422: invalid[kind],
+                    429: 'Too many attempts. Your text is still here. Wait before retrying.',
+                    503: 'Saving is temporarily unavailable. Your text is still here. Check the status before retrying.'
+                };
+                saveFeedback(messages[error.status] ?? 'Save could not be confirmed. Your text remains in this form. Check the status before retrying.', error.status === 409 ? 'warning' : 'error');
             } finally {
                 fields.forEach(field => { field.disabled = false; });
                 button.disabled = false;
