@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\StaffAccounts;
+use App\Models\StaffAccount;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +21,7 @@ class StaffController extends Controller
         return view('sinichi::admin.staff', compact('accounts'));
     }
 
-    public function invite(Request $request, StaffAccounts $accounts): RedirectResponse
+    public function invite(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -36,14 +36,14 @@ class StaffController extends Controller
         if (! $request->boolean('verification') && ! $request->boolean('billing')) {
             return back()->withErrors(['permissions' => 'Select at least one permission.']);
         }
-        if (! $accounts->invite($request->user(), $data['name'], $data['email'], $request->boolean('verification'), $request->boolean('billing'))) {
+        if (! StaffAccount::invite($request->user(), $data['name'], $data['email'], $request->boolean('verification'), $request->boolean('billing'))) {
             return back()->withErrors(['email' => 'This address already belongs to an account or cannot be invited.']);
         }
 
         return to_route('admin.staff')->with('status', 'Setup invitation queued for email delivery.');
     }
 
-    public function update(Request $request, StaffAccounts $accounts, User $staff): RedirectResponse
+    public function update(Request $request, User $staff): RedirectResponse
     {
         $data = $request->validate([
             'enabled' => ['required', 'boolean'],
@@ -54,7 +54,7 @@ class StaffController extends Controller
         if (! Hash::check($data['password'], $request->user()->password)) {
             return back()->withErrors(['password' => 'Confirm your current password.']);
         }
-        $accounts->update($request->user(), $staff, (bool) $data['enabled'], $request->boolean('verification'), $request->boolean('billing'));
+        StaffAccount::changeAccess($request->user(), $staff, (bool) $data['enabled'], $request->boolean('verification'), $request->boolean('billing'));
 
         return to_route('admin.staff')->with('status', 'Staff access updated.');
     }

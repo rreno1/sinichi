@@ -3,7 +3,7 @@
 use App\Models\User;
 use App\Notifications\StaffSetupCode;
 use App\Services\OperationsAccess;
-use App\Services\StaffAccounts;
+use App\Models\StaffAccount;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
@@ -106,15 +106,14 @@ it('rejects expired or replaced setup codes and does not convert existing patien
     Notification::fake();
     $admin = User::factory()->create(['role' => 'admin']);
     $patient = User::factory()->create();
-    $accounts = app(StaffAccounts::class);
-    expect($accounts->invite($admin, 'Fictional', $patient->email, true, false))->toBeFalse();
-    expect($accounts->invite($admin, 'Fictional', 'second@example.test', true, false))->toBeTrue();
+    expect(StaffAccount::invite($admin, 'Fictional', $patient->email, true, false))->toBeFalse();
+    expect(StaffAccount::invite($admin, 'Fictional', 'second@example.test', true, false))->toBeTrue();
     $staff = User::where('email', 'second@example.test')->sole();
     $first = Notification::sent($staff, StaffSetupCode::class)->last()->code;
-    expect($accounts->invite($admin, 'Fictional', $staff->email, false, true))->toBeTrue();
+    expect(StaffAccount::invite($admin, 'Fictional', $staff->email, false, true))->toBeTrue();
     $second = Notification::sent($staff, StaffSetupCode::class)->last()->code;
-    expect($accounts->activate($staff->email, $first, 'Fictional password 123'))->toBeFalse();
+    expect(StaffAccount::activate($staff->email, $first, 'Fictional password 123'))->toBeFalse();
     DB::table('staff_accounts')->where('user_id', $staff->id)->update(['setup_expires_at' => now()->subMinute()]);
-    expect($accounts->activate($staff->email, $second, 'Fictional password 123'))->toBeFalse();
+    expect(StaffAccount::activate($staff->email, $second, 'Fictional password 123'))->toBeFalse();
     expect($patient->fresh()->role)->toBe('patient');
 });
