@@ -24,14 +24,14 @@ it('keeps operations internal and separates staff permissions from administrator
     config(['pilot.doctor_review' => true, 'pilot.consultation_rehearsal' => true]);
     $this->get('/staff/dashboard')->assertOk()->assertSee('Doctor verification')->assertDontSee('Open payment reconciliation');
     $this->get('/admin/doctors')->assertOk()->assertDontSee('Manage staff');
-    $this->get('/admin/settlements')->assertForbidden();
+    $this->get('/admin/settlements')->assertNotFound();
     $this->get('/admin/staff')->assertForbidden();
     $this->post('/admin/staff', [])->assertForbidden();
     $this->get('/profile')->assertForbidden();
     $this->get('/consultations')->assertForbidden();
     $billing = operationsStaff(false, true);
-    $this->actingAs($billing)->get('/staff/dashboard')->assertOk()->assertSee('Open payment reconciliation')->assertDontSee('Open verification queue');
-    $this->get('/admin/settlements')->assertOk();
+    $this->actingAs($billing)->get('/staff/dashboard')->assertOk()->assertSee('No active verification tasks')->assertDontSee('Open verification queue');
+    $this->get('/admin/settlements')->assertNotFound();
     $this->get('/admin/doctors')->assertForbidden();
     $this->post('/admin/doctor-invitations', [])->assertForbidden();
     $this->post('/admin/staff/'.$staff->id, [])->assertForbidden();

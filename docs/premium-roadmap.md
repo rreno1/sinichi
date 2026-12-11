@@ -1,16 +1,16 @@
 # Premium membership — coming soon
 
-The self-pay MVP shows Premium on the dashboard and in the account menu.
+The free consultation preview shows Premium on the dashboard and in the account menu.
 The information page explains planned scheduled consultations with in-house
 doctors. No price, launch date, subscription purchase, or public booking is
 offered. The Schedule a Doctor button remains disabled for every patient.
-On-demand self-pay consultations do not require a subscription.
+On-demand consultations do not require a subscription.
 
 ## Internal foundation
 
 The new tables store membership entitlement periods and unique provider
 references, administrator-designated in-house doctors, published time slots,
-and appointment reservations/cancellations. Scheduling is an internal service
+and appointment reservations/cancellations. Scheduling is an internal model workflow
 only; it is disabled by default and requires the existing fictional local/test
 consultation gates plus SINICHI_PREMIUM_REHEARSAL=true. No real membership
 activation or patient booking route exists. Test-only fixtures exercise
@@ -29,15 +29,15 @@ record is created by reserving a slot.
 - Confirm commercial terms, pricing, subscription renewal and cancellation,
   and which services or consultation fees are included.
 - Implement provider-verified subscription activation, expiry, refunds and
-  revocation. Do not grant entitlement from a redirect or saved card alone.
+  revocation. Do not grant entitlement without independent verification.
 - Build administrator and doctor calendar interfaces, patient booking and
   cancellation/rescheduling, timezone presentation, reminders, and no-show
   handling.
 - Integrate appointment reservations with dispatch so on-demand sessions do
   not conflict with scheduled appointments; link scheduled visits to the
-  existing private consultation and payment lifecycle.
+  existing private consultation lifecycle.
 - Recheck entitlement, credentials and attendance at appointment start.
-- Test true concurrency, notifications, clinical safety, provider payments
+- Test true concurrency, notifications, clinical safety
   and production privacy/security controls.
 
 The feature must remain coming soon until these requirements are complete.

@@ -1,5 +1,5 @@
 <?php
-$states = ['awaiting_payment' => 'Payment pending', 'queued' => 'Finding a doctor', 'matched' => 'Doctor ready', 'in_room' => 'In progress', 'ready' => 'Ready to finish', 'completed' => 'Completed', 'cancelled' => 'Cancelled', 'expired' => 'Expired', 'interrupted' => 'Interrupted'];
+$states = ['queued' => 'Finding a doctor', 'matched' => 'Doctor ready', 'in_room' => 'In progress', 'ready' => 'Ready to finish', 'completed' => 'Completed', 'cancelled' => 'Cancelled', 'expired' => 'Expired', 'interrupted' => 'Interrupted'];
 $hasVisits = $history && $history->total() > 0;
 ?>
 <section class="history visit-history" id="consultation-history" aria-labelledby="history-title">

@@ -21,19 +21,6 @@ ob_start();
 <p>Reference: <?= e($row->reference) ?></p>
 <p>Concern: <?= e($concern) ?></p>
 <?php endif; ?>
-<?php if (! $doctor && $row->status === 'awaiting_payment'): ?>
-<section class="panel waiting-panel" <?= $payment?->state === 'awaiting_authorization' ? 'data-payment-watch' : '' ?> data-payment-url="<?= e(route('consultations.payment.refresh', $row->id)) ?>" data-payment-state="<?= e($payment?->state ?? '') ?>" data-checkout-available="<?= $payment?->encrypted_checkout ? 'yes' : 'no' ?>">
-    <h2><?= $payment ? 'Confirming your payment' : 'Authorize consultation payment' ?></h2>
-    <p>Sandbox amount: ₱<?= e(number_format($row->amount_minor / 100, 2)) ?>. No real money will move. Capture is requested only after successful completion.</p>
-    <?php if ($payment?->state === 'awaiting_authorization'): ?>
-        <div class="waiting-ring" aria-hidden="true"></div><p role="status" data-payment-message>Checking your payment automatically. Please do not start another payment.</p>
-    <?php elseif ($payment): ?><p role="status">Payment status: <?= e(str_replace('_', ' ', $payment->state)) ?>. Contact support if the status remains uncertain.</p><?php endif; ?>
-    <?php if (! $payment || ($payment->state === 'awaiting_authorization' && $payment->encrypted_checkout)): ?>
-        <form method="post" class="fields" action="<?= e(route('consultations.payment.start', $row->id)) ?>"><?= csrf_field() ?><?php if ($savedCard ?? null): ?><input type="hidden" name="card_reference" value="<?= e($savedCard->reference) ?>"><fieldset><legend>Payment method</legend><label><input type="radio" name="method" value="saved" required> <?= e($savedCard->network) ?> ending <?= e($savedCard->last_four ?? '••••') ?></label><label><input type="radio" name="method" value="new" required checked> Use another card</label></fieldset><?php endif; ?><label><input type="checkbox" name="authorize" value="1" required> I authorize this sandbox amount.</label><button class="primary" type="submit"><?= $payment ? 'Continue secure checkout' : 'Authorize payment' ?></button></form>
-    <?php endif; ?>
-    <?php if ($payment): ?><details class="payment-help"><summary>Payment status help</summary><form method="post" action="<?= e(route('consultations.payment.refresh', $row->id)) ?>"><?= csrf_field() ?><button class="secondary" type="submit">Check payment status</button></form></details><?php endif; ?>
-</section>
-<?php endif; ?>
 <?php if ($row->status === 'queued'): ?>
 <section class="panel waiting-panel"><div class="waiting-ring" aria-hidden="true"></div><h2>Waiting for an available doctor</h2><p>We are checking availability. The request expires after five minutes if no doctor accepts.</p><p class="hint">Keep this page open. If your condition becomes an emergency, seek immediate in-person care.</p></section>
 <?php endif; ?>
@@ -147,15 +134,14 @@ ob_start();
         </form>
     </section>
 <?php elseif (! $doctor && ($row->status === 'ready' || $videoEnabled)): ?>
-    <form data-confirm-completion data-paid-rehearsal="<?= $row->amount_minor ? '1' : '0' ?>" data-patient-complete <?= $row->status !== 'ready' ? 'hidden' : '' ?> class="fields" method="post" action="<?= e(route('consultations.complete', $row->id)) ?>"><?= csrf_field() ?>
-        <label><input type="checkbox" name="confirm_completion" value="1" required> I confirm that the fictional rehearsal is complete. <?= $row->amount_minor ? 'The authorized sandbox payment will be submitted for capture.' : 'No payment will be made.' ?></label>
+    <form data-confirm-completion data-patient-complete <?= $row->status !== 'ready' ? 'hidden' : '' ?> class="fields" method="post" action="<?= e(route('consultations.complete', $row->id)) ?>"><?= csrf_field() ?>
+        <label><input type="checkbox" name="confirm_completion" value="1" required> I confirm that the fictional rehearsal is complete. No payment will be made.</label>
         <button class="primary" type="submit">End Consultation</button>
     </form>
 <?php elseif ($doctor && $row->status === 'ready'): ?><p>Waiting for the patient to confirm completion.</p><?php endif; ?>
 <?php if ($documents->isNotEmpty() || ($videoEnabled && $doctor)): ?><section class="history panel" data-document-list><h2>Document drafts — not valid medical documents</h2>
     <?php foreach ($documents as $document): ?><p><a target="_blank" rel="noopener" href="<?= e(route('consultations.document.show', [$row->id, $document->id])) ?>"><?= e(\App\Models\Consultation::DOCUMENTS[$document->kind]) ?> · v<?= e($document->version) ?></a> · <a target="_blank" rel="noopener" href="<?= e(route('consultations.document.pdf', [$row->id, $document->id])) ?>">Open PDF</a></p><?php endforeach; ?>
 </section><?php endif; ?>
-<?php if ($row->status === 'completed'): ?><section class="panel"><h2>Billing</h2><?php if ($row->amount_minor): ?><p>Sandbox billing: ₱<?= e(number_format($row->amount_minor / 100, 2)) ?> · <?= e(str_replace('_', ' ', $row->payment_status)) ?></p><p>Self-pay consultation. No real money or payout.</p><?php else: ?><p>Billing: ₱0. No charge or payout occurred.</p><?php endif; ?></section><?php endif; ?>
 <?php if (in_array($row->status, \App\Models\Consultation::ACTIVE, true)): ?>
     <form class="fields" method="post" data-call-leave action="<?= e(route('consultations.leave', $row->id)) ?>"><?= csrf_field() ?>
         <label><input type="checkbox" name="confirm_leave" value="1" required> I understand leaving is not successful completion.</label>

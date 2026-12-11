@@ -83,7 +83,6 @@ it('requires an eligible in-house doctor and valid membership, preventing double
     $this->assertDatabaseHas('appointments', ['id' => $appointment, 'state' => 'cancelled']);
     $new = Appointment::reserve($otherPatient, $slot);
     expect($new)->not->toBe($appointment);
-    $this->assertDatabaseCount('consultation_payments', 0);
     $this->assertDatabaseCount('consultations', 0);
 });
 

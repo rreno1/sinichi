@@ -47,29 +47,10 @@ ob_start();
                 <label for="concern">What is your medical concern? <span class="hint">(fictional test information only)</span></label>
                 <textarea id="concern" name="concern" maxlength="1200" placeholder="Describe how you are feeling..." required></textarea>
             </div>
-            <div class="fee-summary">
-                <div class="fee-line"><span>Consultation fee</span><strong>₱<?= e(number_format($fee / 100, 2)) ?></strong></div>
-                <input type="hidden" name="accepted_fee" value="<?= e($fee) ?>">
-                <?php if ($fee): ?>
-                    <p class="hint">Test cards only. Payment is authorized now and captured only after successful completion.</p>
-                <?php else: ?><p class="hint">No card information is collected. No money will be charged.</p><?php endif; ?>
-            </div>
-            <?php if ($fee): ?>
-                <fieldset class="payment-choice request-step"><legend>Payment method</legend>
-                    <?php if ($savedCard ?? null): ?>
-                        <input type="hidden" name="card_reference" value="<?= e($savedCard->reference) ?>">
-                        <label><input type="radio" name="method" value="saved" required checked> <?= e($savedCard->network) ?> ending <?= e($savedCard->last_four ?? '••••') ?></label>
-                        <label><input type="radio" name="method" value="new" required> Use another card</label>
-                    <?php else: ?>
-                        <input type="hidden" name="method" value="new">
-                        <p>Visa or Mastercard · secure Xendit checkout</p>
-                    <?php endif; ?>
-                </fieldset>
-            <?php endif; ?>
+            <p class="hint">Consultations are free during this preview.</p>
             <label class="readiness-confirm"><input type="checkbox" name="readiness" value="1" required> <span>I confirm this is not an emergency, I have a stable internet connection, sufficient battery or power, and a private space. I will use fictional test information only.</span></label>
             <div class="actions">
-                <?php if ($fee): ?><button class="primary" type="submit" name="authorize" value="1">Authorize &amp; Find a Doctor</button>
-                <?php else: ?><button class="primary" type="submit">Find a Doctor</button><?php endif; ?>
+                <button class="primary" type="submit">Find a Doctor</button>
             </div>
         </form>
     </section>
@@ -77,17 +58,6 @@ ob_start();
 <?php if (! $isDoctor): ?>
     <?php if ($history && $history->total() > 0): ?><?= view('sinichi::patients.consultation-history', compact('history'))->render() ?><?php endif; ?>
 <?php else: ?>
-<section class="earnings-summary" aria-label="Earnings">
-    <div class="fee-line"><span>Today's earnings</span><strong>₱<?= e(number_format(($earnings['today'] ?? 0) / 100, 2)) ?></strong></div>
-    <details class="earnings-details"><summary>View earnings details</summary>
-    <?php if ($paidEnabled || ($earnings['total'] ?? 0)): ?>
-        <?php foreach (['week' => 'This week', 'month' => 'This month', 'total' => 'Total recorded', 'pending' => 'Pending statement review', 'reviewed' => 'Statement reviewed'] as $key => $label): ?>
-            <div class="fee-line"><span><?= e($label) ?></span><strong>₱<?= e(number_format(($earnings[$key] ?? 0) / 100, 2)) ?></strong></div>
-        <?php endforeach; ?>
-        <p class="hint">Sandbox accounting only. Statement review is not bank settlement. No actual payout.</p>
-    <?php else: ?><p class="hint">No earnings or payouts are created in the rehearsal.</p><?php endif; ?>
-    </details>
-</section>
 <section class="history"><h2>Consultation History</h2>
     <div class="history-list">
     <?php foreach ($history as $item): ?>

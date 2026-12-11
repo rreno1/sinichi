@@ -134,7 +134,7 @@ it('does not accept public STUN or an unexpected relay as a fallback', function 
     ])->assertServiceUnavailable()->assertDontSee('fictional-project-api-token');
 });
 
-it('isolates the hosted video rehearsal from public access and payments', function () {
+it('isolates the hosted video rehearsal from public access', function () {
     videoRehearsal();
     app()->instance('env', 'staging');
     $site = 'https://video-rehearsal.example.test';
@@ -142,7 +142,6 @@ it('isolates the hosted video rehearsal from public access and payments', functi
         'pilot.video_sandbox' => true,
         'pilot.video_sandbox_password_hash' => hash('sha256', 'demo-video-password'),
         'session.secure' => true, 'session.encrypt' => true, 'mail.default' => 'array',
-        'xendit.enabled' => false, 'xendit.paid_rehearsal' => false, 'xendit.saved_card_rehearsal' => false,
         'video.turnix_token' => 'fictional-project-api-token', 'video.turnix_region' => 'test-region',
     ]);
     $this->get($site.'/login')->assertUnauthorized();
@@ -156,10 +155,6 @@ it('isolates the hosted video rehearsal from public access and payments', functi
     $this->get($site.'/consultations')->assertOk();
     $this->postJson($site.'/consultations/1/payment')->assertNotFound();
     $this->get($site.'/register')->assertNotFound();
-    $this->postJson($site.'/webhooks/xendit')->assertNotFound();
-    config(['xendit.enabled' => true]);
-    $this->get($site.'/login')->assertNotFound();
-    config(['xendit.enabled' => false]);
     app()->instance('env', 'production');
     expect(ConsultationVideoRoom::enabled())->toBeFalse();
 });

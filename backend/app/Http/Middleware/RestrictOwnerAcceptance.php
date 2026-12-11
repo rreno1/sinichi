@@ -17,24 +17,12 @@ final class RestrictOwnerAcceptance
 
         abort_unless(OwnerAcceptance::ready() && $request->getSchemeAndHttpHost() === config('app.url'), 404);
 
-        if (OwnerAcceptance::free()) {
-            abort_if(preg_match(
-                '~\A(?:payment-methods(?:/.*)?|consultations/[0-9]+/payment(?:/.*)?|webhooks/xendit)/?\z~',
-                $request->decodedPath()
-            ) === 1, 404);
-        }
-
         if (OwnerAcceptance::usesAppSignIn()) {
             $response = $next($request);
             $response->headers->set('Cache-Control', 'no-store, private');
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
 
             return $response;
-        }
-
-        // Sandbox callbacks authenticate in their controller before processing any event.
-        if ($request->isMethod('POST') && $request->getPathInfo() === '/webhooks/xendit') {
-            return $next($request);
         }
 
         if ($request->getUser() !== 'agac-owner' || ! hash_equals(

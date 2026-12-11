@@ -48,10 +48,10 @@ it('keeps the rehearsal off by default and blocks unready doctors', function () 
     $this->actingAs($doctor)->post('/consultations/availability', ['online' => 1])->assertForbidden();
 });
 
-it('runs the fictional patient to doctor workflow without creating payment or earnings', function () {
+it('runs the fictional patient to doctor workflow with free consultations', function () {
     enableRehearsal();
     [$patient, $doctor] = rehearsalUsers();
-    $this->actingAs($patient)->get('/consultations')->assertOk()->assertSee('No card information');
+    $this->actingAs($patient)->get('/consultations')->assertOk()->assertSee('Consultations are free');
     $this->post('/consultations', rehearsalRequest())->assertRedirect();
     $id = DB::table('consultations')->sole()->id;
     $this->post('/consultations', rehearsalRequest())->assertStatus(409);
@@ -88,7 +88,7 @@ it('runs the fictional patient to doctor workflow without creating payment or ea
     $this->actingAs($patient)->get('/consultations/'.$id.'/documents/'.$document)->assertNotFound();
     $this->post('/consultations/'.$id.'/complete', ['confirm_completion' => '1'])->assertRedirect();
     $this->get('/consultations/'.$id.'/documents/'.$document)->assertOk()->assertSee('not for medical use');
-    $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'completed', 'amount_minor' => 0, 'payment_status' => 'not_required']);
+    $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'completed']);
     $this->post('/consultations/'.$id.'/complete', ['confirm_completion' => '1'])->assertStatus(409);
     $this->actingAs(User::factory()->create())->get('/consultations/'.$id)->assertNotFound();
 });
@@ -105,7 +105,7 @@ it('excludes declined requests, prevents a second assignment and handles interru
     Consultation::respond($second, $id, true);
     $this->actingAs($first)->post('/consultations/'.$id.'/respond', ['accept' => 1])->assertStatus(409);
     Consultation::leave($second, $id);
-    $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'interrupted', 'payment_status' => 'not_required']);
+    $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'interrupted']);
 });
 
 it('expires stale requests and presence leases', function () {
@@ -120,7 +120,7 @@ it('expires stale requests and presence leases', function () {
     $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'expired']);
 });
 
-it('records patient-confirmed clinical completion despite failed payment without capturing funds', function () {
+it('requires patient confirmation to finalize a ready consultation', function () {
     enableRehearsal();
     [$patient, $doctor] = rehearsalUsers();
     Consultation::availability($doctor, true);
@@ -130,11 +130,9 @@ it('records patient-confirmed clinical completion despite failed payment without
     Consultation::join($patient, $id);
     Consultation::notes($doctor, $id, ['assessment' => 'Test', 'plan' => 'Test'], 0);
     Consultation::ready($doctor, $id);
-    DB::table('consultations')->where('id', $id)->update(['amount_minor' => 50000, 'payment_status' => 'failed']);
+        $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'ready']);
     Consultation::complete($patient, $id);
-    $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'completed', 'payment_status' => 'failed']);
-    $this->assertDatabaseCount('doctor_earnings', 0);
-    $this->assertDatabaseCount('consultation_payments', 0);
+    $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'completed']);
 });
 
 it('paginates only the signed-in patient visits and keeps the active visit independent of the page', function () {

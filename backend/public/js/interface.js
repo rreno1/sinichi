@@ -213,7 +213,7 @@
         title.id = 'complete-title';
         title.textContent = 'End your consultation?';
         const copy = document.createElement('p');
-        copy.textContent = 'Confirm only if your consultation is finished and you have no remaining questions. ' + (form.dataset.paidRehearsal === '1' ? 'The authorized sandbox payment will be submitted for capture. No real money will move.' : 'This rehearsal will not charge your card.');
+        copy.textContent = 'Confirm only if your consultation is finished and you have no remaining questions. This rehearsal is free.';
         const actions = document.createElement('div');
         actions.className = 'actions';
         const cancel = document.createElement('button');

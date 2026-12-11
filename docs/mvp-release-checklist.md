@@ -1,4 +1,4 @@
-# Self-pay MVP release checklist
+# Free consultation preview release checklist
 
 Scope: patient, doctor, Operations staff and administrator. Premium / My Doctor
 is coming soon; no insurance. No mandatory MFA. Account activation uses
@@ -16,21 +16,16 @@ requirements before real data is accepted.
 - Separate domain, database, app key, SMTP test inbox and queue/scheduler.
   Never overwrite PESO or existing production data.
 - Build locked frontend assets; serve only backend/public over HTTPS.
-- Configure Xendit development credentials and a dedicated TURN relay in a
-  restricted test environment; test authorization, capture, cancellation,
-  interrupted payments and real two-device media using fictional data.
-- Keep production and live-payment gates closed.
+- Configure a dedicated TURN relay and test two-device media using fictional data.
+- Keep clinical production gates closed.
 
 ## Before any real clinical launch
 
 - Clinician-approved emergency handling, consent, age/guardian rules,
   credential checks, secure evidence handling, clinical document signing,
   interruptions, retention, privacy and security review.
-- Confirm Xendit merchant acceptance, card schemes, actual fee/doctor share,
-  real saved-card authorization and issuer 3DS validation, refunds/disputes, settlement, payout
-  authorization and reconciliation. Never treat a sandbox statement as money.
 - Test real network resilience, mobile devices, MySQL concurrency, backups,
   recovery, queue/scheduler health, monitoring and operational procedures.
 - Obtain clinical, legal, security and business sign-off before enabling real
-  accounts, medical records or payments. No release flag bypass.
+  accounts or medical records. No release flag bypass.
 

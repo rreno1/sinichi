@@ -8,7 +8,7 @@ application data, deployment configuration or unrelated business code.
 
 - backend/app/Http/Controllers/{Auth,Patient,Doctor,Admin}: thin controllers
   per feature and role; use Laravel validation and authorization.
-- backend/app/Models, Services, Http/Middleware, Notifications and Rules:
+- backend/app/Models and Http/Middleware (remaining legacy layers are being consolidated):
   shared business logic and explicit security boundaries.
 - backend/routes, database/migrations and tests: versioned routes, MySQL
   schema changes, regression tests and browser journeys.
@@ -39,11 +39,11 @@ response headers, and API parity. Do not expose current private views
 directly or introduce a second competing authentication flow.
 
 Migrate one complete feature at a time: session and CSRF contract, account
-and onboarding, consultation lifecycle and media, payment and protected clinical
+and onboarding, consultation lifecycle and media, protected clinical
 documents, then doctor/staff/admin workflows. Verify each slice before switching
 the document root. Retire compatibility routes only after client and test parity.
 Do not copy PESO domain logic or add a second backend, frontend framework,
-role system or billing workflow.
+or role system.
 
 ## Development
 
@@ -54,5 +54,5 @@ and Chromium; use synthetic data only until release approval.
 
 Main is the integrated development branch. The legacy prototype and staging
 commits are retained in Git history for reference, but their old application
-trees (including simulated payments) are deliberately not restored. No
+trees are deliberately not restored. No
 Hostinger deployment is authorized by this consolidation.

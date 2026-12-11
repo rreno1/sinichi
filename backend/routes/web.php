@@ -2,22 +2,18 @@
 
 use App\Http\Controllers\Admin\DoctorInvitationController;
 use App\Http\Controllers\Admin\DoctorReviewController;
-use App\Http\Controllers\Admin\SettlementController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Auth\DoctorRegistrationController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Consultation\ClinicalDocumentController;
-use App\Http\Controllers\Consultation\PaymentController;
 use App\Http\Controllers\Consultation\VideoController;
 use App\Http\Controllers\Consultation\WorkflowController;
 use App\Http\Controllers\Doctor\CredentialsController;
 use App\Http\Controllers\Doctor\DashboardController;
 use App\Http\Controllers\Doctor\OnboardingController;
 use App\Http\Controllers\Patient\MedicalProfileController;
-use App\Http\Controllers\Patient\PaymentMethodController;
-use App\Http\Controllers\Payments\XenditWebhookController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\SetupController;
 use App\Http\Middleware\RequireConsultationRehearsal;
@@ -56,13 +52,6 @@ Route::middleware(['auth', 'auth.session'])->group(function (): void {
         Route::view('/premium', 'sinichi::patients.premium')->name('premium');
         Route::get('/profile', [MedicalProfileController::class, 'profile'])->name('profile');
         Route::post('/profile/edit', [MedicalProfileController::class, 'edit'])->name('profile.edit');
-        if (! config('pilot.synthetic_only')) {
-            Route::get('/payment-methods', [PaymentMethodController::class, 'show'])->name('payment-methods');
-            Route::post('/payment-methods/start', [PaymentMethodController::class, 'start'])->middleware('throttle:5,10')->name('payment-methods.start');
-            Route::post('/payment-methods/refresh', [PaymentMethodController::class, 'refresh'])->middleware('throttle:15,1')->name('payment-methods.refresh');
-            Route::post('/payment-methods/skip', [PaymentMethodController::class, 'skip'])->name('payment-methods.skip');
-            Route::post('/payment-methods/remove', [PaymentMethodController::class, 'remove'])->middleware('throttle:5,10')->name('payment-methods.remove');
-        }
     });
 });
 
@@ -120,10 +109,6 @@ if (! config('pilot.synthetic_only')) {
                 Route::post('/staff', [StaffController::class, 'invite'])->middleware('throttle:5,10,staff-invite:')->name('staff.invite');
                 Route::post('/staff/{staff}', [StaffController::class, 'update'])->whereNumber('staff')->middleware('throttle:10,1,staff-update:')->name('staff.update');
             });
-            Route::middleware(['auth', 'auth.session', RequireOperationsPermission::class.':billing'])->group(function (): void {
-                Route::get('/settlements', [SettlementController::class, 'index'])->name('settlements');
-                Route::post('/settlements/{consultation}', [SettlementController::class, 'review'])->whereNumber('consultation')->middleware('throttle:5,1,settlement-review:')->name('settlements.review');
-            });
             Route::middleware(['auth', 'auth.session', RequireOperationsPermission::class.':verification'])->group(function (): void {
                 Route::get('/doctors', [DoctorReviewController::class, 'index'])->name('doctors');
                 Route::post('/doctor-invitations', [DoctorInvitationController::class, 'store'])->middleware('throttle:5,10')->name('doctor-invitations.store');
@@ -139,8 +124,6 @@ Route::prefix('consultations')->name('consultations.')->middleware([RequireConsu
     Route::get('/', [WorkflowController::class, 'index'])->name('index');
     Route::middleware(RequireVerifiedPatient::class)->group(function (): void {
         Route::post('/', [WorkflowController::class, 'request'])->middleware('throttle:5,10')->name('request');
-        Route::post('/{consultation}/payment', [PaymentController::class, 'start'])->whereNumber('consultation')->middleware('throttle:5,10,paid-start:')->name('payment.start');
-        Route::post('/{consultation}/payment/status', [PaymentController::class, 'refresh'])->whereNumber('consultation')->middleware('throttle:10,1,paid-check:')->name('payment.refresh');
         Route::post('/{consultation}/complete', [WorkflowController::class, 'complete'])->whereNumber('consultation')->name('complete');
     });
     Route::middleware(RequireVerifiedDoctor::class)->group(function (): void {
@@ -165,4 +148,3 @@ Route::prefix('consultations')->name('consultations.')->middleware([RequireConsu
     Route::get('/{consultation}/documents/{document}/pdf', [ClinicalDocumentController::class, 'pdf'])->whereNumber(['consultation', 'document'])->middleware('throttle:15,1,clinical-pdf:')->name('document.pdf');
 });
 
-Route::post('/webhooks/xendit', XenditWebhookController::class)->name('webhooks.xendit');

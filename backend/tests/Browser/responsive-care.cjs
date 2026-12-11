@@ -87,7 +87,7 @@ async function fit(page) {
     await patient.getByRole('button',{name:'Continue consultation'}).click();
     await patient.getByRole('button',{name:'End Consultation',exact:true}).click();
     await patient.getByRole('button',{name:'Confirm and end'}).click();
-    await patient.getByText('Billing: ₱0. No charge or payout occurred.').waitFor();
+    await patient.getByText('Status: completed').waitFor();
     const pdf=await patient.locator('a:has-text("Open PDF")').first().getAttribute('href');
     const response=await patient.request.get(pdf);
     assert.equal(response.status(),200);

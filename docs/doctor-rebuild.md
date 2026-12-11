@@ -21,11 +21,8 @@ does not enable consultations or collect real medical credentials.
   onboarding. The 12–24 hour review target starts only after evidence is
   submitted. The operator command is not an administrator portal.
 - Do not enable Start Consulting until approval, onboarding, reliable presence,
-  atomic dispatch and emergency routing are implemented. Do not enable patient
-  matching until processor-confirmed authorization and safe cancellation are
-  implemented. Keep clinical completion (patient confirmation after doctor
-  readiness), call disconnection, capture and payout separate.
-- No actual video, payment, premium or scheduling integration in
+  atomic dispatch and emergency routing are implemented. Keep clinical completion (patient confirmation after doctor readiness) separate from call disconnection and cancellation.
+- No actual video, premium or scheduling integration in
   this initial change. Do not deploy to the production Hostinger account.
 
 ## Credential review development slice
@@ -51,6 +48,6 @@ The 12–24 hour target is operational, not automatic approval. Before using
 real evidence: implement malware scanning and quarantine,
 review read-access audit logs, retention/deletion, backup/key management,
 resubmission and suspension, credential renewal, production mail and review
-policy. The orientation still needs actual media tests and payout setup.
+policy. The orientation still needs actual media tests.
 Accounts use email verification and password sign-in without required MFA.
 Review the residual privileged-account security risk before release.

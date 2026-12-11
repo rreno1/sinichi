@@ -10,11 +10,11 @@ use Illuminate\Support\Str;
 
 class Consultation extends Model
 {
-    protected $fillable = ['reference', 'patient_id', 'profile_version_id', 'status', 'encrypted_concern', 'requested_at', 'amount_minor', 'payment_status', 'created_at', 'updated_at'];
+    protected $fillable = ['reference', 'patient_id', 'profile_version_id', 'status', 'encrypted_concern', 'requested_at', 'created_at', 'updated_at'];
 
     protected $hidden = ['encrypted_concern'];
 
-    public const ACTIVE = ['awaiting_payment', 'queued', 'matched', 'in_room', 'ready'];
+    public const ACTIVE = ['queued', 'matched', 'in_room', 'ready'];
 
     public const DOCUMENTS = [
         'prescription' => 'Prescription draft',
@@ -59,18 +59,12 @@ class Consultation extends Model
         $wantsConsulting = $user->role === 'doctor' && DB::table('doctor_presence')->where('doctor_id', $user->id)->where('wants_consulting', true)->exists();
         $offer = $online ? self::offer($user) : null;
 
-        $earnings = $user->role === 'doctor' ? DoctorEarning::summaryFor($user) : [];
-
-        return compact('history', 'active', 'online', 'wantsConsulting', 'offer', 'earnings');
+        return compact('history', 'active', 'online', 'wantsConsulting', 'offer');
     }
 
-    public static function request(User $patient, string $concern, ?int $acceptedFee = null): int
+    public static function request(User $patient, string $concern): int
     {
-        return self::transaction(function () use ($patient, $concern, $acceptedFee): int {
-            $paid = app(\App\Services\Payments\PaidConsultations::class);
-            abort_if(config('xendit.paid_rehearsal') && ! $paid->enabled(), 503);
-            $fee = $paid->enabled() ? $paid->fee() : 0;
-            abort_unless($fee === 0 || $acceptedFee === $fee, 409);
+        return self::transaction(function () use ($patient, $concern): int {
             abort_unless($patient->role === 'patient' && $patient->email_verified_at !== null, 403);
             $profile = PatientProfileVersion::where('user_id', $patient->id)->latest('id')->firstOrFail();
             abort_unless(! self::query()->where('patient_id', $patient->id)->whereIn('status', self::ACTIVE)->exists(), 409);
@@ -78,11 +72,9 @@ class Consultation extends Model
                 'reference' => (string) Str::uuid(),
                 'patient_id' => $patient->id,
                 'profile_version_id' => $profile->id,
-                'status' => $fee ? 'awaiting_payment' : 'queued',
+                'status' => 'queued',
                 'encrypted_concern' => Crypt::encryptString($concern),
                 'requested_at' => now(),
-                'amount_minor' => $fee,
-                'payment_status' => $fee ? 'pending' : 'not_required',
                 'created_at' => now(),
                 'updated_at' => now(),
             ])->id;
@@ -128,7 +120,6 @@ class Consultation extends Model
 
         // No patient identity or medical data is exposed before assignment.
         return self::query()->where('status', 'queued')->where('requested_at', '>=', now()->subMinutes(5))
-            ->whereIn('payment_status', ['not_required', 'authorized'])
             ->whereNotIn('id', DB::table('consultation_declines')->where('doctor_id', $doctor->id)->select('consultation_id'))
             ->orderBy('requested_at')->orderBy('id')->first(['id', 'reference', 'requested_at']);
     }
@@ -203,8 +194,6 @@ class Consultation extends Model
     {
         self::transaction(function () use ($patient, $id): void {
             $row = self::participant($patient, $id);
-            // A payment failure must not prevent recording clinical completion.
-            // Capture remains a separate, provider-verified ledger operation.
             abort_unless($patient->role === 'patient' && $row->status === 'ready'
                 && $row->patient_joined_at && $row->doctor_joined_at && $row->ready_at, 409);
             self::change($id, ['status' => 'completed', 'completed_at' => now(), 'closed_at' => now()]);
@@ -217,7 +206,7 @@ class Consultation extends Model
         self::transaction(function () use ($user, $id): void {
             $row = self::participant($user, $id);
             abort_unless(in_array($row->status, self::ACTIVE, true), 409);
-            $status = in_array($row->status, ['queued', 'awaiting_payment'], true) ? 'cancelled' : 'interrupted';
+            $status = $row->status === 'queued' ? 'cancelled' : 'interrupted';
             self::change($id, ['status' => $status, 'closed_at' => now()]);
             self::event($id, $user, $status);
         });
@@ -247,11 +236,6 @@ class Consultation extends Model
                 self::event($id, null, 'expired');
             }
 
-            $awaiting = self::query()->where('status', 'awaiting_payment')->where('requested_at', '<', now()->subMinutes(15))->pluck('id');
-            foreach ($awaiting as $id) {
-                self::change($id, ['status' => 'expired', 'closed_at' => now()]);
-                self::event($id, null, 'expired');
-            }
 
             return $callback();
         }, attempts: 3);

@@ -26,9 +26,6 @@
                             <?= view('sinichi::components.icon', ['icon' => 'user'])->render() ?> Medical profile
                         </a>
                         <a class="menu-row" href="<?= e(route('premium')) ?>">Premium · Coming soon</a>
-                        <?php if (! config('pilot.synthetic_only') && ! App\Services\OwnerAcceptance::free()): ?>
-                            <a class="menu-row" href="<?= e(route('payment-methods')) ?>">Payment methods</a>
-                        <?php endif; ?>
                         <?php endif; ?>
                         <?php if ($adminAccount): ?><a class="menu-row" href="<?= e(route('admin.staff')) ?>">Manage staff</a><?php endif; ?>
                         <form method="post" action="<?= e(route('logout')) ?>">

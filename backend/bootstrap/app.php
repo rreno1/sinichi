@@ -4,9 +4,6 @@ use App\Models\ConsultationVideoRoom;
 use App\Models\Consultation;
 use App\Models\DoctorInvitation;
 use App\Models\PendingPatientRegistration;
-use App\Services\Payments\PaidConsultations;
-use App\Services\Payments\PatientPaymentMethods;
-use App\Services\Payments\XenditUnavailable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Validator;
@@ -43,9 +40,6 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $schedule->call(fn () => ConsultationVideoRoom::purge())
             ->name('purge-consultation-signaling')->everyMinute()->withoutOverlapping();
-
-        $schedule->call(fn () => app(PaidConsultations::class)->sweep())
-            ->name('reconcile-paid-rehearsals')->everyMinute()->withoutOverlapping();
     })
     ->booted(function (Application $app): void {
         if (! $app->runningInConsole()) {
@@ -72,36 +66,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return 0;
         })->purpose('Create a single-use, email-bound doctor registration invitation');
-
-        Artisan::command('payments:recover {kind} {reference} {provider_id}', function (): int {
-            // Operator-only, sandbox-only; no raw gateway payload, personal data or secrets printed.
-            $kind = $this->argument('kind');
-            $reference = $this->argument('reference');
-            $providerId = $this->argument('provider_id');
-            if (! app()->environment('local', 'testing') || ! in_array($kind, ['card', 'consultation'], true)
-                || ! is_string($reference) || ! Str::isUuid($reference) || ! is_string($providerId)) {
-                $this->error('Recovery requires a sandbox and a valid reference and provider ID.');
-
-                return 1;
-            }
-            try {
-                $service = $kind === 'card' ? app(PatientPaymentMethods::class) : app(PaidConsultations::class);
-                $service->recoverCreating($reference, $providerId);
-            } catch (XenditUnavailable|\Symfony\Component\HttpKernel\Exception\HttpException) {
-                $this->error('Recovery not verified. Keep the original request blocked; do not retry creation.');
-
-                return 1;
-            }
-            $this->info('Verified provider ID attached. Use the normal status check or scheduler to reconcile.');
-
-            return 0;
-        })->purpose('Attach a verified existing sandbox provider operation without recreating it');
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(RestrictVideoSandbox::class);
         $middleware->prepend(RestrictOwnerAcceptance::class);
         $middleware->trimStrings(except: ['sdp']);
-        $middleware->validateCsrfTokens(except: ['webhooks/xendit']);
         $middleware->web(append: [RequireApprovedPilotAccount::class], prepend: [AccountResponseHeaders::class]);
         $middleware->appendToPriorityList(StartSession::class, RequireApprovedPilotAccount::class);
         $middleware->redirectUsersTo(fn (Request $request) => match ($request->user()?->role) {
@@ -123,7 +92,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 'consultations.join', 'consultations.leave', 'consultations.complete' => 'The consultation status changed. Open your consultations to see what you can do now.',
                 'doctor.orientation.store' => 'Check your doctor dashboard. You may have already completed orientation.',
                 'admin.staff.update' => 'Refresh the staff record and confirm the member has verified their email.',
-                'admin.settlements.review' => 'Check the latest settlement record before submitting another review.',
                 default => 'Open the latest version of the page and check its status before trying again.',
             };
         };
@@ -134,7 +102,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 'doctor.credentials.store' => 'Check the required documents and the file types listed on the upload form.',
                 'admin.staff.invite', 'admin.staff.update' => 'Choose at least one permission for a staff member you’re inviting or enabling.',
                 'admin.doctors.decide' => 'Choose an available decision and complete the required fields.',
-                'admin.settlements.review' => 'Check the reference and required fields on the settlement form.',
                 'consultations.clinical-document.store' => 'Check the document type and required fields. For a correction, select a valid prior draft and include a reason.',
                 default => 'Return to the form, check the required fields, and confirm that the action is still available.',
             };
@@ -143,7 +110,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(static function (HttpExceptionInterface $error, Request $request) use ($conflict, $invalid): ?\Illuminate\Http\Response {
             $status = $error->getStatusCode();
             if ($request->expectsJson() || $request->isMethodSafe()
-                || $request->routeIs('webhooks.*') || ! in_array($status, [403, 409, 419, 422, 429, 503], true)) {
+                || ! in_array($status, [403, 409, 419, 422, 429, 503], true)) {
                 return null;
             }
 
@@ -163,8 +130,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 str_starts_with($route, 'doctor.credentials'), str_starts_with($route, 'doctor.orientation') => ['/doctor/dashboard', 'Open doctor dashboard'],
                 str_starts_with($route, 'admin.staff.') => ['/admin/staff', 'Open staff management'],
                 str_starts_with($route, 'admin.doctors.'), str_starts_with($route, 'admin.doctor-invitations.') => ['/admin/doctors', 'Open doctor management'],
-                str_starts_with($route, 'admin.settlements.') => ['/admin/settlements', 'Open settlements'],
-                str_starts_with($route, 'payment-methods.') => ['/dashboard', 'Open patient dashboard'],
                 default => ['/login', 'Open sign-in'],
             };
 

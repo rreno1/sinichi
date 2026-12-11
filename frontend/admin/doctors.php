@@ -11,7 +11,6 @@ $introHtml = ob_get_clean();
 ob_start();
 ?>
 <?php if (auth()->user()->role === 'admin'): ?><p><a class="secondary" href="<?= e(route('admin.staff')) ?>">Manage staff</a></p><?php else: ?><p><a href="<?= e(route('staff.dashboard')) ?>">Back to Operations</a></p><?php endif; ?>
-<?php if (\App\Models\SandboxSettlementReview::enabled() && app(\App\Services\OperationsAccess::class)->allows(auth()->user(), 'billing')): ?><p><a class="secondary" href="<?= e(route('admin.settlements')) ?>">Payment reconciliation</a></p><?php endif; ?>
 <section class="care panel">
     <h2>Invite a doctor</h2>
     <form method="post" class="fields" action="<?= e(route('admin.doctor-invitations.store')) ?>">

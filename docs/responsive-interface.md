@@ -11,12 +11,10 @@ workspace where their data requires it.
 
 Patient home: one primary See a Doctor Now action (Resume consultation when
 active), My Doctor coming-soon information link, and consultation history.
-The request page has a back link, concern, server-derived price, any required
-payment selection, readiness confirmation and one submit action. Keep the
+The request page has a back link, concern, readiness confirmation and one submit action. Keep the
 emergency warning and fictional-only disclosure. With JS the submit is disabled
 until concern and readiness are present; native/server validation remains.
-Doctor home: availability, incoming or active request, today's earnings, an
-expandable earnings breakdown, and history. No changes to accounting.
+Doctor home: availability, incoming or active request, and history.
 
 Consultation room: dark video, round accessible call controls, native
 fullscreen when supported, simple underlined clinical tabs and explicit
@@ -26,7 +24,7 @@ The same media elements and mounted forms are preserved; no new transport.
 Patient completion remains separate from ending video or leaving a session.
 
 The common stylesheet applies flat sections, simpler forms and consistent
-navigation to authentication, onboarding, profiles, payment methods, doctor
+navigation to authentication, onboarding, profiles, doctor
 credentials and orientation, staff and admin pages. Keep role-specific actions,
 error feedback, accessible labels, consent and audit requirements. All pages
 remain native PHP, local Tailwind/CSS and vanilla JS.
@@ -35,4 +33,4 @@ Regression coverage: widths 320, 390, 768, 884 and 1440 CSS px; account menu,
 onboarding, request gating, room reflow and tabs, completion confirmation and
 private PDF access. Run existing PHP/MySQL and Chromium checks. Visual
 inspection on devices and a full accessibility review are still required.
-No production release, real clinical data or payment authorization changes.
+No production release or real clinical data.

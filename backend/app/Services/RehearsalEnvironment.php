@@ -22,7 +22,6 @@ final class RehearsalEnvironment
             && ! config('app.debug') && ! config('pilot.synthetic_only')
             && config('pilot.consultation_rehearsal') && config('pilot.doctor_review')
             && config('video.enabled') && ConsultationVideoRoom::relayConfigured()
-            && ! config('xendit.enabled') && ! config('xendit.paid_rehearsal') && ! config('xendit.saved_card_rehearsal')
             && ! config('premium.rehearsal')
             && config('session.secure') && config('session.encrypt')
             && config('mail.default') === 'array'

@@ -19,7 +19,6 @@ ob_start();
     <label for="name">Full name</label><input name="name" id="name" maxlength="100" required>
     <label for="email">Work email</label><input name="email" id="email" type="email" maxlength="254" required>
     <label><input type="checkbox" name="verification" value="1"> Doctor verification and invitations</label>
-    <label><input type="checkbox" name="billing" value="1"> Billing and statement review</label>
     <label for="admin-password">Confirm administrator password</label><input name="password" id="admin-password" type="password" autocomplete="current-password" required>
     <button class="primary" type="submit">Send setup invitation</button>
 </form>
@@ -32,7 +31,6 @@ ob_start();
     <form method="post" class="fields" action="<?= e(route('admin.staff.update', $account->user_id)) ?>">
         <?= csrf_field() ?>
         <label><input type="checkbox" name="verification" value="1" <?= $account->verification ? 'checked' : '' ?>> Doctor verification and invitations</label>
-        <label><input type="checkbox" name="billing" value="1" <?= $account->billing ? 'checked' : '' ?>> Billing and statement review</label>
         <label for="password-<?= e($account->user_id) ?>">Confirm administrator password</label><input id="password-<?= e($account->user_id) ?>" type="password" name="password" autocomplete="current-password" required>
         <?php if ($account->email_verified_at): ?><button class="primary" name="enabled" value="1" type="submit">Save active permissions</button><?php endif; ?>
         <button class="secondary danger" name="enabled" value="0" type="submit">Disable access</button>
