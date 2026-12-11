@@ -1,13 +1,13 @@
 <?php
 
 use App\Models\User;
-use Database\Seeders\PilotDoctorSeeder;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Hash;
 
 it('seeds a fictional doctor for sign-in without granting clinical approval', function () {
     $password = 'Fictional seeder passphrase 45';
 
-    $this->artisan('db:seed', ['--class' => PilotDoctorSeeder::class])
+    $this->artisan('db:seed')
         ->expectsQuestion('Demo doctor password', $password)
         ->assertSuccessful();
 
@@ -26,7 +26,7 @@ it('seeds a fictional doctor for sign-in without granting clinical approval', fu
 it('does not overwrite an existing account', function () {
     $original = User::factory()->create(['email' => 'doctor@agac.test']);
 
-    expect(fn () => app(PilotDoctorSeeder::class)->run())->toThrow(RuntimeException::class, 'already exists');
+    expect(fn () => app(DatabaseSeeder::class)->run())->toThrow(RuntimeException::class, 'already exists');
 
     expect($original->fresh()->role)->toBe('patient');
     $this->assertDatabaseCount('doctor_applications', 0);
@@ -35,7 +35,7 @@ it('does not overwrite an existing account', function () {
 it('fails closed outside the approved production pilot', function () {
     app()->instance('env', 'production');
 
-    expect(fn () => app(PilotDoctorSeeder::class)->run())->toThrow(RuntimeException::class, 'exact demo address allowlisted');
+    expect(fn () => app(DatabaseSeeder::class)->run())->toThrow(RuntimeException::class, 'exact demo address allowlisted');
 
     $this->assertDatabaseMissing('users', ['email' => 'doctor@agac.test']);
 });
