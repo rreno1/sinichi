@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Patient;
 
 use App\Http\Controllers\Controller;
-use App\Services\PatientMedicalProfile;
+use App\Models\PatientProfileVersion;
 use App\Services\Payments\PatientPaymentMethods;
 use App\Services\Payments\XenditClient;
 use App\Services\Payments\XenditUnavailable;
@@ -14,9 +14,9 @@ use Illuminate\View\View;
 
 class PaymentMethodController extends Controller
 {
-    public function show(Request $request, PatientMedicalProfile $profiles, PatientPaymentMethods $methods, XenditClient $client): View|RedirectResponse
+    public function show(Request $request, PatientPaymentMethods $methods, XenditClient $client): View|RedirectResponse
     {
-        if (! $profiles->latest($request->user())) {
+        if (! PatientProfileVersion::latestFor($request->user())) {
             return to_route('onboarding');
         }
 
@@ -26,9 +26,9 @@ class PaymentMethodController extends Controller
         ]);
     }
 
-    public function start(Request $request, PatientMedicalProfile $profiles, PatientPaymentMethods $methods): RedirectResponse
+    public function start(Request $request, PatientPaymentMethods $methods): RedirectResponse
     {
-        abort_unless($profiles->latest($request->user()), 403);
+        abort_unless(PatientProfileVersion::latestFor($request->user()), 403);
         $validator = Validator::make($request->only('consent'), ['consent' => ['accepted']]);
         if ($validator->fails()) {
             return back()->withErrors($validator);
@@ -51,9 +51,9 @@ class PaymentMethodController extends Controller
         return to_route('payment-methods');
     }
 
-    public function skip(Request $request, PatientMedicalProfile $profiles, PatientPaymentMethods $methods): RedirectResponse
+    public function skip(Request $request, PatientPaymentMethods $methods): RedirectResponse
     {
-        abort_unless($profiles->latest($request->user()), 403);
+        abort_unless(PatientProfileVersion::latestFor($request->user()), 403);
         $methods->skip($request->user());
 
         return to_route('dashboard');
