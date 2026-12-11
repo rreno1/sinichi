@@ -2,7 +2,7 @@
 
 use App\Services\ConsultationVideo;
 use App\Services\ConsultationWorkflow;
-use App\Services\DoctorInvitations;
+use App\Models\DoctorInvitation;
 use App\Services\Payments\PaidConsultations;
 use App\Services\Payments\PatientPaymentMethods;
 use App\Services\Payments\XenditUnavailable;
@@ -26,7 +26,7 @@ Artisan::command('doctor:invite {email}', function (): int {
 
     $email = Str::lower(trim((string) $this->argument('email')));
     $validator = Validator::make(['email' => $email], ['email' => ['required', 'email:rfc', 'max:254']]);
-    if ($validator->fails() || ! ($token = app(DoctorInvitations::class)->issue($email))) {
+    if ($validator->fails() || ! ($token = DoctorInvitation::issue($email))) {
         $this->error('Use a valid email address without an existing account.');
 
         return 1;

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\DoctorInvitation;
 use App\Services\PatientRegistration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class DoctorRegistrationController extends Controller
         ]);
         $email = Str::lower($data['email']);
         $digest = hash('sha256', $data['invitation_token']);
-        if (! $registration->activeInvitation($digest, $email)) {
+        if (! DoctorInvitation::isActive($digest, $email)) {
             $request->session()->forget('doctor_registration');
             return back()->withErrors(['invitation_token' => 'This invitation is invalid, expired or already used. Contact the administrator.'])
                 ->withInput(['email' => $email, 'name' => $data['name']]);

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\DoctorInvitation;
 use App\Models\User;
 use App\Notifications\PatientVerificationCode;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -21,7 +22,7 @@ class PatientRegistration
             return false;
         }
 
-        if ($invitationDigest !== null && ! $this->activeInvitation($invitationDigest, $email)) {
+        if ($invitationDigest !== null && ! DoctorInvitation::isActive($invitationDigest, $email)) {
             return false;
         }
         if (! $this->emailSendAllowed($email)) {
@@ -52,7 +53,7 @@ class PatientRegistration
         return $row !== null && $doctor === ($row->doctor_invitation_digest !== null)
             && Carbon::parse($row->expires_at)->gt(now())
             && ! User::where('email', $row->email)->exists()
-            && (! $doctor || $this->activeInvitation($row->doctor_invitation_digest, $row->email));
+            && (! $doctor || DoctorInvitation::isActive($row->doctor_invitation_digest, $row->email));
     }
 
     public function resend(string $sessionToken, bool $doctor = false): bool
@@ -62,7 +63,7 @@ class PatientRegistration
             $pending = DB::table(self::TABLE)->where('id', $id)->lockForUpdate()->first();
             if (! $pending || $doctor !== ($pending->doctor_invitation_digest !== null)
                 || User::where('email', $pending->email)->exists()
-                || ($doctor && ! $this->activeInvitation($pending->doctor_invitation_digest, $pending->email))
+                || ($doctor && ! DoctorInvitation::isActive($pending->doctor_invitation_digest, $pending->email))
                 || Carbon::parse($pending->expires_at)->lte(now())
                 || Carbon::parse($pending->sent_at)->addMinute()->gt(now())
                 || ! $this->emailSendAllowed($pending->email)) {
@@ -110,7 +111,7 @@ class PatientRegistration
                     return null;
                 }
 
-                if ($doctor && ! $this->activeInvitation($pending->doctor_invitation_digest, $pending->email, true)) {
+                if ($doctor && ! DoctorInvitation::isActive($pending->doctor_invitation_digest, $pending->email, true)) {
                     return null;
                 }
 
@@ -125,7 +126,7 @@ class PatientRegistration
                         'created_at' => now(),
                         'updated_at' => now(),
                     ]);
-                    DB::table('doctor_invitations')->where('digest', $pending->doctor_invitation_digest)
+                    DoctorInvitation::query()->whereKey($pending->doctor_invitation_digest)
                         ->update(['consumed_at' => now()]);
                 }
                 DB::table(self::TABLE)->where('id', $id)->delete();
@@ -138,14 +139,6 @@ class PatientRegistration
 
             return null;
         }
-    }
-
-    public function activeInvitation(string $digest, string $email, bool $lock = false): bool
-    {
-        $query = DB::table('doctor_invitations')->where('digest', $digest)->where('email', $email)
-            ->whereNull('consumed_at')->where('expires_at', '>', now());
-
-        return ($lock ? $query->lockForUpdate() : $query)->first() !== null;
     }
 
     private function id(string $sessionToken): string
