@@ -4,7 +4,7 @@ $pageShell = 'shell--workspace';
 $pageSurface = 'workspace';
 ob_start();
 ?>
-<h1 id="page-title"><?= e(\App\Services\ConsultationWorkflow::DOCUMENTS[$draft->kind]) ?></h1>
+<h1 id="page-title"><?= e(\App\Models\Consultation::DOCUMENTS[$draft->kind]) ?></h1>
 <p class="intro">Fictional test draft — not for medical use, not signed, not a prescription or certificate.</p>
 <?php
 $introHtml = ob_get_clean();

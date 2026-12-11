@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Services\ConsultationWorkflow;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -65,13 +64,13 @@ class ConsultationDocument extends Model
 
     public static function createReviewedDraft(User $doctor, int $consultation, string $kind, array $fields, ?int $supersedes, ?string $reason): int
     {
-        abort_unless(app(ConsultationWorkflow::class)->enabled(), 404);
+        abort_unless(Consultation::enabled(), 404);
         $data = Validator::make(['fields' => $fields], self::rules($kind))->validate()['fields'];
 
         return DB::transaction(function () use ($doctor, $consultation, $kind, $data, $supersedes, $reason): int {
             // Same transaction boundary as consultation readiness/completion.
             DB::table('consultation_dispatch_lock')->where('id', 1)->lockForUpdate()->first();
-            $visit = app(ConsultationWorkflow::class)->participant($doctor, $consultation);
+            $visit = Consultation::participant($doctor, $consultation);
             abort_unless($doctor->role === 'doctor' && $visit->status === 'in_room', 409);
             abort_if(self::query()->where('consultation_id', $consultation)->count() >= 20, 422);
             $previous = null;
@@ -111,7 +110,7 @@ class ConsultationDocument extends Model
 
     public static function readForParticipant(User $actor, int $consultation, int $document, string $action): array
     {
-        $visit = app(ConsultationWorkflow::class)->participant($actor, $consultation);
+        $visit = Consultation::participant($actor, $consultation);
         abort_unless($actor->role === 'doctor' || $visit->status === 'completed', 404);
         $draft = self::query()->where('consultation_id', $consultation)->where('id', $document)->first();
         abort_unless($draft, 404);

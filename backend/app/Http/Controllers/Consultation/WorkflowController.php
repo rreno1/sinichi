@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Consultation;
 use App\Http\Controllers\Controller;
 use App\Models\PatientProfileVersion;
 use App\Models\ConsultationDocument;
-use App\Services\ConsultationWorkflow;
+use App\Models\Consultation;
 use App\Services\Payments\PaidConsultations;
 use App\Services\Payments\XenditUnavailable;
 use Illuminate\Http\JsonResponse;
@@ -18,9 +18,9 @@ use Illuminate\View\View;
 
 class WorkflowController extends Controller
 {
-    public function index(Request $request, ConsultationWorkflow $workflow, PaidConsultations $payments): View|RedirectResponse
+    public function index(Request $request, PaidConsultations $payments): View|RedirectResponse
     {
-        $workspace = $workflow->workspace($request->user());
+        $workspace = Consultation::workspace($request->user());
         $patient = $request->user()->role === 'patient';
         if ($patient && $request->boolean('payment_return') && $workspace['active']) {
             return to_route('consultations.show', $workspace['active']->id);
@@ -34,7 +34,7 @@ class WorkflowController extends Controller
         return view('sinichi::consultations.index', $workspace + compact('savedCard', 'isDoctor', 'paidEnabled', 'fee'));
     }
 
-    public function request(Request $request, ConsultationWorkflow $workflow, PaidConsultations $payments): RedirectResponse
+    public function request(Request $request, PaidConsultations $payments): RedirectResponse
     {
         // The combined form explicitly affirms every readiness requirement. Older clients
         // must still affirm each requirement individually and authorize separately.
@@ -65,7 +65,7 @@ class WorkflowController extends Controller
             $card = $payments->savedCard($request->user());
             abort_unless($card && hash_equals($card->reference, $data['card_reference']), 409);
         }
-        $id = $workflow->request($request->user(), $data['concern'], isset($data['accepted_fee']) ? (int) $data['accepted_fee'] : null);
+        $id = Consultation::request($request->user(), $data['concern'], isset($data['accepted_fee']) ? (int) $data['accepted_fee'] : null);
         if ($combined && isset($data['authorize'])) {
             try {
                 $url = $payments->start($request->user(), $id, $saved, $data['card_reference'] ?? null);
@@ -80,35 +80,35 @@ class WorkflowController extends Controller
         return to_route('consultations.show', $id);
     }
 
-    public function availability(Request $request, ConsultationWorkflow $workflow): RedirectResponse
+    public function availability(Request $request): RedirectResponse
     {
         $data = $request->validate(['online' => ['required', 'boolean']]);
-        $workflow->availability($request->user(), (bool) $data['online']);
+        Consultation::availability($request->user(), (bool) $data['online']);
 
         return to_route('consultations.index');
     }
 
-    public function heartbeat(Request $request, ConsultationWorkflow $workflow): JsonResponse
+    public function heartbeat(Request $request): JsonResponse
     {
-        $workflow->heartbeat($request->user());
-        $offer = $workflow->offer($request->user());
+        Consultation::heartbeat($request->user());
+        $offer = Consultation::offer($request->user());
 
-        return response()->json(['offer' => $offer?->id, 'online' => $workflow->available($request->user())]);
+        return response()->json(['offer' => $offer?->id, 'online' => Consultation::available($request->user())]);
     }
 
-    public function respond(Request $request, ConsultationWorkflow $workflow, int $consultation): RedirectResponse
+    public function respond(Request $request, int $consultation): RedirectResponse
     {
         $data = $request->validate(['accept' => ['required', 'boolean']]);
-        $workflow->respond($request->user(), $consultation, (bool) $data['accept']);
+        Consultation::respond($request->user(), $consultation, (bool) $data['accept']);
 
         return $data['accept'] ? to_route('consultations.show', $consultation) : to_route('consultations.index');
     }
 
-    public function show(Request $request, ConsultationWorkflow $workflow, int $consultation): View
+    public function show(Request $request, int $consultation): View
     {
-        $workflow->expire();
+        Consultation::expire();
         $user = $request->user();
-        $row = $workflow->participant($user, $consultation);
+        $row = Consultation::participant($user, $consultation);
         $doctor = $user->role === 'doctor';
         $profile = null;
         $notes = [];
@@ -134,23 +134,23 @@ class WorkflowController extends Controller
         return view('sinichi::consultations.room', compact('row', 'doctor', 'profile', 'notes', 'revision', 'concern', 'documents', 'payment', 'savedCard'));
     }
 
-    public function status(Request $request, ConsultationWorkflow $workflow, int $consultation): JsonResponse
+    public function status(Request $request, int $consultation): JsonResponse
     {
-        $workflow->expire();
-        $row = $workflow->participant($request->user(), $consultation);
+        Consultation::expire();
+        $row = Consultation::participant($request->user(), $consultation);
 
         return response()->json(['status' => $row->status]);
     }
 
-    public function join(Request $request, ConsultationWorkflow $workflow, int $consultation): RedirectResponse
+    public function join(Request $request, int $consultation): RedirectResponse
     {
         $request->validate(['consent' => ['accepted']]);
-        $workflow->join($request->user(), $consultation);
+        Consultation::join($request->user(), $consultation);
 
         return to_route('consultations.show', $consultation);
     }
 
-    public function notes(Request $request, ConsultationWorkflow $workflow, int $consultation): RedirectResponse|JsonResponse
+    public function notes(Request $request, int $consultation): RedirectResponse|JsonResponse
     {
         $validator = Validator::make($request->all(), [
             'subjective' => ['nullable', 'string', 'max:1500'],
@@ -166,7 +166,7 @@ class WorkflowController extends Controller
 
             return back()->withErrors($validator);
         }
-        $workflow->notes($request->user(), $consultation, $validator->safe()->except('revision'), (int) $validator->validated()['revision']);
+        Consultation::notes($request->user(), $consultation, $validator->safe()->except('revision'), (int) $validator->validated()['revision']);
 
         if ($request->expectsJson()) {
             return response()->json(['message' => 'Clinical draft saved.', 'revision' => (int) $validator->validated()['revision'] + 1]);
@@ -180,10 +180,10 @@ class WorkflowController extends Controller
         return view('sinichi::consultations.document', ConsultationDocument::readForParticipant($request->user(), $consultation, $document, 'viewed'));
     }
 
-    public function ready(Request $request, ConsultationWorkflow $workflow, int $consultation): RedirectResponse|JsonResponse
+    public function ready(Request $request, int $consultation): RedirectResponse|JsonResponse
     {
         $request->validate(['reviewed' => ['accepted']]);
-        $workflow->ready($request->user(), $consultation);
+        Consultation::ready($request->user(), $consultation);
         if ($request->expectsJson()) {
             return response()->json(['message' => 'Waiting for patient confirmation.', 'status' => 'ready']);
         }
@@ -191,18 +191,18 @@ class WorkflowController extends Controller
         return back();
     }
 
-    public function complete(Request $request, ConsultationWorkflow $workflow, int $consultation): RedirectResponse
+    public function complete(Request $request, int $consultation): RedirectResponse
     {
         $request->validate(['confirm_completion' => ['accepted']]);
-        $workflow->complete($request->user(), $consultation);
+        Consultation::complete($request->user(), $consultation);
 
         return to_route('consultations.show', $consultation);
     }
 
-    public function leave(Request $request, ConsultationWorkflow $workflow, int $consultation): RedirectResponse
+    public function leave(Request $request, int $consultation): RedirectResponse
     {
         $request->validate(['confirm_leave' => ['accepted']]);
-        $workflow->leave($request->user(), $consultation);
+        Consultation::leave($request->user(), $consultation);
 
         return to_route('consultations.index');
     }

@@ -4,7 +4,7 @@ namespace App\Services\Payments;
 
 use App\Models\ConsultationPayment;
 use App\Models\User;
-use App\Services\ConsultationWorkflow;
+use App\Models\Consultation;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -18,7 +18,7 @@ class PaidConsultations
         $fee = $this->fee();
         $share = (int) config('xendit.doctor_fee_minor');
 
-        return $this->client->enabled() && app(ConsultationWorkflow::class)->enabled()
+        return $this->client->enabled() && Consultation::enabled()
             && config('xendit.paid_rehearsal') && $fee > 0 && $fee <= 10000000
             && $share > 0 && $share <= $fee;
     }
@@ -31,7 +31,7 @@ class PaidConsultations
     public function start(User $patient, int $id, bool $saved = false, ?string $expectedCardReference = null): ?string
     {
         abort_unless($this->enabled(), 503);
-        $visit = app(ConsultationWorkflow::class)->participant($patient, $id);
+        $visit = Consultation::participant($patient, $id);
         abort_unless($patient->role === 'patient' && $visit->status === 'awaiting_payment' && $visit->amount_minor > 0, 409);
         $existing = DB::table('consultation_payments')->where('consultation_id', $id)->first();
         if ($existing) {

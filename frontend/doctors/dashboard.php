@@ -49,7 +49,7 @@ ob_start();
     </section>
     <section class="history" aria-labelledby="availability-title">
         <h2 class="section-title" id="availability-title">Consulting</h2>
-        <?php if (app(\App\Services\ConsultationWorkflow::class)->enabled() && app(\App\Services\ConsultationWorkflow::class)->eligible(auth()->user())): ?>
+        <?php if (\App\Models\Consultation::enabled() && \App\Models\Consultation::eligible(auth()->user())): ?>
             <a class="primary" href="<?= e(route('consultations.index')) ?>">Open consulting rehearsal</a>
         <?php else: ?>
             <p>Consultation access is locked until professional approval, onboarding and provider readiness.</p>

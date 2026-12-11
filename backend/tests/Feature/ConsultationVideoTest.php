@@ -2,7 +2,7 @@
 
 use App\Models\User;
 use App\Models\ConsultationVideoRoom;
-use App\Services\ConsultationWorkflow;
+use App\Models\Consultation;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -93,7 +93,7 @@ it('returns updated clinical revisions and document links without a page navigat
         'kind' => 'summary', 'fields' => array_fill_keys(array_keys(\App\Models\ConsultationDocument::FIELDS['summary']), 'Fictional draft'),
         'password' => 'password', 'reviewed' => '1',
     ])
-        ->assertOk()->assertJsonPath('label', ConsultationWorkflow::DOCUMENTS['summary']);
+        ->assertOk()->assertJsonPath('label', Consultation::DOCUMENTS['summary']);
     $this->postJson("/consultations/$id/ready", ['reviewed' => true])->assertOk()->assertJsonPath('status', 'ready');
     $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'ready']);
 });

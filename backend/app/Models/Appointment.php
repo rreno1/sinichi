@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Services\ConsultationWorkflow;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +17,7 @@ class Appointment extends Model
 
     public static function enabled(): bool
     {
-        return config('premium.rehearsal') && app(ConsultationWorkflow::class)->enabled();
+        return config('premium.rehearsal') && Consultation::enabled();
     }
 
     public static function designate(User $admin, User $doctor, bool $enabled): void
@@ -27,7 +26,7 @@ class Appointment extends Model
         self::locked(function () use ($admin, $doctor, $enabled): void {
             abort_unless($doctor->role === 'doctor', 422);
             if ($enabled) {
-                abort_unless(app(ConsultationWorkflow::class)->eligible($doctor), 409);
+                abort_unless(Consultation::eligible($doctor), 409);
             } else {
                 abort_if(DB::table('appointments as a')->join('appointment_slots as s', 's.id', '=', 'a.slot_id')
                     ->where('s.doctor_id', $doctor->id)->where('s.ends_at', '>', now())->where('a.state', 'reserved')->exists(), 409);
@@ -113,7 +112,7 @@ class Appointment extends Model
 
     private static function inHouse(User $doctor): bool
     {
-        return app(ConsultationWorkflow::class)->eligible($doctor)
+        return Consultation::eligible($doctor)
             && InHouseDoctor::query()->where('doctor_id', $doctor->id)->where('enabled', true)->exists();
     }
 

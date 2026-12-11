@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Services\ConsultationWorkflow;
 use App\Services\OperationsAccess;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +20,7 @@ class SandboxSettlementReview extends Model
 
     public static function enabled(): bool
     {
-        return app(ConsultationWorkflow::class)->enabled();
+        return Consultation::enabled();
     }
 
     public static function review(User $admin, int $id, string $reference, int $observed): void

@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Consultation;
 
 use App\Http\Controllers\Controller;
 use App\Models\ConsultationDocument;
-use App\Services\ConsultationWorkflow;
+use App\Models\Consultation;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\JsonResponse;
@@ -40,7 +40,7 @@ class ClinicalDocumentController extends Controller
         $url = route('consultations.document.show', [$consultation, $id]);
 
         if ($request->expectsJson()) {
-            return response()->json(['message' => 'Reviewed test draft saved.', 'url' => $url, 'label' => ConsultationWorkflow::DOCUMENTS[$kind]]);
+            return response()->json(['message' => 'Reviewed test draft saved.', 'url' => $url, 'label' => Consultation::DOCUMENTS[$kind]]);
         }
 
         return redirect()->to($url)->with('status', 'Reviewed test draft saved.');

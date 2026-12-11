@@ -2,7 +2,7 @@
 
 use App\Models\PatientProfileVersion;
 use App\Models\User;
-use App\Services\ConsultationWorkflow;
+use App\Models\Consultation;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
@@ -97,44 +97,41 @@ it('excludes declined requests, prevents a second assignment and handles interru
     enableRehearsal();
     [$patient, $first] = rehearsalUsers();
     [, $second] = rehearsalUsers();
-    $workflow = app(ConsultationWorkflow::class);
-    $workflow->availability($first, true);
-    $workflow->availability($second, true);
-    $id = $workflow->request($patient, 'Fictional');
-    $workflow->respond($first, $id, false);
-    expect($workflow->offer($first))->toBeNull();
-    $workflow->respond($second, $id, true);
+    Consultation::availability($first, true);
+    Consultation::availability($second, true);
+    $id = Consultation::request($patient, 'Fictional');
+    Consultation::respond($first, $id, false);
+    expect(Consultation::offer($first))->toBeNull();
+    Consultation::respond($second, $id, true);
     $this->actingAs($first)->post('/consultations/'.$id.'/respond', ['accept' => 1])->assertStatus(409);
-    $workflow->leave($second, $id);
+    Consultation::leave($second, $id);
     $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'interrupted', 'payment_status' => 'not_required']);
 });
 
 it('expires stale requests and presence leases', function () {
     enableRehearsal();
     [$patient, $doctor] = rehearsalUsers();
-    $workflow = app(ConsultationWorkflow::class);
-    $workflow->availability($doctor, true);
-    $id = $workflow->request($patient, 'Fictional');
+    Consultation::availability($doctor, true);
+    $id = Consultation::request($patient, 'Fictional');
     $this->travel(46)->seconds();
-    expect($workflow->available($doctor))->toBeFalse();
+    expect(Consultation::available($doctor))->toBeFalse();
     $this->travel(5)->minutes();
-    $workflow->expire();
+    Consultation::expire();
     $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'expired']);
 });
 
 it('records patient-confirmed clinical completion despite failed payment without capturing funds', function () {
     enableRehearsal();
     [$patient, $doctor] = rehearsalUsers();
-    $workflow = app(ConsultationWorkflow::class);
-    $workflow->availability($doctor, true);
-    $id = $workflow->request($patient, 'Fictional');
-    $workflow->respond($doctor, $id, true);
-    $workflow->join($doctor, $id);
-    $workflow->join($patient, $id);
-    $workflow->notes($doctor, $id, ['assessment' => 'Test', 'plan' => 'Test'], 0);
-    $workflow->ready($doctor, $id);
+    Consultation::availability($doctor, true);
+    $id = Consultation::request($patient, 'Fictional');
+    Consultation::respond($doctor, $id, true);
+    Consultation::join($doctor, $id);
+    Consultation::join($patient, $id);
+    Consultation::notes($doctor, $id, ['assessment' => 'Test', 'plan' => 'Test'], 0);
+    Consultation::ready($doctor, $id);
     DB::table('consultations')->where('id', $id)->update(['amount_minor' => 50000, 'payment_status' => 'failed']);
-    $workflow->complete($patient, $id);
+    Consultation::complete($patient, $id);
     $this->assertDatabaseHas('consultations', ['id' => $id, 'status' => 'completed', 'payment_status' => 'failed']);
     $this->assertDatabaseCount('doctor_earnings', 0);
     $this->assertDatabaseCount('consultation_payments', 0);
@@ -145,16 +142,15 @@ it('paginates only the signed-in patient visits and keeps the active visit indep
     [$patient, $doctor] = rehearsalUsers();
     [$other] = rehearsalUsers();
     $doctor->update(['name' => 'Synthetic Doctor']);
-    $workflow = app(ConsultationWorkflow::class);
     $ids = [];
     foreach (range(1, 7) as $number) {
-        $id = $workflow->request($patient, 'Private concern '.$number);
-        $workflow->leave($patient, $id);
+        $id = Consultation::request($patient, 'Private concern '.$number);
+        Consultation::leave($patient, $id);
         DB::table('consultations')->where('id', $id)->update(['doctor_id' => $doctor->id, 'status' => 'completed']);
         $ids[] = $id;
     }
-    $otherId = $workflow->request($other, 'Other private concern');
-    $active = $workflow->request($patient, 'Current private concern');
+    $otherId = Consultation::request($other, 'Other private concern');
+    $active = Consultation::request($patient, 'Current private concern');
     $this->actingAs($patient)->get('/dashboard')->assertOk()->assertSee('1–5 of 8 visits')
         ->assertSee('Synthetic Doctor')->assertSee('Resume consultation')->assertDontSee(route('consultations.show', $ids[0]), false)
         ->assertDontSee(route('consultations.show', $otherId), false)->assertDontSee('Private concern');
@@ -169,13 +165,12 @@ it('returns only participant status through the versioned API with existing rehe
     [$patient, $doctor] = rehearsalUsers();
     $this->actingAs($patient)->getJson('/api/v1/consultations/1/status')->assertNotFound();
     enableRehearsal();
-    $workflow = app(ConsultationWorkflow::class);
-    $id = $workflow->request($patient, 'Private fictional concern');
+    $id = Consultation::request($patient, 'Private fictional concern');
     $url = '/api/v1/consultations/'.$id.'/status';
     $this->getJson($url)->assertOk()->assertExactJson(['status' => 'queued'])->assertHeader('Cache-Control', 'no-store, private');
     $this->actingAs($doctor)->getJson($url)->assertNotFound();
-    $workflow->availability($doctor, true);
-    $workflow->respond($doctor, $id, true);
+    Consultation::availability($doctor, true);
+    Consultation::respond($doctor, $id, true);
     $this->getJson($url)->assertOk()->assertExactJson(['status' => 'matched']);
     $this->actingAs(User::factory()->create())->getJson($url)->assertNotFound();
     auth()->logout();

@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PatientProfileDraft;
 use App\Models\PatientProfileVersion;
 use App\Models\User;
-use App\Services\ConsultationWorkflow;
+use App\Models\Consultation;
 use App\Services\Payments\PaidConsultations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -126,10 +126,9 @@ class MedicalProfileController extends Controller
         if (! PatientProfileVersion::latestFor($request->user())) {
             return to_route('onboarding');
         }
-        $workflow = app(ConsultationWorkflow::class);
-        $workflowEnabled = $workflow->enabled();
+        $workflowEnabled = Consultation::enabled();
         $paidEnabled = $workflowEnabled && app(PaidConsultations::class)->enabled();
-        $workspace = $workflowEnabled ? $workflow->workspace($request->user()) : ['history' => null, 'active' => null];
+        $workspace = $workflowEnabled ? Consultation::workspace($request->user()) : ['history' => null, 'active' => null];
 
         return view('sinichi::patients.dashboard', [
             'history' => $workspace['history'],

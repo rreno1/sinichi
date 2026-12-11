@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Models\ConsultationVideoRoom;
-use App\Services\ConsultationWorkflow;
+use App\Models\Consultation;
 use App\Services\OwnerAcceptance;
 use App\Services\Payments\PaidConsultations;
 use App\Services\Payments\XenditClient;
@@ -80,7 +80,7 @@ class OwnerAcceptanceTest extends TestCase
         $this->setPrivateProduction();
 
         $this->assertTrue(OwnerAcceptance::ready());
-        $this->assertTrue(app(ConsultationWorkflow::class)->enabled());
+        $this->assertTrue(Consultation::enabled());
         $this->assertTrue(app(PaidConsultations::class)->enabled());
         $this->assertTrue(ConsultationVideoRoom::enabled());
         $this->get(self::ORIGIN.'/register')->assertUnauthorized()
@@ -131,7 +131,7 @@ class OwnerAcceptanceTest extends TestCase
             'xendit.doctor_fee_minor' => 0,
         ]);
         $this->assertTrue(OwnerAcceptance::ready());
-        $this->assertTrue(app(ConsultationWorkflow::class)->enabled());
+        $this->assertTrue(Consultation::enabled());
         $this->assertTrue(ConsultationVideoRoom::enabled());
         $this->assertFalse(app(PaidConsultations::class)->enabled());
         $this->assertFalse(app(XenditClient::class)->enabled());

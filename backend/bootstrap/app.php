@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\ConsultationVideoRoom;
-use App\Services\ConsultationWorkflow;
+use App\Models\Consultation;
 use App\Models\DoctorInvitation;
 use App\Models\PendingPatientRegistration;
 use App\Services\Payments\PaidConsultations;
@@ -36,9 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
             ->withoutOverlapping();
 
         $schedule->call(function (): void {
-            $workflow = app(ConsultationWorkflow::class);
-            if ($workflow->enabled()) {
-                $workflow->expire();
+            if (Consultation::enabled()) {
+                Consultation::expire();
             }
         })->name('expire-consultation-rehearsals')->everyMinute()->withoutOverlapping();
 

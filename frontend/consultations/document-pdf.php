@@ -15,7 +15,7 @@ p { margin: 0 0 6pt; }
 <body>
 <div class="brand">agac telecare</div>
 <p class="warning">FICTIONAL TEST DRAFT — NOT VALID FOR MEDICAL USE OR DISPENSING. UNSIGNED.</p>
-<h1><?= e(\App\Services\ConsultationWorkflow::DOCUMENTS[$draft->kind]) ?></h1>
+<h1><?= e(\App\Models\Consultation::DOCUMENTS[$draft->kind]) ?></h1>
 <div class="meta">
     <p>Document: <?= e($draft->document_reference ?? $draft->id) ?> · Version <?= e($draft->version) ?></p>
     <p>Consultation: <?= e($row->reference) ?></p>

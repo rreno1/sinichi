@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Services\ConsultationWorkflow;
 use App\Services\RehearsalEnvironment;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\ConnectionException;
@@ -23,7 +22,7 @@ class ConsultationVideoRoom extends Model
 
     public static function enabled(): bool
     {
-        return app(ConsultationWorkflow::class)->enabled() && config('video.enabled')
+        return Consultation::enabled() && config('video.enabled')
             && (self::relayConfigured()
                 || (! RehearsalEnvironment::videoStagingRequested()
                     && strlen((string) config('video.turn_secret')) >= 32 && self::urls() !== []));
@@ -114,7 +113,7 @@ class ConsultationVideoRoom extends Model
 
         return DB::transaction(function () use ($user, $id, $callback) {
             DB::table('consultations')->where('id', $id)->lockForUpdate()->first();
-            $visit = app(ConsultationWorkflow::class)->participant($user, $id);
+            $visit = Consultation::participant($user, $id);
             abort_unless(in_array($visit->status, ['in_room', 'ready'], true)
                 && $visit->patient_joined_at && $visit->doctor_joined_at, 409);
             $room = self::query()->whereKey($id)->lockForUpdate()->first();

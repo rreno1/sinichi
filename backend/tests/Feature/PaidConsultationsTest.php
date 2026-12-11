@@ -2,7 +2,7 @@
 
 use App\Models\PatientProfileVersion;
 use App\Models\User;
-use App\Services\ConsultationWorkflow;
+use App\Models\Consultation;
 use App\Services\Payments\PaidConsultations;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
@@ -57,16 +57,15 @@ function paidProvider(string $reference, string $status): array
 it('requires sandbox authorization before dispatch and records earnings only after verified capture', function () {
     paidRehearsalSettings();
     [$patient, $doctor] = paidRehearsalUsers();
-    $workflow = app(ConsultationWorkflow::class);
     $payments = app(PaidConsultations::class);
-    $id = $workflow->request($patient, 'Fictional concern', 50000);
-    $workflow->availability($doctor, true);
-    expect($workflow->offer($doctor))->toBeNull();
+    $id = Consultation::request($patient, 'Fictional concern', 50000);
+    Consultation::availability($doctor, true);
+    expect(Consultation::offer($doctor))->toBeNull();
     Http::fake(['https://api.xendit.co/sessions' => fn (Request $r) => Http::response(paidSession($r['reference_id'], 'ACTIVE'))]);
     $this->actingAs($patient)->post("/consultations/$id/payment", ['authorize' => '1'])->assertRedirect('https://checkout-staging.xendit.co/sessions/ps-paid');
     $row = DB::table('consultation_payments')->sole();
     Http::assertSent(fn (Request $r) => $r['capture_method'] === 'MANUAL' && $r['amount'] === 500 && ! isset($r['concern']));
-    expect($workflow->offer($doctor))->toBeNull();
+    expect(Consultation::offer($doctor))->toBeNull();
     $this->assertDatabaseCount('doctor_earnings', 0);
     Http::fake([
         'https://api.xendit.co/sessions/ps-paid' => Http::response(paidSession($row->reference, 'COMPLETED')),
@@ -76,14 +75,14 @@ it('requires sandbox authorization before dispatch and records earnings only aft
             ->push(paidProvider($row->reference, 'SUCCEEDED')),
     ]);
     $payments->reconcile($id);
-    expect($workflow->offer($doctor)->id)->toBe($id);
-    $workflow->respond($doctor, $id, true);
-    $workflow->join($doctor, $id);
-    $workflow->join($patient, $id);
-    $workflow->notes($doctor, $id, ['assessment' => 'Fictional', 'plan' => 'Fictional'], 0);
-    $workflow->ready($doctor, $id);
+    expect(Consultation::offer($doctor)->id)->toBe($id);
+    Consultation::respond($doctor, $id, true);
+    Consultation::join($doctor, $id);
+    Consultation::join($patient, $id);
+    Consultation::notes($doctor, $id, ['assessment' => 'Fictional', 'plan' => 'Fictional'], 0);
+    Consultation::ready($doctor, $id);
     $this->assertDatabaseCount('doctor_earnings', 0);
-    $workflow->complete($patient, $id);
+    Consultation::complete($patient, $id);
     $payments->sweep();
     $this->assertDatabaseHas('consultation_payments', ['consultation_id' => $id, 'state' => 'captured']);
     $this->assertDatabaseHas('doctor_earnings', ['consultation_id' => $id, 'doctor_id' => $doctor->id, 'amount_minor' => 35000, 'state' => 'sandbox_pending_settlement']);
@@ -95,13 +94,12 @@ it('requires sandbox authorization before dispatch and records earnings only aft
 it('releases a late authorization for a cancelled request without capture or earnings', function () {
     paidRehearsalSettings();
     [$patient, $doctor] = paidRehearsalUsers();
-    $workflow = app(ConsultationWorkflow::class);
     $payments = app(PaidConsultations::class);
-    $id = $workflow->request($patient, 'Fictional concern', 50000);
+    $id = Consultation::request($patient, 'Fictional concern', 50000);
     Http::fake(['https://api.xendit.co/sessions' => fn (Request $r) => Http::response(paidSession($r['reference_id'], 'ACTIVE'))]);
     $payments->start($patient, $id);
     $row = DB::table('consultation_payments')->sole();
-    $workflow->leave($patient, $id);
+    Consultation::leave($patient, $id);
     Http::fake([
         'https://api.xendit.co/sessions/ps-paid' => Http::response(paidSession($row->reference, 'COMPLETED')),
         'https://api.xendit.co/v3/payments/py-paid/cancel' => Http::response(['status' => 'PENDING']),
@@ -117,23 +115,21 @@ it('releases a late authorization for a cancelled request without capture or ear
 it('fails closed when paid mode is requested without valid configuration or a matching fee', function () {
     paidRehearsalSettings();
     [$patient] = paidRehearsalUsers();
-    $workflow = app(ConsultationWorkflow::class);
-    expect(fn () => $workflow->request($patient, 'Fictional', 49999))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    expect(fn () => Consultation::request($patient, 'Fictional', 49999))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
     config(['xendit.secret_key' => null]);
-    expect(fn () => $workflow->request($patient, 'Fictional', 50000))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    expect(fn () => Consultation::request($patient, 'Fictional', 50000))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
     $this->assertDatabaseCount('consultations', 0);
 });
 
 it('starts secure new-card checkout directly from the combined request', function () {
     paidRehearsalSettings();
     [$patient, $doctor] = paidRehearsalUsers();
-    $workflow = app(ConsultationWorkflow::class);
-    $workflow->availability($doctor, true);
+    Consultation::availability($doctor, true);
     $data = ['concern' => 'Fictional concern', 'readiness' => '1', 'accepted_fee' => 50000, 'authorize' => '1', 'method' => 'new'];
     Http::fake(['https://api.xendit.co/sessions' => fn (Request $r) => Http::response(paidSession($r['reference_id'], 'ACTIVE'))]);
     $this->actingAs($patient)->post('/consultations', $data)->assertRedirect('https://checkout-staging.xendit.co/sessions/ps-paid');
     $id = DB::table('consultations')->sole()->id;
-    expect($workflow->offer($doctor))->toBeNull();
+    expect(Consultation::offer($doctor))->toBeNull();
     Http::assertSent(fn (Request $r) => $r['capture_method'] === 'MANUAL'
         && $r['success_return_url'] === 'https://sinichi-test.example/consultations?payment_return=1'
         && ! isset($r['concern']));
@@ -144,7 +140,7 @@ it('starts secure new-card checkout directly from the combined request', functio
     ]);
     $this->postJson('/consultations/'.$id.'/payment/status')->assertOk()
         ->assertJson(['status' => 'queued', 'payment_state' => 'authorized', 'checkout_available' => false]);
-    expect($workflow->offer($doctor)->id)->toBe($id);
+    expect(Consultation::offer($doctor)->id)->toBe($id);
     $this->assertDatabaseCount('doctor_earnings', 0);
     Http::assertNotSent(fn (Request $r) => str_ends_with($r->url(), '/capture'));
 });
@@ -152,10 +148,9 @@ it('starts secure new-card checkout directly from the combined request', functio
 it('attaches a verified existing new-card session without recreating payment or dispatching early', function () {
     paidRehearsalSettings();
     [$patient, $doctor] = paidRehearsalUsers();
-    $workflow = app(ConsultationWorkflow::class);
     $payments = app(PaidConsultations::class);
-    $id = $workflow->request($patient, 'Fictional', 50000);
-    $workflow->availability($doctor, true);
+    $id = Consultation::request($patient, 'Fictional', 50000);
+    Consultation::availability($doctor, true);
     Http::fake(['https://api.xendit.co/sessions' => Http::response([], 503)]);
     expect(fn () => $payments->start($patient, $id))->toThrow(\App\Services\Payments\XenditUnavailable::class);
     $row = DB::table('consultation_payments')->sole();
@@ -173,7 +168,7 @@ it('attaches a verified existing new-card session without recreating payment or 
     $this->artisan('payments:recover', $args)->assertSuccessful();
     $this->assertDatabaseHas('consultation_payments', ['consultation_id' => $id, 'state' => 'awaiting_authorization', 'session_id' => 'ps-paid']);
     expect($payments->start($patient, $id))->toBe('https://checkout-staging.xendit.co/sessions/ps-paid');
-    expect($workflow->offer($doctor))->toBeNull();
+    expect(Consultation::offer($doctor))->toBeNull();
     Http::assertNotSent(fn (Request $request) => $request->method() === 'POST');
     $this->assertDatabaseCount('doctor_earnings', 0);
 });
