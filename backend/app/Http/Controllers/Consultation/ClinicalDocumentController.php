@@ -3,9 +3,10 @@
 namespace App\Http\Controllers\Consultation;
 
 use App\Http\Controllers\Controller;
-use App\Services\ClinicalDocumentPdf;
 use App\Services\ClinicalDocuments;
 use App\Services\ConsultationWorkflow;
+use Dompdf\Dompdf;
+use Dompdf\Options;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,15 +46,34 @@ class ClinicalDocumentController extends Controller
         return redirect()->to($url)->with('status', 'Reviewed test draft saved.');
     }
 
-    public function pdf(Request $request, ClinicalDocuments $documents, ClinicalDocumentPdf $renderer, int $consultation, int $document): Response
+    public function pdf(Request $request, ClinicalDocuments $documents, int $consultation, int $document): Response
     {
         $data = $documents->read($request->user(), $consultation, $document, 'pdf_viewed');
-        $pdf = $renderer->render($data);
+        $pdf = $this->renderPdf($data);
 
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="sinichi-test-document-'.$document.'.pdf"',
             'Cache-Control' => 'no-store, private',
         ]);
+    }
+
+    private function renderPdf(array $data): string
+    {
+        // Only the fixed, escaped template is rendered; no user-provided markup,
+        // URLs, attachments, scripts, images or filesystem resource paths.
+        $options = new Options;
+        $options->setIsRemoteEnabled(false);
+        $options->setIsPhpEnabled(false);
+        $options->setIsJavascriptEnabled(false);
+        $options->setDefaultFont('DejaVu Sans');
+        $options->setChroot(base_path('vendor/dompdf/dompdf'));
+        $pdf = new Dompdf($options);
+        $pdf->setPaper('A4');
+        $pdf->loadHtml(view('sinichi::consultations.document-pdf', $data)->render(), 'UTF-8');
+        $pdf->render();
+        $pdf->addInfo('Title', 'Sinichi fictional clinical document draft');
+
+        return $pdf->output();
     }
 }
