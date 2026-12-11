@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\ConsultationVideoRoom;
+
 final class RehearsalEnvironment
 {
     public static function allows(): bool
@@ -19,7 +21,7 @@ final class RehearsalEnvironment
         return self::videoStagingRequested()
             && ! config('app.debug') && ! config('pilot.synthetic_only')
             && config('pilot.consultation_rehearsal') && config('pilot.doctor_review')
-            && config('video.enabled') && ConsultationVideo::relayConfigured()
+            && config('video.enabled') && ConsultationVideoRoom::relayConfigured()
             && ! config('xendit.enabled') && ! config('xendit.paid_rehearsal') && ! config('xendit.saved_card_rehearsal')
             && ! config('premium.rehearsal')
             && config('session.secure') && config('session.encrypt')

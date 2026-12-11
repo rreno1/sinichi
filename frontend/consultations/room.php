@@ -1,7 +1,7 @@
 <?php
 $pageTitle = $doctor ? 'Consultation workspace' : 'Consultation';
-$videoEnabled = app(\App\Services\ConsultationVideo::class)->enabled() && in_array($row->status, ['in_room', 'ready'], true);
-$videoAvailable = $videoEnabled || ($row->status === 'matched' && app(\App\Services\ConsultationVideo::class)->enabled());
+$videoEnabled = \App\Models\ConsultationVideoRoom::enabled() && in_array($row->status, ['in_room', 'ready'], true);
+$videoAvailable = $videoEnabled || ($row->status === 'matched' && \App\Models\ConsultationVideoRoom::enabled());
 $joined = $doctor ? $row->doctor_joined_at : $row->patient_joined_at;
 $needsJoin = in_array($row->status, ['matched', 'in_room'], true) && ! $joined;
 $pageShell = 'shell--workspace';

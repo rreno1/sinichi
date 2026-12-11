@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Consultation;
 
 use App\Http\Controllers\Controller;
-use App\Services\ConsultationVideo;
+use App\Models\ConsultationVideoRoom;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -11,19 +11,19 @@ use Symfony\Component\HttpFoundation\Response;
 
 class VideoController extends Controller
 {
-    public function connect(Request $request, ConsultationVideo $video, int $consultation): JsonResponse
+    public function connect(Request $request, int $consultation): JsonResponse
     {
         $data = $this->input($request, ['consent' => ['accepted']]);
 
-        return response()->json($video->connect($request->user(), $consultation, $data['client']));
+        return response()->json(ConsultationVideoRoom::connect($request->user(), $consultation, $data['client']));
     }
 
-    public function poll(Request $request, ConsultationVideo $video, int $consultation): JsonResponse
+    public function poll(Request $request, int $consultation): JsonResponse
     {
-        return response()->json($video->poll($request->user(), $consultation, $this->input($request)['client']));
+        return response()->json(ConsultationVideoRoom::poll($request->user(), $consultation, $this->input($request)['client']));
     }
 
-    public function signal(Request $request, ConsultationVideo $video, int $consultation): JsonResponse
+    public function signal(Request $request, int $consultation): JsonResponse
     {
         $data = $this->input($request, [
             'generation' => ['required', 'uuid'],
@@ -31,12 +31,12 @@ class VideoController extends Controller
             'sdp' => ['required', 'string', 'max:32768'],
         ]);
 
-        return response()->json($video->signal($request->user(), $consultation, $data['client'], $data['generation'], $data['kind'], $data['sdp']));
+        return response()->json(ConsultationVideoRoom::signal($request->user(), $consultation, $data['client'], $data['generation'], $data['kind'], $data['sdp']));
     }
 
-    public function disconnect(Request $request, ConsultationVideo $video, int $consultation): Response
+    public function disconnect(Request $request, int $consultation): Response
     {
-        $video->disconnect($request->user(), $consultation, $this->input($request)['client']);
+        ConsultationVideoRoom::disconnect($request->user(), $consultation, $this->input($request)['client']);
 
         return response()->noContent();
     }

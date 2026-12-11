@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\User;
-use App\Services\ConsultationVideo;
+use App\Models\ConsultationVideoRoom;
 use App\Services\ConsultationWorkflow;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -55,7 +55,7 @@ it('requires configuration, active participants and explicit video consent', fun
     $this->postJson("/consultations/$id/video/connect", ['client' => str_repeat('c', 64), 'consent' => true])->assertConflict();
     DB::table('consultations')->where('id', $id)->update(['status' => 'interrupted']);
     $this->postJson("/consultations/$id/video/poll", ['client' => $client])->assertConflict();
-    app(ConsultationVideo::class)->purge();
+    ConsultationVideoRoom::purge();
     $this->assertDatabaseCount('consultation_video_rooms', 0);
 });
 
@@ -63,9 +63,8 @@ it('exchanges encrypted relay SDP only between the two assigned browsers and inv
     [$patient, $doctor, $id] = videoRehearsal();
     $a = str_repeat('a', 64);
     $b = str_repeat('b', 64);
-    $video = app(ConsultationVideo::class);
-    $video->connect($patient, $id, $a);
-    $room = $video->connect($doctor, $id, $b);
+    ConsultationVideoRoom::connect($patient, $id, $a);
+    $room = ConsultationVideoRoom::connect($doctor, $id, $b);
     $generation = $room['generation'];
     $payload = ['client' => $a, 'generation' => $generation, 'kind' => 'offer', 'sdp' => videoSdp()];
     $this->actingAs($patient)->postJson("/consultations/$id/video/signal", array_replace($payload, ['sdp' => str_replace('typ relay', 'typ host', videoSdp())]))->assertUnprocessable();
@@ -78,8 +77,8 @@ it('exchanges encrypted relay SDP only between the two assigned browsers and inv
     $this->postJson("/consultations/$id/video/signal", array_replace($payload, ['client' => $b]))->assertForbidden();
     $this->postJson("/consultations/$id/video/signal", array_replace($payload, ['client' => $b, 'kind' => 'answer']))->assertOk();
     $this->actingAs($patient)->postJson("/consultations/$id/video/poll", ['client' => $a])->assertOk()->assertJsonPath('remote.type', 'answer');
-    $video->disconnect($doctor, $id, $b);
-    $new = $video->connect($doctor, $id, $b);
+    ConsultationVideoRoom::disconnect($doctor, $id, $b);
+    $new = ConsultationVideoRoom::connect($doctor, $id, $b);
     expect($new['generation'])->not->toBe($generation);
     expect($new['remote'])->toBeNull();
     $this->postJson("/consultations/$id/video/signal", $payload)->assertConflict();
@@ -162,5 +161,5 @@ it('isolates the hosted video rehearsal from public access and payments', functi
     $this->get($site.'/login')->assertNotFound();
     config(['xendit.enabled' => false]);
     app()->instance('env', 'production');
-    expect(app(ConsultationVideo::class)->enabled())->toBeFalse();
+    expect(ConsultationVideoRoom::enabled())->toBeFalse();
 });

@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Services\ConsultationVideo;
+use App\Models\ConsultationVideoRoom;
 use App\Services\ConsultationWorkflow;
 use App\Services\OwnerAcceptance;
 use App\Services\Payments\PaidConsultations;
@@ -72,7 +72,7 @@ class OwnerAcceptanceTest extends TestCase
         config(['pilot.owner_acceptance' => false]);
 
         $this->assertFalse(app(PaidConsultations::class)->enabled());
-        $this->assertFalse(app(ConsultationVideo::class)->enabled());
+        $this->assertFalse(ConsultationVideoRoom::enabled());
     }
 
     public function test_private_production_enables_the_three_workflows_and_keeps_pages_private(): void
@@ -82,7 +82,7 @@ class OwnerAcceptanceTest extends TestCase
         $this->assertTrue(OwnerAcceptance::ready());
         $this->assertTrue(app(ConsultationWorkflow::class)->enabled());
         $this->assertTrue(app(PaidConsultations::class)->enabled());
-        $this->assertTrue(app(ConsultationVideo::class)->enabled());
+        $this->assertTrue(ConsultationVideoRoom::enabled());
         $this->get(self::ORIGIN.'/register')->assertUnauthorized()
             ->assertHeader('WWW-Authenticate', 'Basic realm="Agac private launch testing"');
         $this->get(self::ORIGIN.'/doctor/login')->assertUnauthorized();
@@ -132,7 +132,7 @@ class OwnerAcceptanceTest extends TestCase
         ]);
         $this->assertTrue(OwnerAcceptance::ready());
         $this->assertTrue(app(ConsultationWorkflow::class)->enabled());
-        $this->assertTrue(app(ConsultationVideo::class)->enabled());
+        $this->assertTrue(ConsultationVideoRoom::enabled());
         $this->assertFalse(app(PaidConsultations::class)->enabled());
         $this->assertFalse(app(XenditClient::class)->enabled());
         $this->get(self::ORIGIN.'/login')->assertOk()->assertHeaderMissing('WWW-Authenticate')

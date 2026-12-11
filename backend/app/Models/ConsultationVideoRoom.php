@@ -1,41 +1,49 @@
 <?php
 
-namespace App\Services;
+namespace App\Models;
 
-use App\Models\User;
+use App\Services\ConsultationWorkflow;
+use App\Services\RehearsalEnvironment;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
-class ConsultationVideo
+class ConsultationVideoRoom extends Model
 {
-    public function __construct(private ConsultationWorkflow $workflow) {}
+    protected $primaryKey = 'consultation_id';
 
-    public function enabled(): bool
+    public $incrementing = false;
+
+    protected $fillable = ['consultation_id', 'generation', 'created_at', 'updated_at'];
+
+    protected $hidden = ['patient_client', 'doctor_client', 'offer', 'answer'];
+
+    public static function enabled(): bool
     {
-        return $this->workflow->enabled() && config('video.enabled')
+        return app(ConsultationWorkflow::class)->enabled() && config('video.enabled')
             && (self::relayConfigured()
                 || (! RehearsalEnvironment::videoStagingRequested()
-                    && strlen((string) config('video.turn_secret')) >= 32 && $this->urls() !== []));
+                    && strlen((string) config('video.turn_secret')) >= 32 && self::urls() !== []));
     }
 
-    public function connect(User $user, int $id, string $client): array
+    public static function connect(User $user, int $id, string $client): array
     {
-        $snapshot = $this->locked($user, $id, function (object $room) use ($user, $id, $client): array {
+        $snapshot = self::locked($user, $id, function (object $room) use ($user, $id, $client): array {
             $role = $user->role;
-            $digest = $this->digest($client);
+            $digest = self::digest($client);
             $key = $role.'_client';
             abort_if($room->$key !== null && ! hash_equals($room->$key, $digest), 409, 'Another browser is connected.');
-            $this->update($id, [$key => $digest, $role.'_seen_at' => now()]);
-            return $this->snapshot($id, $role);
+            self::updateRoom($id, [$key => $digest, $role.'_seen_at' => now()]);
+            return self::snapshot($id, $role);
         });
 
         if (self::relayConfigured()) {
             // Never mint relay credentials before authorization or during the database lock.
-            $servers = $this->mintRelayCredentials();
-            $current = $this->poll($user, $id, $client);
+            $servers = self::mintRelayCredentials();
+            $current = self::poll($user, $id, $client);
             abort_unless($current['generation'] === $snapshot['generation'], 409);
 
             return $current + ['iceServers' => $servers];
@@ -44,78 +52,78 @@ class ConsultationVideo
         $username = (now()->addMinutes(30)->timestamp).':'.Str::random(32);
 
         return $snapshot + ['iceServers' => [[
-            'urls' => $this->urls(),
+            'urls' => self::urls(),
             'username' => $username,
             'credential' => base64_encode(hash_hmac('sha1', $username, config('video.turn_secret'), true)),
         ]]];
     }
 
-    public function poll(User $user, int $id, string $client): array
+    public static function poll(User $user, int $id, string $client): array
     {
-        return $this->locked($user, $id, function (object $room) use ($user, $id, $client): array {
-            $this->assertClient($room, $user->role, $client);
-            $this->update($id, [$user->role.'_seen_at' => now()]);
+        return self::locked($user, $id, function (object $room) use ($user, $id, $client): array {
+            self::assertClient($room, $user->role, $client);
+            self::updateRoom($id, [$user->role.'_seen_at' => now()]);
 
-            return $this->snapshot($id, $user->role);
+            return self::snapshot($id, $user->role);
         });
     }
 
-    public function signal(User $user, int $id, string $client, string $generation, string $kind, string $sdp): array
+    public static function signal(User $user, int $id, string $client, string $generation, string $kind, string $sdp): array
     {
         abort_unless($kind === ($user->role === 'patient' ? 'offer' : 'answer'), 403);
-        $this->validateSdp($sdp);
+        self::validateSdp($sdp);
 
-        return $this->locked($user, $id, function (object $room) use ($user, $id, $client, $generation, $kind, $sdp): array {
-            $this->assertClient($room, $user->role, $client);
+        return self::locked($user, $id, function (object $room) use ($user, $id, $client, $generation, $kind, $sdp): array {
+            self::assertClient($room, $user->role, $client);
             abort_unless($room->generation === $generation && $room->patient_client && $room->doctor_client, 409);
             abort_if($kind === 'answer' && ! $room->offer, 409);
             if ($room->$kind !== null) {
                 // A network retry may repeat exactly the same message, never replace it.
                 abort_unless(hash_equals(Crypt::decryptString($room->$kind), $sdp), 409);
             } else {
-                $this->update($id, [$kind => Crypt::encryptString($sdp)]);
+                self::updateRoom($id, [$kind => Crypt::encryptString($sdp)]);
             }
-            $this->update($id, [$user->role.'_seen_at' => now()]);
+            self::updateRoom($id, [$user->role.'_seen_at' => now()]);
 
-            return $this->snapshot($id, $user->role);
+            return self::snapshot($id, $user->role);
         });
     }
 
-    public function disconnect(User $user, int $id, string $client): void
+    public static function disconnect(User $user, int $id, string $client): void
     {
-        $this->locked($user, $id, function (object $room) use ($user, $id, $client): void {
-            $this->assertClient($room, $user->role, $client);
-            $this->update($id, [
+        self::locked($user, $id, function (object $room) use ($user, $id, $client): void {
+            self::assertClient($room, $user->role, $client);
+            self::updateRoom($id, [
                 $user->role.'_client' => null, $user->role.'_seen_at' => null,
                 'generation' => (string) Str::uuid(), 'offer' => null, 'answer' => null,
             ]);
         });
     }
 
-    public function purge(): void
+    public static function purge(): void
     {
-        DB::table('consultation_video_rooms')->where(function ($query): void {
+        self::query()->where(function ($query): void {
             $query->where('updated_at', '<', now()->subMinutes(2))
                 ->orWhereNotIn('consultation_id', DB::table('consultations')->whereIn('status', ['in_room', 'ready'])->select('id'));
         })->delete();
     }
 
-    private function locked(User $user, int $id, callable $callback): mixed
+    private static function locked(User $user, int $id, callable $callback): mixed
     {
-        abort_unless($this->enabled(), 404);
+        abort_unless(self::enabled(), 404);
 
         return DB::transaction(function () use ($user, $id, $callback) {
             DB::table('consultations')->where('id', $id)->lockForUpdate()->first();
-            $visit = $this->workflow->participant($user, $id);
+            $visit = app(ConsultationWorkflow::class)->participant($user, $id);
             abort_unless(in_array($visit->status, ['in_room', 'ready'], true)
                 && $visit->patient_joined_at && $visit->doctor_joined_at, 409);
-            $room = DB::table('consultation_video_rooms')->where('consultation_id', $id)->lockForUpdate()->first();
+            $room = self::query()->whereKey($id)->lockForUpdate()->first();
             if (! $room) {
-                DB::table('consultation_video_rooms')->insert([
+                self::create([
                     'consultation_id' => $id, 'generation' => (string) Str::uuid(),
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
-                $room = DB::table('consultation_video_rooms')->where('consultation_id', $id)->first();
+                $room = self::query()->whereKey($id)->first();
             }
             $expired = [];
             foreach (['patient', 'doctor'] as $role) {
@@ -125,17 +133,17 @@ class ConsultationVideo
                 }
             }
             if ($expired) {
-                $this->update($id, $expired + ['generation' => (string) Str::uuid(), 'offer' => null, 'answer' => null]);
-                $room = DB::table('consultation_video_rooms')->where('consultation_id', $id)->first();
+                self::updateRoom($id, $expired + ['generation' => (string) Str::uuid(), 'offer' => null, 'answer' => null]);
+                $room = self::query()->whereKey($id)->first();
             }
 
             return $callback($room);
         }, attempts: 3);
     }
 
-    private function snapshot(int $id, string $role): array
+    private static function snapshot(int $id, string $role): array
     {
-        $room = DB::table('consultation_video_rooms')->where('consultation_id', $id)->first();
+        $room = self::query()->whereKey($id)->first();
         $peer = $role === 'patient' ? 'doctor' : 'patient';
         $kind = $role === 'patient' ? 'answer' : 'offer';
 
@@ -146,23 +154,23 @@ class ConsultationVideo
         ];
     }
 
-    private function assertClient(object $room, string $role, string $client): void
+    private static function assertClient(object $room, string $role, string $client): void
     {
         $stored = $room->{$role.'_client'};
-        abort_unless(is_string($stored) && hash_equals($stored, $this->digest($client)), 409);
+        abort_unless(is_string($stored) && hash_equals($stored, self::digest($client)), 409);
     }
 
-    private function digest(string $client): string
+    private static function digest(string $client): string
     {
         return hash_hmac('sha256', $client, config('app.key'));
     }
 
-    private function update(int $id, array $fields): void
+    private static function updateRoom(int $id, array $fields): void
     {
-        DB::table('consultation_video_rooms')->where('consultation_id', $id)->update($fields + ['updated_at' => now()]);
+        self::query()->whereKey($id)->update($fields + ['updated_at' => now()]);
     }
 
-    private function urls(): array
+    private static function urls(): array
     {
         $urls = array_values(array_filter(array_map('trim', explode(',', (string) config('video.turn_urls')))));
         if (count($urls) > 4) {
@@ -177,7 +185,7 @@ class ConsultationVideo
         return $urls;
     }
 
-    private function validateSdp(string $sdp): void
+    private static function validateSdp(string $sdp): void
     {
         abort_unless(str_starts_with($sdp, 'v=0') && str_contains($sdp, 'a=fingerprint:')
             && ! preg_match('/^m=application\b/m', $sdp), 422);
@@ -197,7 +205,7 @@ class ConsultationVideo
             && preg_match('/\A[a-z0-9][a-z0-9-]{1,32}\z/', $region) === 1;
     }
 
-    private function mintRelayCredentials(): array
+    private static function mintRelayCredentials(): array
     {
         abort_unless(self::relayConfigured(), 503);
         $region = (string) config('video.turnix_region');

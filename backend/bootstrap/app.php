@@ -1,6 +1,6 @@
 <?php
 
-use App\Services\ConsultationVideo;
+use App\Models\ConsultationVideoRoom;
 use App\Services\ConsultationWorkflow;
 use App\Models\DoctorInvitation;
 use App\Models\PendingPatientRegistration;
@@ -42,7 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         })->name('expire-consultation-rehearsals')->everyMinute()->withoutOverlapping();
 
-        $schedule->call(fn () => app(ConsultationVideo::class)->purge())
+        $schedule->call(fn () => ConsultationVideoRoom::purge())
             ->name('purge-consultation-signaling')->everyMinute()->withoutOverlapping();
 
         $schedule->call(fn () => app(PaidConsultations::class)->sweep())

@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\ConsultationVideoRoom;
+
 final class OwnerAcceptance
 {
     public static function requested(): bool
@@ -31,7 +33,7 @@ final class OwnerAcceptance
             && preg_match('/\Ahttps:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+\z/', $origin) === 1
             && ! config('pilot.synthetic_only') && ! config('pilot.video_sandbox')
             && config('pilot.doctor_review') && config('pilot.consultation_rehearsal')
-            && config('video.enabled') && ConsultationVideo::relayConfigured()
+            && config('video.enabled') && ConsultationVideoRoom::relayConfigured()
             && self::paymentConfigurationAllows($origin, $fee, $share)
             && ! config('xendit.saved_card_rehearsal') && ! config('premium.rehearsal')
             && config('session.secure') && config('session.encrypt') && config('session.http_only')
