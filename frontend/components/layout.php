@@ -17,8 +17,8 @@
 <body class="min-h-screen antialiased">
     <a class="skip" href="#main">Skip to content</a>
     <?= view('sinichi::components.navigation')->render() ?>
-    <?php if (config('pilot.synthetic_only')): ?>
-        <aside class="frame pilot-notice" aria-label="Test preview notice">Test preview. Use fictional information only.</aside>
+    <?php if (config('pilot.synthetic_only') || config('pilot.owner_acceptance')): ?>
+        <aside class="frame pilot-notice" aria-label="Test preview notice"><?= App\Services\OwnerAcceptance::free() ? 'Private preview. Consultations are free. Use fictional information only.' : 'Test preview. Use fictional information only.' ?></aside>
     <?php endif; ?>
     <?= view('sinichi::components.toasts', ['toastFields' => $fieldErrors ?? null, 'toastStep' => $step ?? null, 'toastProfileFields' => $fields ?? []])->render() ?>
     <main class="frame <?= e($pageShell ?? 'shell--auth auth-layout') ?>" id="main" tabindex="-1">

@@ -3,9 +3,12 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\OwnerAcceptance;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -15,6 +18,26 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadViewsFrom(base_path('../frontend'), 'sinichi');
+
+        Event::listen(MessageSending::class, static function (MessageSending $event): ?bool {
+            if (! OwnerAcceptance::requested()) {
+                return null;
+            }
+
+            $message = $event->message;
+            $targets = [...$message->getTo(), ...$message->getCc(), ...$message->getBcc()];
+            if (! OwnerAcceptance::ready() || $targets === []) {
+                return false;
+            }
+
+            foreach ($targets as $target) {
+                if (! in_array(strtolower($target->getAddress()), OwnerAcceptance::recipients(), true)) {
+                    return false;
+                }
+            }
+
+            return null;
+        });
 
         RateLimiter::for('account-login', fn (Request $request) => [
             Limit::perMinute(30)->by('ip:'.$request->ip()),
