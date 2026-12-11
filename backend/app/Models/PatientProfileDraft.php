@@ -14,6 +14,11 @@ class PatientProfileDraft extends Model
 
     public $incrementing = false;
 
+    public static function forPatient(User $patient): ?self
+    {
+        return self::query()->find($patient->getKey());
+    }
+
     protected function casts(): array
     {
         return ['payload' => 'encrypted:array', 'step' => 'integer'];
