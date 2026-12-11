@@ -95,3 +95,17 @@ it('rejects an invitation for an address that now belongs to an account', functi
     Notification::assertNothingSent();
     $this->assertDatabaseCount('pending_patient_registrations', 0);
 });
+
+it('clears the previous doctor verification flow when a new invitation is invalid', function () {
+    Notification::fake();
+    $this->post('/doctor/register', doctorForm(doctorInvite()))->assertRedirect('/doctor/verify-email');
+    $code = Notification::sent(new AnonymousNotifiable, PatientVerificationCode::class)->sole()->code;
+
+    $this->from('/doctor/register')->post('/doctor/register', doctorForm(Str::random(64)))
+        ->assertRedirect('/doctor/register')->assertSessionHasErrors('invitation_token')
+        ->assertSessionMissing('doctor_registration');
+    $this->get('/doctor/verify-email')->assertRedirect('/doctor/register');
+    $this->post('/doctor/verify-email', ['code' => $code])->assertRedirect('/doctor/register');
+    $this->assertDatabaseCount('users', 0);
+    Notification::assertSentOnDemandTimes(PatientVerificationCode::class, 1);
+});

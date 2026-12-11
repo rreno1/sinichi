@@ -3,6 +3,10 @@
     if (!root) return;
     const preview = root.querySelector('[data-preview]');
     const status = root.querySelector('[data-device-status]');
+    const feedback = (text, kind) => {
+        status.textContent = text;
+        window.agacToast?.(text, kind, 'device-check');
+    };
     let stream;
     let audio;
     let generation = 0;
@@ -18,7 +22,7 @@
         stop();
         const attempt = generation;
         if (!navigator.mediaDevices?.getUserMedia) {
-            status.textContent = 'Camera and microphone require a supported browser and secure connection.';
+            feedback('Camera and microphone require a supported browser and secure connection.', 'error');
             return;
         }
         try {
@@ -27,9 +31,9 @@
             stream = next;
             preview.srcObject = stream;
             preview.hidden = false;
-            status.textContent = 'Camera and microphone access granted. Confirm that the image is visible; use the speaker test separately.';
+            feedback('Camera and microphone access granted. Confirm that the image is visible; use the speaker test separately.', 'success');
         } catch {
-            status.textContent = 'Device access unavailable. Check permissions and connected devices.';
+            feedback('Device access unavailable. Check permissions and connected devices.', 'error');
         }
     });
     root.querySelector('[data-device-stop]').addEventListener('click', stop);
@@ -38,8 +42,8 @@
         try {
             const result = await fetch(event.currentTarget.dataset.healthUrl, {cache: 'no-store', signal: AbortSignal.timeout(5000)});
             if (!result.ok) throw Error();
-            status.textContent = 'Server reachable (' + Math.round(performance.now() - started) + ' ms round trip). This does not measure video bandwidth.';
-        } catch { status.textContent = 'Server connection check failed.'; }
+            feedback('Server reachable (' + Math.round(performance.now() - started) + ' ms round trip). This does not measure video bandwidth.', 'success');
+        } catch { feedback('Server connection check failed.', 'error'); }
     });
     root.querySelector('[data-speaker-test]').addEventListener('click', async () => {
         try {
@@ -52,8 +56,8 @@
             tone.connect(gain).connect(audio.destination);
             tone.start();
             tone.stop(audio.currentTime + 0.5);
-            status.textContent = 'Test tone played. Confirm that you heard it.';
-        } catch { status.textContent = 'Speaker test unavailable.'; }
+            feedback('Test tone played. Confirm that you heard it.', 'success');
+        } catch { feedback('Speaker test unavailable.', 'error'); }
     });
     window.addEventListener('pagehide', stop);
 })();

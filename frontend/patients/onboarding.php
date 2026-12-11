@@ -32,24 +32,6 @@ ob_start();
             </li>
         <?php endforeach; ?>
     </ol>
-    <?php if ($fieldErrors->any()): ?>
-        <div class="errors" role="alert">
-            <p>Check the following and try again:</p>
-            <ul>
-                <?php foreach ($fieldErrors->messages() as $field => $messages): ?>
-                    <?php foreach ($messages as $message): ?>
-                        <li>
-                            <?php if ($step < 3): ?>
-                                <a href="#<?= e($field) ?>"><?= e($message) ?></a>
-                            <?php else: ?>
-                                <a href="<?= e(route('onboarding.step', isset($fields[1][$field]) ? 1 : 2)) ?>"><?= e($message) ?></a>
-                            <?php endif; ?>
-                        </li>
-                    <?php endforeach; ?>
-                <?php endforeach; ?>
-            </ul>
-        </div>
-    <?php endif; ?>
 <?php
 $introHtml = ob_get_clean();
 ob_start();

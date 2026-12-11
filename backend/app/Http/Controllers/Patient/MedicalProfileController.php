@@ -47,7 +47,8 @@ class MedicalProfileController extends Controller
             return to_route('dashboard')->with('status', 'Your medical profile is saved.');
         }
         if ($result['kind'] === 'stale') {
-            return to_route('onboarding')->with('status', 'A newer version of this draft was saved. Review it before making more changes.');
+            return to_route('onboarding')->with('status', 'A newer version of this draft was saved. Review it before making more changes.')
+                ->with('status_kind', 'warning');
         }
         if ($result['kind'] === 'invalid') {
             // Show errors in this response only. No medical fields are flashed to the session.

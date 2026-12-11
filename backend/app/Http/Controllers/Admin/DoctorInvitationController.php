@@ -15,7 +15,7 @@ class DoctorInvitationController extends Controller
     public function store(Request $request, DoctorInvitations $invitations): View|RedirectResponse
     {
         $data = $request->validate([
-            'email' => ['required', 'email:rfc', 'max:254'],
+            'email' => ['required', 'string', 'email:rfc', 'max:254'],
             'password' => ['required', 'string', new PasswordByteLimit],
         ]);
         if (! Hash::check($data['password'], $request->user()->password)) {

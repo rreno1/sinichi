@@ -7,6 +7,7 @@
     const local = root.querySelector('[data-local-video]');
     const remote = root.querySelector('[data-remote-video]');
     const message = root.querySelector('[data-video-status]');
+    const notify = (message, kind, key) => window.agacToast?.(message, kind, key);
     const startButton = root.querySelector('[data-video-start]');
     const stopButton = root.querySelector('[data-video-stop]');
     const mic = root.querySelector('[data-video-mic]');
@@ -28,6 +29,7 @@
                 else await videoGrid.requestFullscreen();
             } catch {
                 message.textContent = 'Full-screen video is unavailable on this device.';
+                notify(message.textContent, 'warning', 'video');
             }
         });
     }
@@ -54,7 +56,11 @@
     let failures = 0;
     let lifecycle = 0;
     const status = (text, state = 'idle') => {
-        if (message.textContent !== text) message.textContent = text;
+        if (message.textContent !== text) {
+            message.textContent = text;
+            if (/unavailable|interrupt|denied|couldn’t|does not support|isn’t available|failed/i.test(text)) notify(text, 'warning', 'video');
+            else if (state === 'connected') notify(text, 'success', 'video');
+        }
         root.dataset.callState = state;
     };
     function setControl(button, disabledTrack, label, copy) {
@@ -294,6 +300,12 @@
 
     // Saving a note or document must not reload the page and drop the call.
     const saveStatus = document.querySelector('[data-save-status]');
+    const saveFeedback = (text, kind) => {
+        if (window.agacToast) {
+            saveStatus.textContent = '';
+            notify(text, kind, 'clinical-save');
+        } else saveStatus.textContent = text;
+    };
     const dirty = new Set();
     const forms = [...document.querySelectorAll('[data-live-save]')];
     forms.forEach(form => {
@@ -304,7 +316,7 @@
             event.preventDefault();
             const kind = form.dataset.liveSave;
             if (kind === 'ready' && dirty.size) {
-                saveStatus.textContent = 'Save or clear outstanding clinical drafts before marking ready.';
+                saveFeedback('Save or clear outstanding clinical drafts before marking ready.', 'warning');
                 return;
             }
             if (forms.some(item => item.dataset.saving === 'true')) return;
@@ -320,6 +332,14 @@
                     headers: {'Accept': 'application/json', 'X-CSRF-TOKEN': csrf},
                     signal: AbortSignal.timeout(12000)
                 });
+                if (response.status === 422) {
+                    saveFeedback('Check the required fields, confirmation and password. Your text remains in this form.', 'error');
+                    return;
+                }
+                if (response.status === 409) {
+                    saveFeedback('This record has changed. Your text remains here; review the current status before retrying.', 'warning');
+                    return;
+                }
                 if (!response.ok) throw new Error('Save failed');
                 const data = await response.json();
                 if (kind === 'notes') form.querySelector('[name="revision"]').value = String(data.revision);
@@ -338,7 +358,7 @@
                     form.querySelectorAll('input[type="text"][autocomplete="current-password"]').forEach(input => { input.type = 'password'; });
                 }
                 dirty.delete(form);
-                saveStatus.textContent = data.message;
+                saveFeedback(data.message, 'success');
                 if (kind === 'document') form.closest('details')?.removeAttribute('open');
                 if (kind === 'ready') {
                     forms.forEach(item => { item.hidden = true; });
@@ -350,7 +370,7 @@
                     room.textContent = 'Status: ready. Waiting for patient confirmation.';
                 }
             } catch {
-                saveStatus.textContent = 'Save could not be confirmed. Your text remains in this form. Check the status before retrying.';
+                saveFeedback('Save could not be confirmed. Your text remains in this form. Check the status before retrying.', 'error');
             } finally {
                 fields.forEach(field => { field.disabled = false; });
                 button.disabled = false;

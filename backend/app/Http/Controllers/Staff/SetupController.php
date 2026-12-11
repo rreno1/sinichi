@@ -13,7 +13,7 @@ class SetupController extends Controller
     public function store(Request $request, StaffAccounts $accounts): RedirectResponse
     {
         $data = $request->validate([
-            'email' => ['required', 'email:rfc', 'max:254'],
+            'email' => ['required', 'string', 'email:rfc', 'max:254'],
             'setup_code' => ['required', 'string', 'size:64', 'alpha_num:ascii'],
             'password' => PasswordByteLimit::rules(),
         ]);
