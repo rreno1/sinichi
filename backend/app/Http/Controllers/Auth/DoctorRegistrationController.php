@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Rules\PasswordByteLimit;
 use App\Services\PatientRegistration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +17,7 @@ class DoctorRegistrationController extends Controller
             'invitation_token' => ['required', 'string', 'size:64', 'alpha_num:ascii'],
             'email' => ['required', 'string', 'email:rfc', 'max:254'],
             'name' => ['required', 'string', 'max:120'],
-            'password' => PasswordByteLimit::rules(),
+            'password' => self::passwordRules(),
         ]);
         $email = Str::lower($data['email']);
         $digest = hash('sha256', $data['invitation_token']);

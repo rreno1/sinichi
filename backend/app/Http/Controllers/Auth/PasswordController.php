@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Rules\PasswordByteLimit;
 use App\Services\OperationsAccess;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
@@ -41,7 +40,7 @@ class PasswordController extends Controller
         $data = $request->validate([
             'token' => ['required', 'string', 'max:128'],
             'email' => ['required', 'string', 'email:rfc', 'max:254'],
-            'password' => PasswordByteLimit::rules(),
+            'password' => self::passwordRules(),
         ]);
         $data['email'] = Str::lower($data['email']);
         $role = $this->role($request);

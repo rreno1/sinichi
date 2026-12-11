@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Rules\PasswordByteLimit;
 use App\Services\PatientRegistration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +17,7 @@ class RegistrationController extends Controller
         $data = $request->validate([
             'email' => ['required', 'string', 'email:rfc', 'max:254'],
             'name' => ['required', 'string', 'max:120'],
-            'password' => PasswordByteLimit::rules(),
+            'password' => self::passwordRules(),
         ]);
         $token = Str::random(64);
         if (! $registration->start($token, Str::lower($data['email']), $data['name'], $data['password'])) {
