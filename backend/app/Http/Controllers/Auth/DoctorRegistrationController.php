@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\DoctorInvitation;
-use App\Services\PatientRegistration;
+use App\Models\PendingPatientRegistration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -12,7 +12,7 @@ use Illuminate\View\View;
 
 class DoctorRegistrationController extends Controller
 {
-    public function store(Request $request, PatientRegistration $registration): RedirectResponse
+    public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'invitation_token' => ['required', 'string', 'size:64', 'alpha_num:ascii'],
@@ -29,7 +29,7 @@ class DoctorRegistrationController extends Controller
         }
 
         $token = Str::random(64);
-        if (! $registration->start($token, $email, $data['name'], $data['password'], $digest)) {
+        if (! PendingPatientRegistration::start($token, $email, $data['name'], $data['password'], $digest)) {
             $request->session()->forget('doctor_registration');
             return back()->withErrors(['email' => 'Registration could not be started. If you already have an account, sign in. Otherwise, try again later or contact the administrator.'])
                 ->withInput(['email' => $email, 'name' => $data['name']]);
@@ -39,10 +39,10 @@ class DoctorRegistrationController extends Controller
         return to_route('doctor.verify.show');
     }
 
-    public function show(Request $request, PatientRegistration $registration): View|RedirectResponse
+    public function show(Request $request): View|RedirectResponse
     {
         $token = $request->session()->get('doctor_registration');
-        if (! is_string($token) || ! $registration->pending($token, doctor: true)) {
+        if (! is_string($token) || ! PendingPatientRegistration::pending($token, doctor: true)) {
             $request->session()->forget('doctor_registration');
 
             return to_route('doctor.register')->withErrors(['email' => 'Registration is no longer active. Please start again or contact the administrator.']);
@@ -51,16 +51,16 @@ class DoctorRegistrationController extends Controller
         return view('sinichi::auth.verify', ['doctor' => true]);
     }
 
-    public function confirm(Request $request, PatientRegistration $registration): RedirectResponse
+    public function confirm(Request $request): RedirectResponse
     {
         $token = $request->session()->get('doctor_registration');
-        if (! is_string($token) || ! $registration->pending($token, doctor: true)) {
+        if (! is_string($token) || ! PendingPatientRegistration::pending($token, doctor: true)) {
             $request->session()->forget('doctor_registration');
 
             return to_route('doctor.register')->withErrors(['email' => 'Registration is no longer active. Please start again or contact the administrator.']);
         }
         $data = $request->validate(['code' => ['required', 'string', 'regex:/\A[0-9]{6}\z/']]);
-        if (! $registration->verify($token, $data['code'], doctor: true)) {
+        if (! PendingPatientRegistration::verify($token, $data['code'], doctor: true)) {
             return back()->withErrors(['code' => 'This code or invitation is no longer valid. Request a new code or contact the administrator.']);
         }
         $request->session()->forget('doctor_registration');
@@ -69,15 +69,15 @@ class DoctorRegistrationController extends Controller
         return to_route('doctor.login')->with('status', 'Email confirmed. Sign in to view your doctor application.');
     }
 
-    public function resend(Request $request, PatientRegistration $registration): RedirectResponse
+    public function resend(Request $request): RedirectResponse
     {
         $token = $request->session()->get('doctor_registration');
-        if (! is_string($token) || ! $registration->pending($token, doctor: true)) {
+        if (! is_string($token) || ! PendingPatientRegistration::pending($token, doctor: true)) {
             $request->session()->forget('doctor_registration');
 
             return to_route('doctor.register')->withErrors(['email' => 'Registration is no longer active. Please start again or contact the administrator.']);
         }
-        if (! $registration->resend($token, doctor: true)) {
+        if (! PendingPatientRegistration::resend($token, doctor: true)) {
             return to_route('doctor.verify.show')->withErrors(['code' => 'A new code could not be sent. Wait at least one minute or try again later.']);
         }
 

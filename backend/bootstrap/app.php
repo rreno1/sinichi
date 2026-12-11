@@ -3,11 +3,11 @@
 use App\Services\ConsultationVideo;
 use App\Services\ConsultationWorkflow;
 use App\Models\DoctorInvitation;
+use App\Models\PendingPatientRegistration;
 use App\Services\Payments\PaidConsultations;
 use App\Services\Payments\PatientPaymentMethods;
 use App\Services\Payments\XenditUnavailable;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -30,7 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withSchedule(function (Schedule $schedule): void {
-        $schedule->call(fn () => DB::table('pending_patient_registrations')->where('expires_at', '<=', now())->delete())
+        $schedule->call(fn () => PendingPatientRegistration::query()->where('expires_at', '<=', now())->delete())
             ->name('remove-expired-patient-registrations')
             ->everyFifteenMinutes()
             ->withoutOverlapping();
