@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\DoctorEarning;
 use App\Models\PatientProfileVersion;
 use App\Models\User;
 use Illuminate\Support\Facades\Crypt;
@@ -55,7 +56,7 @@ class ConsultationWorkflow
         $wantsConsulting = $user->role === 'doctor' && DB::table('doctor_presence')->where('doctor_id', $user->id)->where('wants_consulting', true)->exists();
         $offer = $online ? $this->offer($user) : null;
 
-        $earnings = $user->role === 'doctor' ? app(\App\Services\Payments\SettlementReview::class)->summary($user) : [];
+        $earnings = $user->role === 'doctor' ? DoctorEarning::summaryFor($user) : [];
 
         return compact('history', 'active', 'online', 'wantsConsulting', 'offer', 'earnings');
     }
