@@ -131,7 +131,7 @@ ob_start();
     </section>
     <section class="care panel" id="clinical-documents" data-tab-panel><h2>Medical document drafts</h2>
         <p>Choose a document type and complete the appropriate clinical fields. All documents are fictional test drafts.</p>
-        <?php foreach (\App\Services\ClinicalDocuments::FIELDS as $kind => $fields): ?>
+        <?php foreach (\App\Models\ConsultationDocument::FIELDS as $kind => $fields): ?>
             <details class="clinical-document-form">
                 <summary><?= e(\App\Services\ConsultationWorkflow::DOCUMENTS[$kind]) ?></summary>
                 <?= view('sinichi::consultations.document-form', ['kind' => $kind, 'consultationId' => $row->id])->render() ?>

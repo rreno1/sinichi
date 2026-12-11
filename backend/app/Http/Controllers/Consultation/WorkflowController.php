@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Consultation;
 
 use App\Http\Controllers\Controller;
 use App\Models\PatientProfileVersion;
-use App\Services\ClinicalDocuments;
+use App\Models\ConsultationDocument;
 use App\Services\ConsultationWorkflow;
 use App\Services\Payments\PaidConsultations;
 use App\Services\Payments\XenditUnavailable;
@@ -175,9 +175,9 @@ class WorkflowController extends Controller
         return back()->with('status', 'Clinical draft saved.');
     }
 
-    public function viewDocument(Request $request, ClinicalDocuments $documents, int $consultation, int $document): View
+    public function viewDocument(Request $request, int $consultation, int $document): View
     {
-        return view('sinichi::consultations.document', $documents->read($request->user(), $consultation, $document, 'viewed'));
+        return view('sinichi::consultations.document', ConsultationDocument::readForParticipant($request->user(), $consultation, $document, 'viewed'));
     }
 
     public function ready(Request $request, ConsultationWorkflow $workflow, int $consultation): RedirectResponse|JsonResponse

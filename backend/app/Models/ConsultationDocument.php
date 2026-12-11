@@ -1,16 +1,22 @@
 <?php
 
-namespace App\Services;
+namespace App\Models;
 
-use App\Models\PatientProfileVersion;
-use App\Models\User;
+use App\Services\ConsultationWorkflow;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
-class ClinicalDocuments
+class ConsultationDocument extends Model
 {
+    public const UPDATED_AT = null;
+
+    protected $fillable = ['consultation_id', 'kind', 'format', 'document_reference', 'supersedes_id', 'version', 'encrypted_payload', 'reviewed_at', 'created_at'];
+
+    protected $hidden = ['encrypted_payload'];
+
     public const FIELDS = [
         'prescription' => [
             'generic_name' => 'Generic medication name', 'strength_form' => 'Strength and dosage form',
@@ -49,9 +55,7 @@ class ClinicalDocuments
         ],
     ];
 
-    public function __construct(private ConsultationWorkflow $workflow) {}
-
-    public function rules(string $kind): array
+    public static function rules(string $kind): array
     {
         $fields = self::FIELDS[$kind] ?? [];
         abort_unless($fields, 422);
@@ -59,23 +63,23 @@ class ClinicalDocuments
         return array_fill_keys(array_map(fn ($key) => 'fields.'.$key, array_keys($fields)), ['required', 'string', 'max:800']);
     }
 
-    public function create(User $doctor, int $consultation, string $kind, array $fields, ?int $supersedes, ?string $reason): int
+    public static function createReviewedDraft(User $doctor, int $consultation, string $kind, array $fields, ?int $supersedes, ?string $reason): int
     {
-        abort_unless($this->workflow->enabled(), 404);
-        $data = Validator::make(['fields' => $fields], $this->rules($kind))->validate()['fields'];
+        abort_unless(app(ConsultationWorkflow::class)->enabled(), 404);
+        $data = Validator::make(['fields' => $fields], self::rules($kind))->validate()['fields'];
 
         return DB::transaction(function () use ($doctor, $consultation, $kind, $data, $supersedes, $reason): int {
             // Same transaction boundary as consultation readiness/completion.
             DB::table('consultation_dispatch_lock')->where('id', 1)->lockForUpdate()->first();
-            $visit = $this->workflow->participant($doctor, $consultation);
+            $visit = app(ConsultationWorkflow::class)->participant($doctor, $consultation);
             abort_unless($doctor->role === 'doctor' && $visit->status === 'in_room', 409);
-            abort_if(DB::table('consultation_documents')->where('consultation_id', $consultation)->count() >= 20, 422);
+            abort_if(self::query()->where('consultation_id', $consultation)->count() >= 20, 422);
             $previous = null;
             if ($supersedes !== null) {
-                $previous = DB::table('consultation_documents')->where('consultation_id', $consultation)->where('kind', $kind)
+                $previous = self::query()->where('consultation_id', $consultation)->where('kind', $kind)
                     ->where('id', $supersedes)->where('format', 'structured_v1')->first();
                 abort_unless($previous && filled($reason), 422);
-                abort_if(DB::table('consultation_documents')->where('supersedes_id', $supersedes)->exists(), 409);
+                abort_if(self::query()->where('supersedes_id', $supersedes)->exists(), 409);
             }
             $patient = User::findOrFail($visit->patient_id);
             $profile = PatientProfileVersion::where('id', $visit->profile_version_id)->where('user_id', $patient->id)->firstOrFail();
@@ -92,35 +96,35 @@ class ClinicalDocuments
                 'address' => $professional['practice_address'] ?? null,
                 'amendment_reason' => $reason,
             ];
-            $id = DB::table('consultation_documents')->insertGetId([
+            $id = self::create([
                 'consultation_id' => $consultation, 'kind' => $kind,
                 'format' => 'structured_v1', 'document_reference' => (string) Str::uuid(),
                 'supersedes_id' => $supersedes, 'version' => $previous ? $previous->version + 1 : 1,
                 'encrypted_payload' => Crypt::encryptString(json_encode($payload, JSON_THROW_ON_ERROR)),
                 'reviewed_at' => now(), 'created_at' => now(),
-            ]);
-            $this->audit($doctor, $id, 'reviewed_draft');
+            ])->id;
+            self::audit($doctor, $id, 'reviewed_draft');
 
             return $id;
         }, attempts: 3);
     }
 
-    public function read(User $actor, int $consultation, int $document, string $action): array
+    public static function readForParticipant(User $actor, int $consultation, int $document, string $action): array
     {
-        $visit = $this->workflow->participant($actor, $consultation);
+        $visit = app(ConsultationWorkflow::class)->participant($actor, $consultation);
         abort_unless($actor->role === 'doctor' || $visit->status === 'completed', 404);
-        $draft = DB::table('consultation_documents')->where('consultation_id', $consultation)->where('id', $document)->first();
+        $draft = self::query()->where('consultation_id', $consultation)->where('id', $document)->first();
         abort_unless($draft, 404);
-        $superseded = DB::table('consultation_documents')->where('supersedes_id', $document)->exists();
+        $superseded = self::query()->where('supersedes_id', $document)->exists();
         $body = Crypt::decryptString($draft->encrypted_payload);
         $payload = $draft->format === 'structured_v1' ? json_decode($body, true, flags: JSON_THROW_ON_ERROR) : ['fields' => ['legacy' => $body]];
         $labels = $draft->format === 'structured_v1' ? self::FIELDS[$draft->kind] : ['legacy' => 'Earlier unstructured draft'];
-        $this->audit($actor, $document, $action);
+        self::audit($actor, $document, $action);
 
         return ['row' => $visit, 'draft' => $draft, 'payload' => $payload, 'labels' => $labels, 'superseded' => $superseded];
     }
 
-    private function audit(User $actor, int $document, string $action): void
+    private static function audit(User $actor, int $document, string $action): void
     {
         DB::table('consultation_document_access')->insert([
             'document_id' => $document, 'actor_id' => $actor->id, 'action' => $action, 'created_at' => now(),

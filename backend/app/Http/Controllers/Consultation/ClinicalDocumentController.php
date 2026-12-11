@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Consultation;
 
 use App\Http\Controllers\Controller;
-use App\Services\ClinicalDocuments;
+use App\Models\ConsultationDocument;
 use App\Services\ConsultationWorkflow;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -16,17 +16,17 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ClinicalDocumentController extends Controller
 {
-    public function store(Request $request, ClinicalDocuments $documents, int $consultation): RedirectResponse|JsonResponse
+    public function store(Request $request, int $consultation): RedirectResponse|JsonResponse
     {
         $kind = $request->input('kind');
-        abort_unless(is_string($kind) && isset(ClinicalDocuments::FIELDS[$kind]), 422);
+        abort_unless(is_string($kind) && isset(ConsultationDocument::FIELDS[$kind]), 422);
         $validator = Validator::make($request->only(['fields', 'supersedes', 'reason', 'password', 'reviewed']), [
-            'fields' => ['required', 'array:'.implode(',', array_keys(ClinicalDocuments::FIELDS[$kind]))],
+            'fields' => ['required', 'array:'.implode(',', array_keys(ConsultationDocument::FIELDS[$kind]))],
             'supersedes' => ['nullable', 'integer', 'min:1'],
             'reason' => ['nullable', 'required_with:supersedes', 'string', 'max:500'],
             'password' => ['required', 'string', self::passwordByteLimit()],
             'reviewed' => ['accepted'],
-        ] + $documents->rules($kind));
+        ] + ConsultationDocument::rules($kind));
         if ($validator->fails() || ! Hash::check((string) $request->input('password'), $request->user()->password)) {
             $message = 'Complete the required fields, confirm review, and enter your current password.';
             if ($request->expectsJson()) {
@@ -36,7 +36,7 @@ class ClinicalDocumentController extends Controller
             return back()->withErrors(['document' => $message]);
         }
         $data = $validator->validated();
-        $id = $documents->create($request->user(), $consultation, $kind, $data['fields'], isset($data['supersedes']) ? (int) $data['supersedes'] : null, $data['reason'] ?? null);
+        $id = ConsultationDocument::createReviewedDraft($request->user(), $consultation, $kind, $data['fields'], isset($data['supersedes']) ? (int) $data['supersedes'] : null, $data['reason'] ?? null);
         $url = route('consultations.document.show', [$consultation, $id]);
 
         if ($request->expectsJson()) {
@@ -46,9 +46,9 @@ class ClinicalDocumentController extends Controller
         return redirect()->to($url)->with('status', 'Reviewed test draft saved.');
     }
 
-    public function pdf(Request $request, ClinicalDocuments $documents, int $consultation, int $document): Response
+    public function pdf(Request $request, int $consultation, int $document): Response
     {
-        $data = $documents->read($request->user(), $consultation, $document, 'pdf_viewed');
+        $data = ConsultationDocument::readForParticipant($request->user(), $consultation, $document, 'pdf_viewed');
         $pdf = $this->renderPdf($data);
 
         return response($pdf, 200, [

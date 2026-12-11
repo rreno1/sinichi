@@ -2,7 +2,7 @@
 
 use App\Models\PatientProfileVersion;
 use App\Models\User;
-use App\Services\ClinicalDocuments;
+use App\Models\ConsultationDocument;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -34,7 +34,7 @@ function clinicalDraftPayload(string $kind = 'summary'): array
 {
     return [
         'kind' => $kind,
-        'fields' => array_fill_keys(array_keys(ClinicalDocuments::FIELDS[$kind]), 'Fictional test content'),
+        'fields' => array_fill_keys(array_keys(ConsultationDocument::FIELDS[$kind]), 'Fictional test content'),
         'password' => 'password', 'reviewed' => '1',
     ];
 }

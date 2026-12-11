@@ -7,7 +7,7 @@ $supersedes = $supersedes ?? null;
     <?= csrf_field() ?>
     <input type="hidden" name="kind" value="<?= e($kind) ?>">
     <?php if ($supersedes): ?><input type="hidden" name="supersedes" value="<?= e($supersedes) ?>"><?php endif; ?>
-    <?php foreach (\App\Services\ClinicalDocuments::FIELDS[$kind] as $field => $label): ?>
+    <?php foreach (\App\Models\ConsultationDocument::FIELDS[$kind] as $field => $label): ?>
         <label for="<?= e($kind.'-'.$field) ?>"><?= e($label) ?></label>
         <textarea id="<?= e($kind.'-'.$field) ?>" name="fields[<?= e($field) ?>]" maxlength="800" required><?= e($existing[$field] ?? '') ?></textarea>
     <?php endforeach; ?>
