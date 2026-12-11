@@ -1,8 +1,11 @@
 <?php
 
-namespace App\Services\Payments;
+namespace App\Models;
 
-use App\Models\User;
+use App\Services\Payments\PaidConsultations;
+use App\Services\Payments\XenditClient;
+use App\Services\Payments\XenditUnavailable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -11,13 +14,19 @@ use Illuminate\Support\Str;
  * No route or scheduler initiates money movement. Provider I/O is outside the
  * transaction; claimed mutations are never automatically retried.
  */
-class ConsultationPaymentLedger
+class ConsultationPayment extends Model
 {
-    public function __construct(private XenditClient $client) {}
+    protected $primaryKey = 'consultation_id';
 
-    public function reserve(User $patient, int $consultation, int $expectedMinor): object
+    public $incrementing = false;
+
+    protected $fillable = ['consultation_id', 'reference', 'amount_minor', 'currency', 'state', 'consented_at', 'created_at', 'updated_at'];
+
+    protected $hidden = ['customer_id', 'payment_request_id', 'payment_id', 'session_id', 'encrypted_checkout', 'saved_token_digest'];
+
+    public static function reserve(User $patient, int $consultation, int $expectedMinor): object
     {
-        abort_unless($this->client->enabled(), 503);
+        abort_unless(app(XenditClient::class)->enabled(), 503);
 
         return DB::transaction(function () use ($patient, $consultation, $expectedMinor): object {
             $row = DB::table('consultations')->where('id', $consultation)->lockForUpdate()->first();
@@ -25,22 +34,22 @@ class ConsultationPaymentLedger
                 && $row && $row->patient_id === $patient->id, 404);
             abort_unless($row->status === 'awaiting_payment' && $row->amount_minor > 0
                 && (int) $row->amount_minor === $expectedMinor, 409);
-            abort_if(DB::table('consultation_payments')->where('consultation_id', $consultation)->exists(), 409);
-            DB::table('consultation_payments')->insert([
+            abort_if(self::query()->whereKey($consultation)->exists(), 409);
+            self::create([
                 'consultation_id' => $consultation, 'reference' => (string) Str::uuid(),
                 'amount_minor' => $row->amount_minor, 'currency' => 'PHP',
                 'state' => 'creating', 'consented_at' => now(), 'created_at' => now(), 'updated_at' => now(),
             ]);
 
-            return DB::table('consultation_payments')->where('consultation_id', $consultation)->first();
+            return self::query()->whereKey($consultation)->first();
         }, attempts: 3);
     }
 
-    public function attachRequest(int $consultation, string $reference, string $requestId, string $customerId): void
+    public static function attachRequest(int $consultation, string $reference, string $requestId, string $customerId): void
     {
-        $requestId = $this->client->identifier($requestId);
-        $customerId = $this->client->identifier($customerId);
-        $updated = DB::table('consultation_payments')->where('consultation_id', $consultation)
+        $requestId = app(XenditClient::class)->identifier($requestId);
+        $customerId = app(XenditClient::class)->identifier($customerId);
+        $updated = self::query()->whereKey($consultation)
             ->where('reference', $reference)->where('state', 'creating')->update([
                 'state' => 'awaiting_authorization', 'payment_request_id' => $requestId,
                 'customer_id' => $customerId, 'updated_at' => now(),
@@ -48,17 +57,17 @@ class ConsultationPaymentLedger
         abort_unless($updated === 1, 409);
     }
 
-    public function reconcile(int $consultation, string $providerPaymentId): void
+    public static function reconcile(int $consultation, string $providerPaymentId): void
     {
         // The ID must be sourced from an authenticated provider response or
         // callback. No callback status or amount is accepted without GET.
-        $provider = $this->client->payment($providerPaymentId);
+        $provider = app(XenditClient::class)->payment($providerPaymentId);
         DB::transaction(function () use ($consultation, $provider, $providerPaymentId): void {
             DB::table('consultation_dispatch_lock')->where('id', 1)->lockForUpdate()->first();
             $visit = DB::table('consultations')->where('id', $consultation)->lockForUpdate()->first();
-            $payment = DB::table('consultation_payments')->where('consultation_id', $consultation)->lockForUpdate()->first();
+            $payment = self::query()->whereKey($consultation)->lockForUpdate()->first();
             abort_unless($visit && $payment, 404);
-            $this->assertPayment($payment, $provider, $providerPaymentId);
+            self::assertPayment($payment, $provider, $providerPaymentId);
             $status = $provider['status'] ?? null;
 
             if ($status === 'AUTHORIZED' && $payment->state === 'awaiting_authorization') {
@@ -68,7 +77,7 @@ class ConsultationPaymentLedger
                 if ($expired && $visit->status === 'awaiting_payment') {
                     DB::table('consultations')->where('id', $consultation)->update(['status' => 'expired', 'closed_at' => now(), 'updated_at' => now()]);
                 }
-                $this->update($consultation, [
+                self::updateLedger($consultation, [
                     'payment_id' => $providerPaymentId, 'authorized_at' => now(), 'state' => $state, 'encrypted_checkout' => null,
                 ]);
                 if ($state === 'authorized') {
@@ -85,20 +94,20 @@ class ConsultationPaymentLedger
                 $total = 0;
                 $seen = [];
                 foreach ($provider['captures'] ?? [] as $capture) {
-                    $id = $this->client->identifier($capture['capture_id'] ?? null);
+                    $id = app(XenditClient::class)->identifier($capture['capture_id'] ?? null);
                     if (isset($seen[$id])) {
                         throw new XenditUnavailable;
                     }
                     $seen[$id] = true;
-                    $total += $this->minor($capture['capture_amount'] ?? null);
+                    $total += self::minor($capture['capture_amount'] ?? null);
                 }
                 if ($total !== (int) $payment->amount_minor || $visit->status !== 'completed' || ! $visit->completed_at || ! $visit->ready_at) {
                     throw new XenditUnavailable;
                 }
-                $this->update($consultation, ['state' => 'captured', 'captured_at' => $payment->captured_at ?? now()]);
+                self::updateLedger($consultation, ['state' => 'captured', 'captured_at' => $payment->captured_at ?? now()]);
                 DB::table('consultations')->where('id', $consultation)->update(['payment_status' => 'captured', 'updated_at' => now()]);
                 if ($payment->doctor_fee_minor && $visit->doctor_id && (int) $payment->doctor_fee_minor <= (int) $payment->amount_minor) {
-                    DB::table('doctor_earnings')->insertOrIgnore([
+                    DoctorEarning::query()->insertOrIgnore([
                         'consultation_id' => $consultation, 'doctor_id' => $visit->doctor_id,
                         'amount_minor' => $payment->doctor_fee_minor, 'currency' => 'PHP',
                         'state' => 'sandbox_pending_settlement', 'created_at' => now(),
@@ -109,7 +118,7 @@ class ConsultationPaymentLedger
             }
             if (in_array($status, ['CANCELED', 'EXPIRED', 'FAILED'], true) && ! in_array($payment->state, ['captured', 'released'], true)) {
                 $state = in_array($status, ['CANCELED', 'EXPIRED'], true) ? 'released' : 'failed';
-                $this->update($consultation, [
+                self::updateLedger($consultation, [
                     'state' => $state, 'payment_id' => $providerPaymentId,
                     'released_at' => $state === 'released' ? now() : null,
                 ]);
@@ -122,48 +131,48 @@ class ConsultationPaymentLedger
         }, attempts: 3);
     }
 
-    public function captureCompleted(int $consultation): void
+    public static function captureCompleted(int $consultation): void
     {
-        $payment = $this->claim($consultation, true);
+        $payment = self::claim($consultation, true);
         // If the request fails or times out, leave the claim intact; an
         // authenticated GET/reconciliation is required before operator retry.
-        $this->client->capture($payment->payment_id, (int) $payment->amount_minor);
-        $this->reconcile($consultation, $payment->payment_id);
+        app(XenditClient::class)->capture($payment->payment_id, (int) $payment->amount_minor);
+        self::reconcile($consultation, $payment->payment_id);
     }
 
-    public function releaseClosed(int $consultation): void
+    public static function releaseClosed(int $consultation): void
     {
-        $payment = $this->claim($consultation, false);
-        $this->client->release($payment->payment_id);
-        $this->reconcile($consultation, $payment->payment_id);
+        $payment = self::claim($consultation, false);
+        app(XenditClient::class)->release($payment->payment_id);
+        self::reconcile($consultation, $payment->payment_id);
     }
 
-    private function claim(int $consultation, bool $capture): object
+    private static function claim(int $consultation, bool $capture): object
     {
-        abort_unless($this->client->enabled(), 503);
+        abort_unless(app(XenditClient::class)->enabled(), 503);
 
         return DB::transaction(function () use ($consultation, $capture): object {
             $visit = DB::table('consultations')->where('id', $consultation)->lockForUpdate()->first();
-            $payment = DB::table('consultation_payments')->where('consultation_id', $consultation)->lockForUpdate()->first();
+            $payment = self::query()->whereKey($consultation)->lockForUpdate()->first();
             abort_unless($visit && $payment && $payment->payment_id, 409);
             if ($capture) {
                 abort_unless($visit->status === 'completed' && $visit->completed_at && $visit->ready_at
                     && $visit->patient_joined_at && $visit->doctor_joined_at && $payment->state === 'authorized', 409);
-                $this->update($consultation, ['state' => 'capture_requested', 'capture_requested_at' => now()]);
+                self::updateLedger($consultation, ['state' => 'capture_requested', 'capture_requested_at' => now()]);
             } else {
                 abort_unless(in_array($visit->status, ['cancelled', 'interrupted', 'expired'], true)
                     && in_array($payment->state, ['authorized', 'release_pending'], true), 409);
-                $this->update($consultation, ['state' => 'release_requested', 'release_requested_at' => now()]);
+                self::updateLedger($consultation, ['state' => 'release_requested', 'release_requested_at' => now()]);
             }
 
             return $payment;
         }, attempts: 3);
     }
 
-    private function assertPayment(object $payment, array $provider, string $id): void
+    private static function assertPayment(object $payment, array $provider, string $id): void
     {
         if ($payment->saved_token_digest) {
-            $token = $this->client->identifier($provider['payment_token_id'] ?? null);
+            $token = app(XenditClient::class)->identifier($provider['payment_token_id'] ?? null);
             if (! hash_equals($payment->saved_token_digest, hash_hmac('sha256', $token, config('app.key')))) {
                 throw new XenditUnavailable;
             }
@@ -176,12 +185,12 @@ class ConsultationPaymentLedger
             || ($provider['channel_code'] ?? null) !== 'CARDS'
             || ($provider['country'] ?? null) !== 'PH' || ($provider['currency'] ?? null) !== 'PHP'
             || ($provider['capture_method'] ?? null) !== 'MANUAL'
-            || $this->minor($provider['request_amount'] ?? null) !== (int) $payment->amount_minor) {
+            || self::minor($provider['request_amount'] ?? null) !== (int) $payment->amount_minor) {
             throw new XenditUnavailable;
         }
     }
 
-    private function minor(mixed $amount): int
+    private static function minor(mixed $amount): int
     {
         if (! is_numeric($amount) || ! is_finite((float) $amount) || $amount < 0 || $amount > 10000000
             || abs((float) $amount * 100 - round((float) $amount * 100)) > 0.00001) {
@@ -191,8 +200,8 @@ class ConsultationPaymentLedger
         return (int) round((float) $amount * 100);
     }
 
-    private function update(int $consultation, array $data): void
+    private static function updateLedger(int $consultation, array $data): void
     {
-        DB::table('consultation_payments')->where('consultation_id', $consultation)->update($data + ['updated_at' => now()]);
+        self::query()->whereKey($consultation)->update($data + ['updated_at' => now()]);
     }
 }

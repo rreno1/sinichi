@@ -2,6 +2,7 @@
 
 namespace App\Services\Payments;
 
+use App\Models\ConsultationPayment;
 use App\Models\User;
 use App\Services\ConsultationWorkflow;
 use Illuminate\Support\Facades\Crypt;
@@ -10,7 +11,7 @@ use Illuminate\Support\Str;
 
 class PaidConsultations
 {
-    public function __construct(private XenditClient $client, private ConsultationPaymentLedger $ledger) {}
+    public function __construct(private XenditClient $client) {}
 
     public function enabled(): bool
     {
@@ -50,7 +51,7 @@ class PaidConsultations
         if ($saved) {
             return $this->startSaved($patient, $visit, $expectedCardReference);
         }
-        $payment = $this->ledger->reserve($patient, $id, (int) $visit->amount_minor);
+        $payment = ConsultationPayment::reserve($patient, $id, (int) $visit->amount_minor);
         DB::table('consultation_payments')->where('consultation_id', $id)->update([
             'doctor_fee_minor' => (int) config('xendit.doctor_fee_minor'),
         ]);
@@ -105,7 +106,7 @@ class PaidConsultations
             || strtoupper((string) data_get($token, 'channel_properties.card_details.network')) !== $card->network) {
             throw new XenditUnavailable;
         }
-        $payment = $this->ledger->reserve($patient, $visit->id, (int) $visit->amount_minor);
+        $payment = ConsultationPayment::reserve($patient, $visit->id, (int) $visit->amount_minor);
         DB::table('consultation_payments')->where('consultation_id', $visit->id)->update([
             'saved_token_digest' => $digest, 'customer_id' => $card->customer_id,
             'doctor_fee_minor' => (int) config('xendit.doctor_fee_minor'), 'updated_at' => now(),
@@ -149,7 +150,7 @@ class PaidConsultations
         $this->assertSavedRequest($row, $request);
         $status = $request['status'] ?? null;
         if ($status === 'AUTHORIZED') {
-            $this->ledger->reconcile($row->consultation_id, $this->client->identifier($request['latest_payment_id'] ?? null));
+            ConsultationPayment::reconcile($row->consultation_id, $this->client->identifier($request['latest_payment_id'] ?? null));
         } elseif ($status === 'REQUIRES_ACTION') {
             $actions = array_values(array_filter($request['actions'] ?? [], fn ($action) => is_array($action)
                 && ($action['type'] ?? null) === 'REDIRECT_CUSTOMER' && ($action['descriptor'] ?? null) === 'WEB_URL'));
@@ -249,7 +250,7 @@ class PaidConsultations
                 $paymentId = $this->client->identifier($session['payment_id'] ?? null);
                 DB::table('consultation_payments')->where('consultation_id', $id)->where('state', 'awaiting_authorization')
                     ->whereNull('payment_request_id')->update(['payment_request_id' => $requestId, 'updated_at' => now()]);
-                $this->ledger->reconcile($id, $paymentId);
+                ConsultationPayment::reconcile($id, $paymentId);
             } elseif (in_array($session['status'] ?? null, ['EXPIRED', 'CANCELED'], true)) {
                 DB::transaction(function () use ($id): void {
                     DB::table('consultations')->where('id', $id)->lockForUpdate()->first();
@@ -261,15 +262,15 @@ class PaidConsultations
                 });
             }
         } elseif ($row->payment_id && in_array($row->state, ['authorized', 'capture_requested', 'release_pending', 'release_requested'], true)) {
-            $this->ledger->reconcile($id, $row->payment_id);
+            ConsultationPayment::reconcile($id, $row->payment_id);
         }
         // Claim only after verified provider reconciliation.
         $row = DB::table('consultation_payments')->where('consultation_id', $id)->first();
         $visit = DB::table('consultations')->where('id', $id)->first();
         if ($row->state === 'authorized' && $visit->status === 'completed') {
-            $this->ledger->captureCompleted($id);
+            ConsultationPayment::captureCompleted($id);
         } elseif (in_array($row->state, ['authorized', 'release_pending'], true) && in_array($visit->status, ['cancelled', 'expired', 'interrupted'], true)) {
-            $this->ledger->releaseClosed($id);
+            ConsultationPayment::releaseClosed($id);
         }
     }
 

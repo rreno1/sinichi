@@ -2,7 +2,7 @@
 
 use App\Models\PatientProfileVersion;
 use App\Models\User;
-use App\Services\Payments\ConsultationPaymentLedger;
+use App\Models\ConsultationPayment;
 use App\Services\Payments\XenditUnavailable;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -46,11 +46,10 @@ it('reserves an exact amount and captures only a successfully completed consulta
     Http::preventStrayRequests();
     $patient = User::factory()->create();
     $id = ledgerConsultation($patient);
-    $ledger = app(ConsultationPaymentLedger::class);
-    expect(fn () => $ledger->reserve(User::factory()->create(), $id, 50000))->toThrow(HttpException::class);
-    expect(fn () => $ledger->reserve($patient, $id, 49999))->toThrow(HttpException::class);
-    $row = $ledger->reserve($patient, $id, 50000);
-    $ledger->attachRequest($id, $row->reference, 'pr-test', 'cust-test');
+    expect(fn () => ConsultationPayment::reserve(User::factory()->create(), $id, 50000))->toThrow(HttpException::class);
+    expect(fn () => ConsultationPayment::reserve($patient, $id, 49999))->toThrow(HttpException::class);
+    $row = ConsultationPayment::reserve($patient, $id, 50000);
+    ConsultationPayment::attachRequest($id, $row->reference, 'pr-test', 'cust-test');
     $provider = ledgerProvider($row, 'AUTHORIZED');
     Http::fake([
         'https://api.xendit.co/v3/payments/py-test/capture' => Http::response(['status' => 'PENDING']),
@@ -59,18 +58,18 @@ it('reserves an exact amount and captures only a successfully completed consulta
             ->push($provider)
             ->push(ledgerProvider($row, 'SUCCEEDED')),
     ]);
-    expect(fn () => $ledger->reconcile($id, 'py-test'))->toThrow(XenditUnavailable::class);
-    $ledger->reconcile($id, 'py-test');
+    expect(fn () => ConsultationPayment::reconcile($id, 'py-test'))->toThrow(XenditUnavailable::class);
+    ConsultationPayment::reconcile($id, 'py-test');
     $this->assertDatabaseHas('consultation_payments', ['consultation_id' => $id, 'state' => 'authorized']);
-    expect(fn () => $ledger->captureCompleted($id))->toThrow(HttpException::class);
+    expect(fn () => ConsultationPayment::captureCompleted($id))->toThrow(HttpException::class);
     DB::table('consultations')->where('id', $id)->update([
         'status' => 'completed', 'completed_at' => now(), 'ready_at' => now(),
         'patient_joined_at' => now(), 'doctor_joined_at' => now(),
     ]);
-    $ledger->captureCompleted($id);
+    ConsultationPayment::captureCompleted($id);
     $this->assertDatabaseHas('consultation_payments', ['consultation_id' => $id, 'state' => 'captured']);
     $this->assertDatabaseHas('consultations', ['id' => $id, 'payment_status' => 'captured']);
-    expect(fn () => $ledger->captureCompleted($id))->toThrow(HttpException::class);
+    expect(fn () => ConsultationPayment::captureCompleted($id))->toThrow(HttpException::class);
     Http::assertSentCount(4);
 });
 
@@ -85,19 +84,18 @@ it('releases a confirmed hold on an abandoned consultation and never captures it
     Http::preventStrayRequests();
     $patient = User::factory()->create();
     $id = ledgerConsultation($patient);
-    $ledger = app(ConsultationPaymentLedger::class);
-    $row = $ledger->reserve($patient, $id, 50000);
-    $ledger->attachRequest($id, $row->reference, 'pr-test', 'cust-test');
+    $row = ConsultationPayment::reserve($patient, $id, 50000);
+    ConsultationPayment::attachRequest($id, $row->reference, 'pr-test', 'cust-test');
     DB::table('consultations')->where('id', $id)->update(['status' => 'cancelled', 'closed_at' => now()]);
     Http::fake([
         'https://api.xendit.co/v3/payments/py-test/cancel' => Http::response(['status' => 'PENDING']),
         'https://api.xendit.co/v3/payments/py-test' => Http::sequence()
             ->push(ledgerProvider($row, 'AUTHORIZED'))->push(ledgerProvider($row, 'CANCELED')),
     ]);
-    $ledger->reconcile($id, 'py-test');
+    ConsultationPayment::reconcile($id, 'py-test');
     $this->assertDatabaseHas('consultation_payments', ['consultation_id' => $id, 'state' => 'release_pending']);
-    expect(fn () => $ledger->captureCompleted($id))->toThrow(HttpException::class);
-    $ledger->releaseClosed($id);
+    expect(fn () => ConsultationPayment::captureCompleted($id))->toThrow(HttpException::class);
+    ConsultationPayment::releaseClosed($id);
     $this->assertDatabaseHas('consultation_payments', ['consultation_id' => $id, 'state' => 'released']);
-    expect(fn () => $ledger->releaseClosed($id))->toThrow(HttpException::class);
+    expect(fn () => ConsultationPayment::releaseClosed($id))->toThrow(HttpException::class);
 });
