@@ -1,5 +1,16 @@
 <?php
 
+use App\Services\ConsultationVideo;
+use App\Services\ConsultationWorkflow;
+use App\Models\DoctorInvitation;
+use App\Services\Payments\PaidConsultations;
+use App\Services\Payments\PatientPaymentMethods;
+use App\Services\Payments\XenditUnavailable;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use App\Http\Middleware\AccountResponseHeaders;
 use App\Http\Middleware\RequireApprovedPilotAccount;
 use App\Http\Middleware\RestrictOwnerAcceptance;
@@ -16,9 +27,77 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
-        commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    ->withSchedule(function (Schedule $schedule): void {
+        $schedule->call(fn () => DB::table('pending_patient_registrations')->where('expires_at', '<=', now())->delete())
+            ->name('remove-expired-patient-registrations')
+            ->everyFifteenMinutes()
+            ->withoutOverlapping();
+
+        $schedule->call(function (): void {
+            $workflow = app(ConsultationWorkflow::class);
+            if ($workflow->enabled()) {
+                $workflow->expire();
+            }
+        })->name('expire-consultation-rehearsals')->everyMinute()->withoutOverlapping();
+
+        $schedule->call(fn () => app(ConsultationVideo::class)->purge())
+            ->name('purge-consultation-signaling')->everyMinute()->withoutOverlapping();
+
+        $schedule->call(fn () => app(PaidConsultations::class)->sweep())
+            ->name('reconcile-paid-rehearsals')->everyMinute()->withoutOverlapping();
+    })
+    ->booted(function (Application $app): void {
+        if (! $app->runningInConsole()) {
+            return;
+        }
+
+        Artisan::command('doctor:invite {email}', function (): int {
+            if (config('pilot.synthetic_only')) {
+                $this->error('Doctor invitations are disabled in the synthetic pilot.');
+
+                return 1;
+            }
+
+            $email = Str::lower(trim((string) $this->argument('email')));
+            $validator = Validator::make(['email' => $email], ['email' => ['required', 'email:rfc', 'max:254']]);
+            if ($validator->fails() || ! ($token = DoctorInvitation::issue($email))) {
+                $this->error('Use a valid email address without an existing account.');
+
+                return 1;
+            }
+            $this->info(rtrim(config('app.url'), '/').'/doctor/register');
+            $this->line('Invitation code (share privately; expires in 24 hours):');
+            $this->line($token);
+
+            return 0;
+        })->purpose('Create a single-use, email-bound doctor registration invitation');
+
+        Artisan::command('payments:recover {kind} {reference} {provider_id}', function (): int {
+            // Operator-only, sandbox-only; no raw gateway payload, personal data or secrets printed.
+            $kind = $this->argument('kind');
+            $reference = $this->argument('reference');
+            $providerId = $this->argument('provider_id');
+            if (! app()->environment('local', 'testing') || ! in_array($kind, ['card', 'consultation'], true)
+                || ! is_string($reference) || ! Str::isUuid($reference) || ! is_string($providerId)) {
+                $this->error('Recovery requires a sandbox and a valid reference and provider ID.');
+
+                return 1;
+            }
+            try {
+                $service = $kind === 'card' ? app(PatientPaymentMethods::class) : app(PaidConsultations::class);
+                $service->recoverCreating($reference, $providerId);
+            } catch (XenditUnavailable|\Symfony\Component\HttpKernel\Exception\HttpException) {
+                $this->error('Recovery not verified. Keep the original request blocked; do not retry creation.');
+
+                return 1;
+            }
+            $this->info('Verified provider ID attached. Use the normal status check or scheduler to reconcile.');
+
+            return 0;
+        })->purpose('Attach a verified existing sandbox provider operation without recreating it');
+    })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(RestrictVideoSandbox::class);
         $middleware->prepend(RestrictOwnerAcceptance::class);
