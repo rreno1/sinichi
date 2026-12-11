@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Rules\PasswordByteLimit;
 use App\Services\Payments\SettlementReview;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,7 +33,7 @@ class SettlementController extends Controller
         $v = Validator::make($request->only(['reference', 'observed_minor', 'password', 'confirmed']), [
             'reference' => ['required', 'string', 'regex:/\A[A-Za-z0-9_.:-]{1,100}\z/'],
             'observed_minor' => ['required', 'integer', 'min:1', 'max:10000000'],
-            'password' => ['required', 'string', new PasswordByteLimit],
+            'password' => ['required', 'string', self::passwordByteLimit()],
             'confirmed' => ['accepted'],
         ]);
         if ($v->fails() || ! Hash::check((string) $request->input('password'), $request->user()->password)) {

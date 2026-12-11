@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Rules\PasswordByteLimit;
 use App\Services\DoctorInvitations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +15,7 @@ class DoctorInvitationController extends Controller
     {
         $data = $request->validate([
             'email' => ['required', 'string', 'email:rfc', 'max:254'],
-            'password' => ['required', 'string', new PasswordByteLimit],
+            'password' => ['required', 'string', self::passwordByteLimit()],
         ]);
         if (! Hash::check($data['password'], $request->user()->password)) {
             return back()->withErrors(['password' => 'Confirm your current password.']);

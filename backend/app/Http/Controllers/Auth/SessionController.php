@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Rules\PasswordByteLimit;
 use App\Services\OperationsAccess;
 use App\Services\RehearsalEnvironment;
 use Illuminate\Http\RedirectResponse;
@@ -38,7 +37,7 @@ class SessionController extends Controller
     {
         $data = $request->validate([
             'email' => ['required', 'string', 'email:rfc', 'max:254'],
-            'password' => ['bail', 'required', 'string', new PasswordByteLimit],
+            'password' => ['bail', 'required', 'string', self::passwordByteLimit()],
         ]);
         $accepted = Auth::attemptWhen(
             ['email' => Str::lower($data['email']), 'password' => $data['password'], 'role' => $role],

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Consultation;
 
 use App\Http\Controllers\Controller;
-use App\Rules\PasswordByteLimit;
 use App\Services\ClinicalDocumentPdf;
 use App\Services\ClinicalDocuments;
 use App\Services\ConsultationWorkflow;
@@ -24,7 +23,7 @@ class ClinicalDocumentController extends Controller
             'fields' => ['required', 'array:'.implode(',', array_keys(ClinicalDocuments::FIELDS[$kind]))],
             'supersedes' => ['nullable', 'integer', 'min:1'],
             'reason' => ['nullable', 'required_with:supersedes', 'string', 'max:500'],
-            'password' => ['required', 'string', new PasswordByteLimit],
+            'password' => ['required', 'string', self::passwordByteLimit()],
             'reviewed' => ['accepted'],
         ] + $documents->rules($kind));
         if ($validator->fails() || ! Hash::check((string) $request->input('password'), $request->user()->password)) {

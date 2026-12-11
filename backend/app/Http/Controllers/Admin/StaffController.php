@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Rules\PasswordByteLimit;
 use App\Services\StaffAccounts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +28,7 @@ class StaffController extends Controller
             'email' => ['required', 'string', 'email:rfc', 'max:254'],
             'verification' => ['sometimes', 'accepted'],
             'billing' => ['sometimes', 'accepted'],
-            'password' => ['required', 'string', new PasswordByteLimit],
+            'password' => ['required', 'string', self::passwordByteLimit()],
         ]);
         if (! Hash::check($data['password'], $request->user()->password)) {
             return back()->withErrors(['password' => 'Confirm your current password.']);
@@ -50,7 +49,7 @@ class StaffController extends Controller
             'enabled' => ['required', 'boolean'],
             'verification' => ['sometimes', 'accepted'],
             'billing' => ['sometimes', 'accepted'],
-            'password' => ['required', 'string', new PasswordByteLimit],
+            'password' => ['required', 'string', self::passwordByteLimit()],
         ]);
         if (! Hash::check($data['password'], $request->user()->password)) {
             return back()->withErrors(['password' => 'Confirm your current password.']);
