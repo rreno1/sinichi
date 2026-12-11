@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Services\RehearsalEnvironment;
+use App\Http\Middleware\RestrictVideoSandbox;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Crypt;
@@ -24,7 +24,7 @@ class ConsultationVideoRoom extends Model
     {
         return Consultation::enabled() && config('video.enabled')
             && (self::relayConfigured()
-                || (! RehearsalEnvironment::videoStagingRequested()
+                || (! RestrictVideoSandbox::videoStagingRequested()
                     && strlen((string) config('video.turn_secret')) >= 32 && self::urls() !== []));
     }
 
@@ -36,6 +36,7 @@ class ConsultationVideoRoom extends Model
             $key = $role.'_client';
             abort_if($room->$key !== null && ! hash_equals($room->$key, $digest), 409, 'Another browser is connected.');
             self::updateRoom($id, [$key => $digest, $role.'_seen_at' => now()]);
+
             return self::snapshot($id, $role);
         });
 

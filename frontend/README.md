@@ -1,14 +1,9 @@
-# Sinichi frontend
+# Agac Telecare frontend
 
-Native PHP templates, HTML, local Tailwind utilities and reusable PHP components.
-Laravel renders these private views; keep the document root at backend/public.
-Do not expose the frontend directly until independent API/session migration has
-been implemented and reviewed.
+The role directories contain native PHP pages and shared presentation components.
+Laravel currently renders the pages. Serve the application through `backend/public`.
 
-From frontend, run npm ci and npm run build. Copy the compiled output.css
-from assets/css to ../backend/public/css/output.css. Initial checked-in output
-uses locally available Tailwind core 4.1.10; CI builds with locked 4.3.5 CLI.
-The existing account.css remains the theme layer. No CDN, Vite or JS framework.
-
-New page-specific JavaScript belongs near the page end, in a nonce-authorized
-script or local script file. Keep current security headers and backend checks.
+Build the local Tailwind stylesheet with `npm ci` and `npm run build` in this
+directory. The public assets link serves CSS, fonts and shared JavaScript
+directly from `frontend/assets`. Orientation and video room scripts use
+per-response Content Security Policy nonces.

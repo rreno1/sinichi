@@ -6,19 +6,19 @@
     <meta name="color-scheme" content="light">
     <meta name="theme-color" content="#FAF9F5">
     <title><?= e($pageTitle) ?> · agac telecare</title>
-    <link rel="stylesheet" href="<?= e(asset('css/output.css')) ?>?v=<?= e(filemtime(public_path('css/output.css'))) ?>">
-    <link rel="stylesheet" href="<?= e(asset('css/account.css')) ?>?v=<?= e(filemtime(public_path('css/account.css'))) ?>">
-    <link rel="stylesheet" href="<?= e(asset('css/interface.css')) ?>?v=<?= e(filemtime(public_path('css/interface.css'))) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/output.css')) ?>?v=<?= e(filemtime(public_path('assets/css/output.css'))) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/account.css')) ?>?v=<?= e(filemtime(public_path('assets/css/account.css'))) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/interface.css')) ?>?v=<?= e(filemtime(public_path('assets/css/interface.css'))) ?>">
     <?php if ($pageStyles ?? false): ?>
-        <link rel="stylesheet" href="<?= e(asset('css/consultation-video.css')) ?>?v=<?= e(filemtime(public_path('css/consultation-video.css'))) ?>">
+        <link rel="stylesheet" href="<?= e(asset('assets/css/consultation-video.css')) ?>?v=<?= e(filemtime(public_path('assets/css/consultation-video.css'))) ?>">
     <?php endif; ?>
-    <script defer src="<?= e(asset('js/interface.js')) ?>?v=<?= e(filemtime(public_path('js/interface.js'))) ?>"></script>
+    <script defer src="<?= e(asset('assets/js/interface.js')) ?>?v=<?= e(filemtime(public_path('assets/js/interface.js'))) ?>"></script>
 </head>
 <body class="min-h-screen antialiased">
     <a class="skip" href="#main">Skip to content</a>
     <?= view('sinichi::components.navigation')->render() ?>
     <?php if (config('pilot.synthetic_only') || config('pilot.owner_acceptance')): ?>
-        <aside class="frame pilot-notice" aria-label="Test preview notice"><?= App\Services\OwnerAcceptance::free() ? 'Private preview. Consultations are free. Use fictional information only.' : 'Test preview. Use fictional information only.' ?></aside>
+        <aside class="frame pilot-notice" aria-label="Test preview notice"><?= App\Http\Middleware\RestrictOwnerAcceptance::free() ? 'Private preview. Consultations are free. Use fictional information only.' : 'Test preview. Use fictional information only.' ?></aside>
     <?php endif; ?>
     <?= view('sinichi::components.toasts', ['toastFields' => $fieldErrors ?? null, 'toastStep' => $step ?? null, 'toastProfileFields' => $fields ?? []])->render() ?>
     <main class="frame <?= e($pageShell ?? 'shell--auth auth-layout') ?>" id="main" tabindex="-1">
@@ -36,7 +36,7 @@
         </section>
     </main>
     <?php if (auth()->check()): ?>
-        <script defer src="<?= e(asset('js/navigation.js')) ?>?v=<?= e(filemtime(public_path('js/navigation.js'))) ?>"></script>
+        <script defer src="<?= e(asset('assets/js/navigation.js')) ?>?v=<?= e(filemtime(public_path('assets/js/navigation.js'))) ?>"></script>
     <?php endif; ?>
 </body>
 </html>

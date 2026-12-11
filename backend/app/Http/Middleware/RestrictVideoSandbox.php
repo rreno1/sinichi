@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\RehearsalEnvironment;
+use App\Models\ConsultationVideoRoom;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -11,11 +11,11 @@ final class RestrictVideoSandbox
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! RehearsalEnvironment::videoStagingRequested()) {
+        if (! self::videoStagingRequested()) {
             return $next($request);
         }
 
-        abort_unless(RehearsalEnvironment::videoStagingReady()
+        abort_unless(self::videoStagingReady()
             && $request->getSchemeAndHttpHost() === config('app.url'), 404);
 
         // This middleware runs before the router, so named routes are not available here.
@@ -43,5 +43,23 @@ final class RestrictVideoSandbox
         }
 
         return $next($request);
+    }
+
+    public static function videoStagingRequested(): bool
+    {
+        return app()->environment('staging') && config('pilot.video_sandbox');
+    }
+
+    public static function videoStagingReady(): bool
+    {
+        return self::videoStagingRequested()
+            && ! config('app.debug') && ! config('pilot.synthetic_only')
+            && config('pilot.consultation_rehearsal') && config('pilot.doctor_review')
+            && config('video.enabled') && ConsultationVideoRoom::relayConfigured()
+            && ! config('premium.rehearsal')
+            && config('session.secure') && config('session.encrypt')
+            && config('mail.default') === 'array'
+            && preg_match('/\Ahttps:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+\z/', (string) config('app.url')) === 1
+            && preg_match('/\A[0-9a-f]{64}\z/', (string) config('pilot.video_sandbox_password_hash')) === 1;
     }
 }

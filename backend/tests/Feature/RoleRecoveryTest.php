@@ -1,7 +1,7 @@
 <?php
 
+use App\AccountNotification;
 use App\Models\User;
-use App\Notifications\PatientPasswordReset;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -20,9 +20,9 @@ it('keeps email recovery role scoped and single use for doctors and staff', func
         $prefix = '/'.$role;
         $this->get($prefix.'/forgot-password')->assertOk();
         $this->from('/forgot-password')->post('/forgot-password', ['email' => $user->email])->assertRedirect('/forgot-password');
-        Notification::assertNotSentTo($user, PatientPasswordReset::class);
+        Notification::assertNotSentTo($user, AccountNotification::class);
         $this->from($prefix.'/forgot-password')->post($prefix.'/forgot-password', ['email' => $user->email])->assertRedirect($prefix.'/forgot-password');
-        $token = Notification::sent($user, PatientPasswordReset::class)->sole()->token;
+        $token = basename(parse_url(Notification::sent($user, AccountNotification::class)->sole()->toMail($user)->actionUrl, PHP_URL_PATH));
         $this->get($prefix.'/reset-password/'.$token.'?email='.$user->email)->assertOk();
         $password = 'New fictional password 123';
         $payload = ['email' => $user->email, 'token' => $token, 'password' => $password, 'password_confirmation' => $password];

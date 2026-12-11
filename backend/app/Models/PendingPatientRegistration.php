@@ -2,9 +2,10 @@
 
 namespace App\Models;
 
-use App\Notifications\PatientVerificationCode;
+use App\AccountNotification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -172,6 +173,11 @@ class PendingPatientRegistration extends Model
 
     private static function send(string $email, string $code): void
     {
-        Notification::route('mail', $email)->notify(new PatientVerificationCode($code));
+        $message = (new MailMessage)
+            ->subject('Your agac telecare email verification code')
+            ->line("Your verification code is **{$code}**.")
+            ->line('It expires in 10 minutes. Enter it in the same browser where you registered.')
+            ->line('If you did not start registration, ignore this email. Do not share this code.');
+        Notification::route('mail', $email)->notify(new AccountNotification($message));
     }
 }

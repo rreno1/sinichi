@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\StaffAccount;
 use App\Models\User;
-use App\Services\OperationsAccess;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,6 +71,7 @@ class PasswordController extends Controller
 
         return to_route($role === 'patient' ? 'login' : $role.'.login')->with('status', 'Password updated. Sign in with your new password.');
     }
+
     private function role(Request $request): string
     {
         $role = $request->route('accountRole') ?? 'patient';
@@ -82,6 +83,6 @@ class PasswordController extends Controller
     private function recoverable(?User $user, string $role): bool
     {
         return $user !== null && $user->email_verified_at !== null
-            && ($role !== 'staff' || app(OperationsAccess::class)->allows($user, 'workspace'));
+            && ($role !== 'staff' || StaffAccount::allows($user, 'workspace'));
     }
 }

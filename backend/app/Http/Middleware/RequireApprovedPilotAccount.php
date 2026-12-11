@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\OwnerAcceptance;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,11 +37,11 @@ final class RequireApprovedPilotAccount
 
     public function handle(Request $request, Closure $next): Response
     {
-        if (! OwnerAcceptance::usesAppSignIn()) {
+        if (! RestrictOwnerAcceptance::usesAppSignIn()) {
             return $next($request);
         }
 
-        $approved = OwnerAcceptance::recipients();
+        $approved = RestrictOwnerAcceptance::recipients();
         $user = $request->user();
         $path = $request->path();
         if ($request->isMethod('POST') && $request->has('email')) {

@@ -2,8 +2,9 @@
 
 namespace App\Models;
 
-use App\Notifications\PatientPasswordReset;
+use App\AccountNotification;
 use Database\Factories\UserFactory;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,7 +20,7 @@ class User extends Authenticatable
 
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
     {
-        $this->notify(new PatientPasswordReset($token));
+        $this->notify(new AccountNotification((new ResetPassword($token))->toMail($this)));
     }
 
     protected function casts(): array

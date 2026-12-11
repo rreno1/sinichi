@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Http\Middleware\RestrictOwnerAcceptance;
 use App\Models\User;
-use App\Services\OwnerAcceptance;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -14,10 +14,10 @@ final class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        $local = app()->environment('local', 'testing') && ! OwnerAcceptance::requested();
-        $privatePilot = OwnerAcceptance::usesAppSignIn()
-            && OwnerAcceptance::ready()
-            && in_array(self::EMAIL, OwnerAcceptance::recipients(), true);
+        $local = app()->environment('local', 'testing') && ! RestrictOwnerAcceptance::requested();
+        $privatePilot = RestrictOwnerAcceptance::usesAppSignIn()
+            && RestrictOwnerAcceptance::ready()
+            && in_array(self::EMAIL, RestrictOwnerAcceptance::recipients(), true);
 
         if (! $local && ! $privatePilot) {
             throw new RuntimeException('Seed only on a local database or the free private pilot with the exact demo address allowlisted.');

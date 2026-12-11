@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Services\RehearsalEnvironment;
+use App\Http\Middleware\RequireDoctorReviewEnvironment;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -30,8 +30,7 @@ class Consultation extends Model
 
     public static function enabled(): bool
     {
-        return config('pilot.consultation_rehearsal') && config('pilot.doctor_review')
-            && RehearsalEnvironment::allows() && ! config('pilot.synthetic_only');
+        return config('pilot.consultation_rehearsal') && RequireDoctorReviewEnvironment::enabled();
     }
 
     public static function eligible(User $doctor): bool
@@ -235,7 +234,6 @@ class Consultation extends Model
                 self::change($id, ['status' => 'expired', 'closed_at' => now()]);
                 self::event($id, null, 'expired');
             }
-
 
             return $callback();
         }, attempts: 3);

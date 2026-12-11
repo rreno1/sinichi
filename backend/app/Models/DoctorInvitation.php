@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Services\OperationsAccess;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -28,7 +27,7 @@ class DoctorInvitation extends Model
     public static function issue(string $email, ?User $reviewer = null): ?string
     {
         abort_if(config('pilot.synthetic_only'), 404);
-        abort_if($reviewer && ! app(OperationsAccess::class)->allows($reviewer, 'verification'), 403);
+        abort_if($reviewer && ! StaffAccount::allows($reviewer, 'verification'), 403);
         $email = Str::lower(trim($email));
         if (User::where('email', $email)->exists()) {
             return null;

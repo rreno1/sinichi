@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
-use App\Notifications\StaffSetupCode;
-use App\Services\OperationsAccess;
+use App\AccountNotification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -55,14 +55,20 @@ class StaffAccount extends Model
         if (! $user) {
             return false;
         }
-        $user->notify(new StaffSetupCode($code));
+        $message = (new MailMessage)
+            ->subject('agac telecare Operations account setup')
+            ->line('An administrator invited you to set up your individual staff account.')
+            ->line('Your single-use setup code is: '.$code)
+            ->action('Set up staff account', rtrim(config('app.url'), '/').route('staff.setup', absolute: false))
+            ->line('The code expires after 24 hours. Do not share it. If unexpected, contact your administrator.');
+        $user->notify(new AccountNotification($message));
 
         return true;
     }
 
     public static function activate(string $email, #[\SensitiveParameter] string $code, #[\SensitiveParameter] string $password): bool
     {
-        abort_unless(app(OperationsAccess::class)->enabled(), 404);
+        abort_unless(self::operationsEnabled(), 404);
 
         return DB::transaction(function () use ($email, $code, $password): bool {
             $user = User::where('email', Str::lower(trim($email)))->where('role', 'staff')->lockForUpdate()->first();
@@ -108,7 +114,7 @@ class StaffAccount extends Model
 
     private static function admin(User $admin): void
     {
-        abort_unless(app(OperationsAccess::class)->enabled(), 404);
+        abort_unless(self::operationsEnabled(), 404);
         abort_unless($admin->role === 'admin' && $admin->email_verified_at !== null, 403);
     }
 
@@ -120,5 +126,27 @@ class StaffAccount extends Model
             'state' => $account->state, 'verification' => $account->verification, 'billing' => $account->billing,
             'created_at' => now(),
         ]);
+    }
+
+    public static function operationsEnabled(): bool
+    {
+        return config('pilot.doctor_review') && app()->environment('local', 'testing') && ! config('pilot.synthetic_only');
+    }
+
+    public static function allows(?User $user, string $permission): bool
+    {
+        if (! self::operationsEnabled() || ! $user || $user->email_verified_at === null
+            || ! in_array($permission, ['workspace', 'verification', 'billing'], true)) {
+            return false;
+        }
+        if ($user->role === 'admin') {
+            return true;
+        }
+        if ($user->role !== 'staff') {
+            return false;
+        }
+        $account = self::query()->whereKey($user->id)->where('state', 'active')->first();
+
+        return $account && ($permission === 'workspace' ? ($account->verification || $account->billing) : (bool) $account->$permission);
     }
 }

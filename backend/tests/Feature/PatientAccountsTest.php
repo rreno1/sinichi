@@ -1,12 +1,12 @@
 <?php
 
+use App\AccountNotification;
 use App\Models\User;
-use App\Notifications\PatientPasswordReset;
-use App\Notifications\PatientVerificationCode;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 function patientForm(array $overrides = []): array
@@ -21,7 +21,7 @@ function patientForm(array $overrides = []): array
 
 function registrationCode(): string
 {
-    return Notification::sent(new AnonymousNotifiable, PatientVerificationCode::class)->last()->code;
+    return str_replace(['Your verification code is **', '**.'], '', Notification::sent(new AnonymousNotifiable, AccountNotification::class)->last()->toMail(new AnonymousNotifiable)->introLines[0]);
 }
 
 it('does not create a patient until the mailbox code is confirmed, then signs in only the newly verified patient', function () {
@@ -31,7 +31,7 @@ it('does not create a patient until the mailbox code is confirmed, then signs in
     $this->assertDatabaseCount('users', 0);
     $this->assertGuest();
     $this->get('/verify-email')->assertOk()->assertSee('Verification code');
-    Notification::assertSentOnDemand(PatientVerificationCode::class, function ($notification, $channels, $recipient) {
+    Notification::assertSentOnDemand(AccountNotification::class, function ($notification, $channels, $recipient) {
         return $recipient->routes['mail'] === 'patient@example.test';
     });
 
@@ -79,7 +79,7 @@ it('limits guesses and enforces the resend cooldown', function () {
     $this->post('/register', patientForm());
     $code = registrationCode();
     $this->post('/verify-email/resend')->assertRedirect('/verify-email');
-    Notification::assertSentOnDemandTimes(PatientVerificationCode::class, 1);
+    Notification::assertSentOnDemandTimes(AccountNotification::class, 1);
 
     $wrong = $code === '000000' ? '111111' : '000000';
     foreach (range(1, 5) as $attempt) {
@@ -90,7 +90,7 @@ it('limits guesses and enforces the resend cooldown', function () {
 
     $this->travel(61)->seconds();
     $this->post('/verify-email/resend')->assertRedirect('/verify-email');
-    Notification::assertSentOnDemandTimes(PatientVerificationCode::class, 2);
+    Notification::assertSentOnDemandTimes(AccountNotification::class, 2);
     $this->post('/verify-email', ['code' => registrationCode()])->assertRedirect('/onboarding');
 });
 
@@ -124,7 +124,7 @@ it('resets passwords with a single-use message and revokes database sessions', f
         ->assertSessionHas('status', 'If an account can be recovered, a reset link will arrive by email.');
     $this->from('/forgot-password')->post('/forgot-password', ['email' => $user->email])->assertRedirect('/forgot-password')
         ->assertSessionHas('status', 'If an account can be recovered, a reset link will arrive by email.');
-    $token = Notification::sent($user, PatientPasswordReset::class)->sole()->token;
+    $token = basename(parse_url(Notification::sent($user, AccountNotification::class)->sole()->toMail($user)->actionUrl, PHP_URL_PATH));
     $this->get('/reset-password/'.$token.'?email='.$user->email)->assertOk()->assertSee('Choose a new password');
 
     config(['session.driver' => 'database']);
@@ -150,7 +150,7 @@ it('rejects exhausted registration send limits without entering verification', f
     Notification::fake();
     $key = 'patient-registration:'.hash('sha256', 'patient@example.test');
     for ($attempt = 0; $attempt < 5; $attempt++) {
-        \Illuminate\Support\Facades\RateLimiter::hit($key, 3600);
+        RateLimiter::hit($key, 3600);
     }
     $this->from('/register')->post('/register', patientForm())->assertRedirect('/register')
         ->assertSessionHasErrors('email')->assertSessionMissing('patient_registration');
@@ -165,7 +165,7 @@ it('rejects resend after another registration creates the account', function () 
     $this->travel(61)->seconds();
     $this->post('/verify-email/resend')->assertRedirect('/register')
         ->assertSessionHasErrors('email')->assertSessionMissing('patient_registration');
-    Notification::assertSentOnDemandTimes(PatientVerificationCode::class, 1);
+    Notification::assertSentOnDemandTimes(AccountNotification::class, 1);
     $this->assertDatabaseCount('users', 1);
 });
 

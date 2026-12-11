@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
-use App\Models\ConsultationVideoRoom;
+use App\Http\Middleware\RestrictOwnerAcceptance;
 use App\Models\Consultation;
-use App\Services\OwnerAcceptance;
+use App\Models\ConsultationVideoRoom;
+use App\Models\User;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -69,7 +69,7 @@ class OwnerAcceptanceTest extends TestCase
     {
         $this->setPrivateProduction();
 
-        $this->assertTrue(OwnerAcceptance::ready());
+        $this->assertTrue(RestrictOwnerAcceptance::ready());
         $this->assertTrue(Consultation::enabled());
         $this->assertTrue(ConsultationVideoRoom::enabled());
         $this->get(self::ORIGIN.'/register')->assertUnauthorized()
@@ -95,7 +95,7 @@ class OwnerAcceptanceTest extends TestCase
         ] as $key => $unsafe) {
             $previous = config($key);
             config([$key => $unsafe]);
-            $this->assertFalse(OwnerAcceptance::ready(), $key);
+            $this->assertFalse(RestrictOwnerAcceptance::ready(), $key);
             $this->get(self::ORIGIN.'/login')->assertNotFound();
             config([$key => $previous]);
         }
@@ -110,7 +110,7 @@ class OwnerAcceptanceTest extends TestCase
             'pilot.owner_free' => true,
             'pilot.owner_app_sign_in' => true,
         ]);
-        $this->assertTrue(OwnerAcceptance::ready());
+        $this->assertTrue(RestrictOwnerAcceptance::ready());
         $this->assertTrue(Consultation::enabled());
         $this->assertTrue(ConsultationVideoRoom::enabled());
         $this->get(self::ORIGIN.'/login')->assertOk()->assertHeaderMissing('WWW-Authenticate')

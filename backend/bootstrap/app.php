@@ -1,23 +1,22 @@
 <?php
 
-use App\Models\ConsultationVideoRoom;
-use App\Models\Consultation;
-use App\Models\DoctorInvitation;
-use App\Models\PendingPatientRegistration;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 use App\Http\Middleware\AccountResponseHeaders;
 use App\Http\Middleware\RequireApprovedPilotAccount;
 use App\Http\Middleware\RestrictOwnerAcceptance;
 use App\Http\Middleware\RestrictVideoSandbox;
-use App\Services\RehearsalEnvironment;
+use App\Models\Consultation;
+use App\Models\ConsultationVideoRoom;
+use App\Models\DoctorInvitation;
+use App\Models\PendingPatientRegistration;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -77,11 +76,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'doctor' => '/doctor/dashboard',
             'admin' => '/admin/doctors',
             'staff' => '/staff/dashboard',
-            default => RehearsalEnvironment::videoStagingRequested() ? '/dashboard' : '/onboarding',
+            default => RestrictVideoSandbox::videoStagingRequested() ? '/dashboard' : '/onboarding',
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->shouldRenderJsonWhen(fn (Request $request, \Throwable $exception) => $request->is('api/v1/*') || $request->expectsJson());
+        $exceptions->shouldRenderJsonWhen(fn (Request $request, Throwable $exception) => $request->is('api/v1/*') || $request->expectsJson());
         $conflict = static function (string $route): string {
             return match ($route) {
                 'consultations.request' => 'Check for an active consultation or updated request details before starting another.',

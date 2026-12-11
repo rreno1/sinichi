@@ -69,7 +69,7 @@ ob_start();
     <?php if ($history->nextPageUrl()): ?><a class="secondary" href="<?= e($history->nextPageUrl()) ?>">Next</a><?php endif; ?></div>
 </section>
 <?php endif; ?>
-<script defer src="<?= e(asset('js/consultations.js')) ?>"></script>
+<script defer src="<?= e(asset('assets/js/consultations.js')) ?>"></script>
 <?php
 $contentHtml = ob_get_clean();
 require __DIR__.'/../components/layout.php';

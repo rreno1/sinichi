@@ -2,8 +2,8 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\RestrictOwnerAcceptance;
 use App\Models\User;
-use App\Services\OwnerAcceptance;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -20,18 +20,18 @@ class AppServiceProvider extends ServiceProvider
         $this->loadViewsFrom(base_path('../frontend'), 'sinichi');
 
         Event::listen(MessageSending::class, static function (MessageSending $event): ?bool {
-            if (! OwnerAcceptance::requested()) {
+            if (! RestrictOwnerAcceptance::requested()) {
                 return null;
             }
 
             $message = $event->message;
             $targets = [...$message->getTo(), ...$message->getCc(), ...$message->getBcc()];
-            if (! OwnerAcceptance::ready() || $targets === []) {
+            if (! RestrictOwnerAcceptance::ready() || $targets === []) {
                 return false;
             }
 
             foreach ($targets as $target) {
-                if (! in_array(strtolower($target->getAddress()), OwnerAcceptance::recipients(), true)) {
+                if (! in_array(strtolower($target->getAddress()), RestrictOwnerAcceptance::recipients(), true)) {
                     return false;
                 }
             }

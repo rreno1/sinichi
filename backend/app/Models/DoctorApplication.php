@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
-use App\Notifications\DoctorApplicationUpdated;
-use App\Services\OperationsAccess;
+use App\AccountNotification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
@@ -59,7 +59,7 @@ class DoctorApplication extends Model
         }
 
         if ($saved) {
-            $doctor->notify(new DoctorApplicationUpdated);
+            self::notifyStatus($doctor);
         }
 
         return $saved;
@@ -70,7 +70,7 @@ class DoctorApplication extends Model
         abort_unless(in_array($decision, ['approved', 'rejected'], true), 422);
         $saved = DB::transaction(function () use ($reviewer, $doctor, $decision, $checks): bool {
             $application = self::query()->whereKey($doctor->id)->lockForUpdate()->first();
-            if (! $application || $application->status !== 'pending_review' || $doctor->role !== 'doctor' || ! app(OperationsAccess::class)->allows($reviewer, 'verification')) {
+            if (! $application || $application->status !== 'pending_review' || $doctor->role !== 'doctor' || ! StaffAccount::allows($reviewer, 'verification')) {
                 return false;
             }
             if ($decision === 'approved' && (
@@ -96,9 +96,18 @@ class DoctorApplication extends Model
         }, attempts: 3);
 
         if ($saved) {
-            $doctor->notify(new DoctorApplicationUpdated);
+            self::notifyStatus($doctor);
         }
 
         return $saved;
+    }
+
+    private static function notifyStatus(User $doctor): void
+    {
+        $message = (new MailMessage)
+            ->subject('agac telecare doctor application update')
+            ->line('Your doctor application has been updated.')
+            ->line('Sign in to your agac telecare doctor account to view your current status.');
+        $doctor->notify(new AccountNotification($message));
     }
 }

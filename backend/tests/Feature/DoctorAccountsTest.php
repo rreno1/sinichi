@@ -1,7 +1,7 @@
 <?php
 
+use App\AccountNotification;
 use App\Models\User;
-use App\Notifications\PatientVerificationCode;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -49,7 +49,7 @@ it('creates an isolated doctor account only after mailbox verification and consu
     $invitation = doctorInvite();
     $this->post('/doctor/register', doctorForm($invitation))->assertRedirect('/doctor/verify-email');
     $this->assertDatabaseCount('users', 0);
-    $code = Notification::sent(new AnonymousNotifiable, PatientVerificationCode::class)->sole()->code;
+    $code = str_replace(['Your verification code is **', '**.'], '', Notification::sent(new AnonymousNotifiable, AccountNotification::class)->sole()->toMail(new AnonymousNotifiable)->introLines[0]);
     $this->get('/doctor/verify-email')->assertOk()->assertSee('Verification code');
     $this->withSession(['patient_registration' => session('doctor_registration')])
         ->from('/verify-email')->post('/verify-email', ['code' => $code])->assertRedirect('/register')->assertSessionHasErrors('email');
@@ -74,7 +74,7 @@ it('rejects an invitation that expires before verification', function () {
     Notification::fake();
     $invitation = doctorInvite();
     $this->post('/doctor/register', doctorForm($invitation))->assertRedirect('/doctor/verify-email');
-    $code = Notification::sent(new AnonymousNotifiable, PatientVerificationCode::class)->sole()->code;
+    $code = str_replace(['Your verification code is **', '**.'], '', Notification::sent(new AnonymousNotifiable, AccountNotification::class)->sole()->toMail(new AnonymousNotifiable)->introLines[0]);
     DB::table('doctor_invitations')->where('digest', hash('sha256', $invitation))->update(['expires_at' => now()->subMinute()]);
     $this->from('/doctor/verify-email')->post('/doctor/verify-email', ['code' => $code])->assertRedirect('/doctor/register')->assertSessionHasErrors('email');
     $this->assertDatabaseCount('users', 0);
@@ -99,7 +99,7 @@ it('rejects an invitation for an address that now belongs to an account', functi
 it('clears the previous doctor verification flow when a new invitation is invalid', function () {
     Notification::fake();
     $this->post('/doctor/register', doctorForm(doctorInvite()))->assertRedirect('/doctor/verify-email');
-    $code = Notification::sent(new AnonymousNotifiable, PatientVerificationCode::class)->sole()->code;
+    $code = str_replace(['Your verification code is **', '**.'], '', Notification::sent(new AnonymousNotifiable, AccountNotification::class)->sole()->toMail(new AnonymousNotifiable)->introLines[0]);
 
     $this->from('/doctor/register')->post('/doctor/register', doctorForm(Str::random(64)))
         ->assertRedirect('/doctor/register')->assertSessionHasErrors('invitation_token')
@@ -107,5 +107,5 @@ it('clears the previous doctor verification flow when a new invitation is invali
     $this->get('/doctor/verify-email')->assertRedirect('/doctor/register');
     $this->post('/doctor/verify-email', ['code' => $code])->assertRedirect('/doctor/register');
     $this->assertDatabaseCount('users', 0);
-    Notification::assertSentOnDemandTimes(PatientVerificationCode::class, 1);
+    Notification::assertSentOnDemandTimes(AccountNotification::class, 1);
 });

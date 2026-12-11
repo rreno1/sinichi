@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\RestrictVideoSandbox;
+use App\Models\StaffAccount;
 use App\Models\User;
-use App\Services\OperationsAccess;
-use App\Services\RehearsalEnvironment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -42,7 +42,7 @@ class SessionController extends Controller
         $accepted = Auth::attemptWhen(
             ['email' => Str::lower($data['email']), 'password' => $data['password'], 'role' => $role],
             fn (User $user) => $user->email_verified_at !== null
-                && ($role !== 'staff' || app(OperationsAccess::class)->allows($user, 'workspace')),
+                && ($role !== 'staff' || StaffAccount::allows($user, 'workspace')),
         );
         if (! $accepted) {
             return back()->withErrors(['email' => 'Sign-in failed. Check your email and password and verify your email if you just registered.'])
@@ -55,7 +55,7 @@ class SessionController extends Controller
             'doctor' => 'doctor.dashboard',
             'admin' => 'admin.doctors',
             'staff' => 'staff.dashboard',
-            default => RehearsalEnvironment::videoStagingRequested() ? 'dashboard' : 'onboarding',
+            default => RestrictVideoSandbox::videoStagingRequested() ? 'dashboard' : 'onboarding',
         });
     }
 

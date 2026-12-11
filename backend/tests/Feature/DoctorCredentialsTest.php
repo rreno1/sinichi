@@ -1,8 +1,8 @@
 <?php
 
-use App\Models\User;
-use App\Notifications\DoctorApplicationUpdated;
+use App\AccountNotification;
 use App\Models\DoctorCredential;
+use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -85,7 +85,7 @@ it('encrypts submitted evidence, restricts review and requires explicit checks b
     $this->post('/doctor/orientation', ['orientation' => '1', 'privacy' => '1', 'completion' => '1'])->assertRedirect('/doctor/dashboard');
     expect(DB::table('doctor_applications')->where('user_id', $doctor->id)->value('onboarded_at'))->toBe($completed);
     $this->get('/doctor/dashboard')->assertSee('Orientation completed')->assertSee('disabled');
-    Notification::assertSentToTimes($doctor, DoctorApplicationUpdated::class, 2);
+    Notification::assertSentToTimes($doctor, AccountNotification::class, 2);
 });
 
 it('rejects missing evidence without flashing professional details', function () {

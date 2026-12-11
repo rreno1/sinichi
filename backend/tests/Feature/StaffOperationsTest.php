@@ -1,9 +1,8 @@
 <?php
 
-use App\Models\User;
-use App\Notifications\StaffSetupCode;
-use App\Services\OperationsAccess;
+use App\AccountNotification;
 use App\Models\StaffAccount;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
@@ -48,7 +47,7 @@ it('lets only an administrator invite staff and requires the emailed single-use 
     $staff = User::where('email', $payload['email'])->sole();
     expect($staff->role)->toBe('staff');
     expect($staff->email_verified_at)->toBeNull();
-    $code = Notification::sent($staff, StaffSetupCode::class)->sole()->code;
+    $code = str_replace('Your single-use setup code is: ', '', Notification::sent($staff, AccountNotification::class)->sole()->toMail($staff)->introLines[1]);
     $this->assertDatabaseHas('staff_accounts', ['user_id' => $staff->id, 'state' => 'pending', 'setup_digest' => hash('sha256', $code)]);
     $this->assertDatabaseHas('staff_access_events', ['staff_id' => $staff->id, 'actor_id' => $admin->id, 'action' => 'invited']);
     $this->post('/logout');
@@ -79,7 +78,7 @@ it('lets only an administrator invite staff and requires the emailed single-use 
     $this->assertGuest();
     $this->actingAs($staff->fresh())->get('/staff/dashboard')->assertForbidden();
     $this->get('/admin/doctors')->assertForbidden();
-    expect(app(OperationsAccess::class)->allows($staff->fresh(), 'billing'))->toBeFalse();
+    expect(StaffAccount::allows($staff->fresh(), 'billing'))->toBeFalse();
 });
 
 it('allows authorized verification staff to use the existing audited review workflow', function () {
@@ -109,9 +108,9 @@ it('rejects expired or replaced setup codes and does not convert existing patien
     expect(StaffAccount::invite($admin, 'Fictional', $patient->email, true, false))->toBeFalse();
     expect(StaffAccount::invite($admin, 'Fictional', 'second@example.test', true, false))->toBeTrue();
     $staff = User::where('email', 'second@example.test')->sole();
-    $first = Notification::sent($staff, StaffSetupCode::class)->last()->code;
+    $first = str_replace('Your single-use setup code is: ', '', Notification::sent($staff, AccountNotification::class)->last()->toMail($staff)->introLines[1]);
     expect(StaffAccount::invite($admin, 'Fictional', $staff->email, false, true))->toBeTrue();
-    $second = Notification::sent($staff, StaffSetupCode::class)->last()->code;
+    $second = str_replace('Your single-use setup code is: ', '', Notification::sent($staff, AccountNotification::class)->last()->toMail($staff)->introLines[1]);
     expect(StaffAccount::activate($staff->email, $first, 'Fictional password 123'))->toBeFalse();
     DB::table('staff_accounts')->where('user_id', $staff->id)->update(['setup_expires_at' => now()->subMinute()]);
     expect(StaffAccount::activate($staff->email, $second, 'Fictional password 123'))->toBeFalse();
