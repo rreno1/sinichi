@@ -2,7 +2,7 @@
 
 use App\Models\PatientProfileVersion;
 use App\Models\User;
-use App\Services\Payments\SettlementReview;
+use App\Models\DoctorEarning;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -36,7 +36,6 @@ it('records an audited sandbox review once without creating a payout or exposing
     $this->post("/admin/settlements/$id", $data)->assertConflict();
     $this->assertDatabaseHas('sandbox_settlement_reviews', ['consultation_id' => $id, 'reviewer_id' => $admin->id, 'observed_minor' => 50000]);
     $this->assertDatabaseHas('doctor_earnings', ['consultation_id' => $id, 'state' => 'sandbox_reviewed']);
-    $summary = app(SettlementReview::class);
-    expect((int) $summary->summary($doctor)['reviewed'])->toBe(30000);
-    expect((int) $summary->summary($other)['total'])->toBe(0);
+    expect((int) DoctorEarning::summaryFor($doctor)['reviewed'])->toBe(30000);
+    expect((int) DoctorEarning::summaryFor($other)['total'])->toBe(0);
 });
