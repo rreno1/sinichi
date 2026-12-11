@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\User;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class ConsultationVideo
@@ -14,7 +16,7 @@ class ConsultationVideo
     public function enabled(): bool
     {
         return $this->workflow->enabled() && config('video.enabled')
-            && (app(TurnixVideoCredentials::class)->enabled()
+            && (self::relayConfigured()
                 || (! RehearsalEnvironment::videoStagingRequested()
                     && strlen((string) config('video.turn_secret')) >= 32 && $this->urls() !== []));
     }
@@ -30,10 +32,9 @@ class ConsultationVideo
             return $this->snapshot($id, $role);
         });
 
-        $turnix = app(TurnixVideoCredentials::class);
-        if ($turnix->enabled()) {
+        if (self::relayConfigured()) {
             // Never mint relay credentials before authorization or during the database lock.
-            $servers = $turnix->mint();
+            $servers = $this->mintRelayCredentials();
             $current = $this->poll($user, $id, $client);
             abort_unless($current['generation'] === $snapshot['generation'], 409);
 
@@ -185,5 +186,45 @@ class ConsultationVideo
         foreach ($matches[0] as $candidate) {
             abort_unless(preg_match('/\btyp relay\b/', $candidate), 422);
         }
+    }
+
+    public static function relayConfigured(): bool
+    {
+        $token = (string) config('video.turnix_token');
+        $region = (string) config('video.turnix_region');
+
+        return preg_match('/\A[\x21-\x7e]{16,512}\z/', $token) === 1
+            && preg_match('/\A[a-z0-9][a-z0-9-]{1,32}\z/', $region) === 1;
+    }
+
+    private function mintRelayCredentials(): array
+    {
+        abort_unless(self::relayConfigured(), 503);
+        $region = (string) config('video.turnix_region');
+
+        try {
+            // No participant IP, account ID, names, or consultation data in this API request.
+            $response = Http::withToken(config('video.turnix_token'))->acceptJson()
+                ->withoutRedirecting()->connectTimeout(3)->timeout(5)
+                ->post('https://turnix.io/api/v1/credentials/ice', ['ttl' => 1800, 'fixed_region' => $region]);
+        } catch (ConnectionException) {
+            abort(503, 'The private video relay is temporarily unavailable.');
+        }
+
+        abort_unless($response->successful(), 503, 'The private video relay is temporarily unavailable.');
+        $requiredUrl = 'turns:'.$region.'.turnix.io:443?transport=tcp';
+        foreach ((array) $response->json('iceServers', []) as $server) {
+            if (! is_array($server) || ! in_array($requiredUrl, (array) ($server['urls'] ?? []), true)) {
+                continue;
+            }
+            $user = $server['username'] ?? null;
+            $pass = $server['credential'] ?? null;
+            if (is_string($user) && is_string($pass)
+                && preg_match('/\A[\x21-\x7e]{4,256}\z/', $user) === 1
+                && preg_match('/\A[\x21-\x7e]{8,256}\z/', $pass) === 1) {
+                return [['urls' => [$requiredUrl], 'username' => $user, 'credential' => $pass]];
+            }
+        }
+        abort(503, 'The private video relay did not return a supported secure connection.');
     }
 }

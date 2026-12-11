@@ -31,7 +31,7 @@ final class OwnerAcceptance
             && preg_match('/\Ahttps:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+\z/', $origin) === 1
             && ! config('pilot.synthetic_only') && ! config('pilot.video_sandbox')
             && config('pilot.doctor_review') && config('pilot.consultation_rehearsal')
-            && config('video.enabled') && app(TurnixVideoCredentials::class)->enabled()
+            && config('video.enabled') && ConsultationVideo::relayConfigured()
             && self::paymentConfigurationAllows($origin, $fee, $share)
             && ! config('xendit.saved_card_rehearsal') && ! config('premium.rehearsal')
             && config('session.secure') && config('session.encrypt') && config('session.http_only')
