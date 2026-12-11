@@ -2,7 +2,7 @@
 
 use App\Models\User;
 use App\Notifications\DoctorApplicationUpdated;
-use App\Services\DoctorCredentials;
+use App\Models\DoctorCredential;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +32,7 @@ function credentialPayload(): array
         'years_practicing' => 3,
         'attestation' => '1',
     ];
-    foreach (DoctorCredentials::REQUIRED as $kind) {
+    foreach (DoctorCredential::REQUIRED as $kind) {
         $data['evidence_'.$kind] = UploadedFile::fake()->createWithContent($kind.'.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF");
     }
 

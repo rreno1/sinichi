@@ -21,7 +21,7 @@ ob_start();
 <h2>Credential evidence</h2>
 <p>Test files only. Downloads have not been malware-scanned. Do not open untrusted documents outside a sandbox.</p>
 <?php foreach ($documents as $document): ?>
-    <p><a href="<?= e(route('admin.doctors.evidence', [$doctor, $document->id])) ?>"><?= e(\App\Services\DoctorCredentials::DOCUMENTS[$document->kind]) ?></a></p>
+    <p><a href="<?= e(route('admin.doctors.evidence', [$doctor, $document->id])) ?>"><?= e(\App\Models\DoctorCredential::DOCUMENTS[$document->kind]) ?></a></p>
 <?php endforeach; ?>
 </section>
 <?php if ($application->status === 'pending_review'): ?><section class="care panel"><h2>Verification decision</h2>

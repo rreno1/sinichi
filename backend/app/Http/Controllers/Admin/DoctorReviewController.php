@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\DoctorApplication;
+use App\Models\DoctorCredential;
 use App\Models\User;
-use App\Services\DoctorCredentials;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -27,10 +28,10 @@ class DoctorReviewController extends Controller
     public function show(Request $request, User $doctor): View
     {
         abort_unless($doctor->role === 'doctor', 404);
-        $application = DB::table('doctor_applications')->where('user_id', $doctor->id)->whereNotNull('submitted_at')->first();
+        $application = DoctorApplication::query()->whereKey($doctor->id)->whereNotNull('submitted_at')->first();
         abort_unless($application, 404);
         $profile = json_decode(Crypt::decryptString($application->professional_profile), true, flags: JSON_THROW_ON_ERROR);
-        $documents = DB::table('doctor_credentials')->where('user_id', $doctor->id)->get(['id', 'kind', 'size']);
+        $documents = DoctorCredential::query()->where('user_id', $doctor->id)->get(['id', 'kind', 'size']);
         $decisions = DB::table('doctor_application_decisions')->where('user_id', $doctor->id)->orderByDesc('id')->get();
 
         $this->audit($request, $doctor, 'application_viewed');
@@ -41,7 +42,7 @@ class DoctorReviewController extends Controller
     public function evidence(Request $request, User $doctor, int $credential): Response
     {
         abort_unless($doctor->role === 'doctor', 404);
-        $document = DB::table('doctor_credentials')->where('user_id', $doctor->id)->where('id', $credential)->first();
+        $document = DoctorCredential::query()->where('user_id', $doctor->id)->where('id', $credential)->first();
         abort_unless($document, 404);
 
         $contents = Crypt::decryptString($document->encrypted_contents);
@@ -53,7 +54,7 @@ class DoctorReviewController extends Controller
         ]);
     }
 
-    public function decide(Request $request, User $doctor, DoctorCredentials $credentials): RedirectResponse
+    public function decide(Request $request, User $doctor): RedirectResponse
     {
         $data = $request->validate([
             'decision' => ['required', 'in:approved,rejected'],
@@ -69,7 +70,7 @@ class DoctorReviewController extends Controller
         foreach (['license_checked', 'identity_checked', 'documents_checked'] as $key) {
             $checks[$key] = $request->boolean($key);
         }
-        if (! $credentials->decide($request->user(), $doctor, $data['decision'], $checks)) {
+        if (! DoctorApplication::decide($request->user(), $doctor, $data['decision'], $checks)) {
             return back()->withErrors(['decision' => 'Decision not recorded. Confirm all required checks, a valid license and a pending application.']);
         }
 

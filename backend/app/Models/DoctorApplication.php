@@ -1,33 +1,28 @@
 <?php
 
-namespace App\Services;
+namespace App\Models;
 
-use App\Models\User;
 use App\Notifications\DoctorApplicationUpdated;
+use App\Services\OperationsAccess;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
-class DoctorCredentials
+class DoctorApplication extends Model
 {
-    public const DOCUMENTS = [
-        'diploma' => 'Doctor of Medicine diploma',
-        'prc_card' => 'PRC professional identification card',
-        'prc_registration' => 'PRC certificate of registration',
-        'government_id' => 'Government-issued ID',
-        'cv' => 'Professional curriculum vitae',
-        'good_standing' => 'Certificate of good standing (optional for this test)',
-        'specialty' => 'Specialty or training certificate (if applicable)',
-    ];
+    protected $primaryKey = 'user_id';
 
-    public const REQUIRED = ['diploma', 'prc_card', 'prc_registration', 'government_id', 'cv'];
+    public $incrementing = false;
 
-    public function submit(User $doctor, array $profile, array $documents): bool
+    protected $hidden = ['professional_profile', 'license_digest'];
+
+    public static function submit(User $doctor, array $profile, array $documents): bool
     {
         try {
             $saved = DB::transaction(function () use ($doctor, $profile, $documents): bool {
-                $application = DB::table('doctor_applications')->where('user_id', $doctor->id)->lockForUpdate()->first();
+                $application = self::query()->whereKey($doctor->id)->lockForUpdate()->first();
                 if (! $application || $application->status !== 'credentials_required') {
                     return false;
                 }
@@ -38,7 +33,7 @@ class DoctorCredentials
                     if ($contents === false || strlen($contents) > 1024 * 1024) {
                         abort(422);
                     }
-                    DB::table('doctor_credentials')->insert([
+                    DoctorCredential::create([
                         'user_id' => $doctor->id,
                         'kind' => $kind,
                         'encrypted_contents' => Crypt::encryptString($contents),
@@ -48,7 +43,7 @@ class DoctorCredentials
                     ]);
                 }
 
-                DB::table('doctor_applications')->where('user_id', $doctor->id)->update([
+                self::query()->whereKey($doctor->id)->update([
                     'professional_profile' => Crypt::encryptString(json_encode($profile, JSON_THROW_ON_ERROR)),
                     'license_digest' => hash_hmac('sha256', 'doctor-license:'.$profile['license_number'], config('app.key')),
                     'license_expires_on' => $profile['license_expires_on'],
@@ -70,18 +65,18 @@ class DoctorCredentials
         return $saved;
     }
 
-    public function decide(User $reviewer, User $doctor, string $decision, array $checks): bool
+    public static function decide(User $reviewer, User $doctor, string $decision, array $checks): bool
     {
         abort_unless(in_array($decision, ['approved', 'rejected'], true), 422);
         $saved = DB::transaction(function () use ($reviewer, $doctor, $decision, $checks): bool {
-            $application = DB::table('doctor_applications')->where('user_id', $doctor->id)->lockForUpdate()->first();
+            $application = self::query()->whereKey($doctor->id)->lockForUpdate()->first();
             if (! $application || $application->status !== 'pending_review' || $doctor->role !== 'doctor' || ! app(OperationsAccess::class)->allows($reviewer, 'verification')) {
                 return false;
             }
             if ($decision === 'approved' && (
                 ! $checks['license_checked'] || ! $checks['identity_checked'] || ! $checks['documents_checked']
                 || $application->license_expires_on < now()->toDateString()
-                || DB::table('doctor_credentials')->where('user_id', $doctor->id)->whereIn('kind', self::REQUIRED)->count() !== count(self::REQUIRED)
+                || DoctorCredential::query()->where('user_id', $doctor->id)->whereIn('kind', DoctorCredential::REQUIRED)->count() !== count(DoctorCredential::REQUIRED)
             )) {
                 return false;
             }
@@ -92,7 +87,7 @@ class DoctorCredentials
                 ...$checks,
                 'created_at' => now(),
             ]);
-            DB::table('doctor_applications')->where('user_id', $doctor->id)->update([
+            self::query()->whereKey($doctor->id)->update([
                 'status' => $decision,
                 'updated_at' => now(),
             ]);
